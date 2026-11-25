@@ -1,0 +1,202 @@
+/* =====================================================================
+   PCIVILTAP — Estilos institucionales sobre Metronic 5 (demo5)
+   Colores tomados de los logos de Tapachula / Protección Civil
+   ===================================================================== */
+:root {
+    --pc-guinda:        #8c1d24;
+    --pc-guinda-oscuro: #5e1116;
+    --pc-guinda-claro:  #b2353d;
+    --pc-oro:           #b8975a;
+    --pc-oro-claro:     #d8c49a;
+    --pc-texto:         #3f4047;
+    --pc-gris:          #f4f5f8;
+}
+
+/* ---------- Encabezado ---------- */
+.pc-portal .m-header .m-header__bottom { background: var(--pc-guinda); }
+.pc-portal .m-header-menu .m-menu__nav > .m-menu__item.m-menu__item--active > .m-menu__link > .m-menu__item-here,
+.pc-portal .m-header-menu .m-menu__nav > .m-menu__item.m-menu__item--expanded > .m-menu__link > .m-menu__item-here { color: var(--pc-guinda); }
+@media (min-width: 1025px) {   /* solo escritorio; en celular el menú es lateral y claro */
+    .pc-portal .m-header-menu.m-header-menu--skin-dark .m-menu__nav > .m-menu__item > .m-menu__link .m-menu__link-text { color: rgba(255,255,255,.85); }
+    .pc-portal .m-header-menu.m-header-menu--skin-dark .m-menu__nav > .m-menu__item:hover > .m-menu__link .m-menu__link-text,
+    .pc-portal .m-header-menu.m-header-menu--skin-dark .m-menu__nav > .m-menu__item.m-menu__item--active > .m-menu__link .m-menu__link-text { color: #fff; }
+}
+@media (max-width: 1024px) {
+    .pc-portal .m-aside-header-menu-mobile .m-menu__nav > .m-menu__item.m-menu__item--active > .m-menu__link .m-menu__link-text { color: var(--pc-guinda) !important; }
+}
+.pc-portal .m-header-menu .m-menu__submenu .m-menu__item:hover > .m-menu__link .m-menu__link-text,
+.pc-portal .m-header-menu .m-menu__submenu .m-menu__item:hover > .m-menu__link .m-menu__link-icon { color: var(--pc-guinda) !important; }
+
+.pc-portal .m-brand { width: auto; }                       /* demo5 lo fija en 235px */
+.pc-logos { display: flex !important; align-items: center; flex-wrap: nowrap; }
+.pc-portal .m-brand .m-brand__logo .m-brand__logo-wrapper img { height: 58px; max-height: none; width: auto; }
+.pc-logo-sep { width: 1px; height: 44px; background: #e2e3e8; margin: 0 22px; }
+.pc-portal.m-header--minimize-on .m-brand .m-brand__logo .m-brand__logo-wrapper img { height: 42px; }
+
+.pc-header-acciones { display: flex !important; justify-content: flex-end; align-items: center; gap: 22px; }
+.pc-emergencia { display: flex; align-items: center; gap: 10px; color: var(--pc-guinda); text-decoration: none !important; }
+.pc-emergencia i { font-size: 1.6rem; width: 42px; height: 42px; border-radius: 50%; background: #fbeaea;
+                   display: flex; align-items: center; justify-content: center; }
+.pc-emergencia small { display: block; color: #8b8d9a; font-size: .75rem; line-height: 1; }
+.pc-emergencia strong { font-size: 1.35rem; line-height: 1.1; font-weight: 600; }
+
+/* ---------- Botones institucionales ---------- */
+.btn-pc { background: var(--pc-guinda); border-color: var(--pc-guinda); color: #fff; }
+.btn-pc:hover, .btn-pc:focus { background: var(--pc-guinda-oscuro); border-color: var(--pc-guinda-oscuro); color: #fff; }
+.btn-outline-pc { border: 1px solid var(--pc-guinda); color: var(--pc-guinda); background: transparent; }
+.btn-outline-pc:hover { background: var(--pc-guinda); color: #fff; }
+
+/* ---------- Cuerpo ---------- */
+.pc-body { background: #fff; padding: 0 !important; }
+.pc-body .m-wrapper { padding: 0 !important; }
+
+/* ---------- Banner ---------- */
+.pc-hero { position: relative; }
+.pc-hero__slide { position: relative; min-height: 440px; display: flex; align-items: center; overflow: hidden;
+                  background: linear-gradient(120deg, var(--pc-guinda-oscuro) 0%, var(--pc-guinda) 55%, var(--pc-guinda-claro) 100%); }
+.pc-hero__slide::before { content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle at 85% 20%, rgba(216,196,154,.25), transparent 40%),
+                radial-gradient(circle at 10% 90%, rgba(0,0,0,.25), transparent 45%); }
+.pc-hero__slide::after { content: ''; position: absolute; right: 6%; top: 50%; width: 360px; height: 360px; transform: translateY(-50%);
+    background: url('../img/banner/simbolo-blanco.png') no-repeat center / contain; opacity: .12; }
+.pc-hero__slide--2 { background: linear-gradient(120deg, #3b2a1a 0%, #7a5a2e 55%, var(--pc-oro) 100%); }
+.pc-hero__slide--3 { background: linear-gradient(120deg, #2e2e38 0%, #5e1116 60%, var(--pc-guinda) 100%); }
+.pc-hero .m-page__container { position: relative; z-index: 2; width: 100%; }
+.pc-hero__contenido { max-width: 640px; padding: 60px 0 110px; color: #fff; }
+.pc-hero__etiqueta { display: inline-block; padding: 4px 14px; border-radius: 20px; background: rgba(255,255,255,.15);
+                     font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 18px; }
+.pc-hero__titulo { color: #fff; font-size: 2.6rem; font-weight: 600; line-height: 1.2; margin-bottom: 16px; }
+.pc-hero__texto { font-size: 1.15rem; color: rgba(255,255,255,.85); margin-bottom: 28px; }
+.pc-hero__btn { color: var(--pc-guinda) !important; font-weight: 500; margin-right: 10px; }
+.pc-hero .owl-dots { position: absolute; bottom: 85px; left: 0; right: 0; }
+.pc-hero .owl-theme .owl-dots .owl-dot span { background: rgba(255,255,255,.4); }
+.pc-hero .owl-theme .owl-dots .owl-dot.active span { background: #fff; width: 26px; }
+
+/* ---------- Accesos rápidos (montados sobre el banner) ---------- */
+.pc-accesos { position: relative; z-index: 5; margin-top: -60px; }
+.pc-acceso { display: flex; gap: 16px; align-items: flex-start; background: #fff; border-radius: 6px; padding: 22px;
+             box-shadow: 0 10px 30px rgba(69,65,78,.12); margin-bottom: 20px; height: calc(100% - 20px);
+             text-decoration: none !important; transition: transform .2s, box-shadow .2s; border-bottom: 3px solid transparent; }
+.pc-acceso:hover { transform: translateY(-4px); box-shadow: 0 16px 36px rgba(69,65,78,.18); border-bottom-color: var(--pc-oro); }
+.pc-acceso__icono { flex: 0 0 52px; height: 52px; border-radius: 8px; background: #fbeaea; color: var(--pc-guinda);
+                    display: flex; align-items: center; justify-content: center; }
+.pc-acceso__icono i { font-size: 1.7rem; }
+.pc-acceso__texto strong { display: block; color: var(--pc-texto); font-weight: 600; margin-bottom: 4px; }
+.pc-acceso__texto small { color: #8b8d9a; font-size: .85rem; line-height: 1.4; }
+
+/* ---------- Secciones ---------- */
+.pc-seccion { padding: 60px 0 20px; }
+.pc-seccion--ultima { padding-bottom: 70px; }
+.pc-seccion__pre { display: inline-block; color: var(--pc-oro); font-weight: 600; text-transform: uppercase;
+                   letter-spacing: .12em; font-size: .85rem; margin-bottom: 8px; }
+.pc-seccion__titulo { color: var(--pc-texto); font-weight: 600; font-size: 1.9rem; margin-bottom: 18px; }
+.pc-seccion__texto { color: #6f727d; font-size: 1.05rem; line-height: 1.75; margin-bottom: 24px; text-align: justify; }
+
+/* Misión / Visión */
+.pc-mv { background: var(--pc-gris); border-radius: 8px; padding: 30px; }
+.pc-mv__item { display: flex; gap: 18px; }
+.pc-mv__item + .pc-mv__item { margin-top: 26px; padding-top: 26px; border-top: 1px solid #e6e7ec; }
+.pc-mv__item h4 { color: var(--pc-guinda); font-weight: 600; font-size: 1.2rem; }
+.pc-mv__item p { color: #6f727d; line-height: 1.7; }
+.pc-mv__icono { flex: 0 0 50px; height: 50px; border-radius: 50%; background: var(--pc-guinda); color: #fff;
+                display: flex; align-items: center; justify-content: center; }
+.pc-mv__icono i { font-size: 1.5rem; }
+.pc-mv__icono--oro { background: var(--pc-oro); }
+
+/* Tarjetas de servicios */
+.pc-servicio { display: block; text-decoration: none !important; border-top: 3px solid transparent; transition: all .2s; margin-bottom: 0; }
+.pc-servicio:hover { border-top-color: var(--pc-guinda); transform: translateY(-4px); box-shadow: 0 14px 32px rgba(69,65,78,.15); }
+.pc-servicio__icono { display: inline-flex; width: 56px; height: 56px; border-radius: 10px; background: #fbeaea; color: var(--pc-guinda);
+                      align-items: center; justify-content: center; margin-bottom: 18px; }
+.pc-servicio__icono i { font-size: 1.8rem; }
+.pc-servicio__icono--grande { width: 80px; height: 80px; flex: 0 0 80px; }
+.pc-servicio__icono--grande i { font-size: 2.6rem; }
+.pc-servicio__titulo { color: var(--pc-texto); font-weight: 600; font-size: 1.05rem; }
+.pc-servicio__texto { color: #8b8d9a; font-size: .9rem; line-height: 1.55; }
+.pc-servicio__ver { color: var(--pc-guinda); font-weight: 500; font-size: .9rem; }
+
+/* Franja de emergencia */
+.pc-franja { background: linear-gradient(90deg, var(--pc-guinda-oscuro), var(--pc-guinda)); margin-top: 40px; }
+.pc-franja__contenido { display: flex; justify-content: space-between; align-items: center; padding: 36px 0; flex-wrap: wrap; gap: 20px; }
+.pc-franja h3 { color: #fff; font-weight: 600; margin-bottom: 6px; }
+.pc-franja p { color: rgba(255,255,255,.8); margin: 0; font-size: 1.05rem; }
+.pc-franja__numero { color: var(--pc-guinda) !important; background: #fff; border-radius: 40px; padding: 10px 34px;
+                     font-size: 2rem; font-weight: 700; text-decoration: none !important; display: flex; align-items: center; gap: 10px; }
+
+/* Direcciones */
+.pc-areas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 24px; }
+.pc-area { background: #fff; border: 1px solid #ebedf2; border-radius: 8px; height: 130px; display: flex;
+           align-items: center; justify-content: center; padding: 18px; transition: all .2s; }
+.pc-area:hover { border-color: var(--pc-oro); box-shadow: 0 10px 25px rgba(69,65,78,.1); }
+.pc-area img { max-width: 100%; max-height: 100%; }
+.pc-area--grande { height: 150px; }
+.pc-area__nombre { margin-top: 12px; color: var(--pc-texto); font-weight: 500; font-size: .9rem; }
+
+/* Documentos */
+.pc-docs { display: grid; gap: 12px; }
+.pc-doc { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border: 1px solid #ebedf2; border-radius: 6px; background: #fff; }
+.pc-doc:hover { border-color: var(--pc-oro-claro); }
+.pc-doc__icono { color: var(--pc-guinda); font-size: 2rem; }
+.pc-doc__titulo { flex: 1; color: var(--pc-texto); font-weight: 500; }
+
+/* Páginas internas */
+.pc-titulo-pagina { background: linear-gradient(120deg, var(--pc-guinda-oscuro), var(--pc-guinda)); padding: 40px 0 70px; }
+.pc-titulo-pagina h1 { color: #fff; font-weight: 600; font-size: 2rem; margin-bottom: 8px; }
+.pc-titulo-pagina .m-nav .m-nav__link-text, .pc-titulo-pagina .m-nav .m-nav__separator,
+.pc-titulo-pagina .m-nav .m-nav__link-icon { color: rgba(255,255,255,.75) !important; }
+.pc-titulo-pagina .m-subheader__breadcrumbs { padding: 0; margin: 0; }
+.pc-contenido { margin-top: -40px; padding-bottom: 50px; position: relative; }
+.pc-portlet-pad { padding: 2.5rem !important; }
+.pc-pagina { display: flex; gap: 26px; align-items: flex-start; }
+
+/* ---------- Pie de página ---------- */
+.pc-footer { background: #24252b; padding: 55px 0 0; color: rgba(255,255,255,.65); }
+.pc-footer-logo { height: 56px; background: #fff; padding: 8px 14px; border-radius: 6px; }
+.pc-footer-estatal { height: 110px; background: #fff; padding: 8px; border-radius: 6px; }
+.pc-footer-texto { font-size: .95rem; line-height: 1.7; }
+.pc-footer-titulo { color: #fff; font-weight: 600; margin-bottom: 18px; font-size: 1.05rem; }
+.pc-footer-links { list-style: none; padding: 0; margin: 0; }
+.pc-footer-links li { margin-bottom: 10px; }
+.pc-footer-links a { color: rgba(255,255,255,.65); }
+.pc-footer-links a:hover { color: var(--pc-oro-claro); text-decoration: none; }
+.pc-footer-contacto i { color: var(--pc-oro); margin-right: 6px; }
+.pc-footer-copy { border-top: 1px solid rgba(255,255,255,.1); margin-top: 20px; padding: 20px 0; display: flex;
+                  justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: .9rem; }
+.pc-footer-copy a { color: var(--pc-oro-claro); }
+
+.m-scroll-top { background: var(--pc-guinda); }
+
+/* ---------- Pantalla de acceso ---------- */
+.pc-acceso-body { background: var(--pc-gris); }
+.pc-login { display: flex; min-height: 100vh; }
+.pc-login__lado { flex: 1; color: #fff; padding: 60px; display: flex; flex-direction: column; justify-content: center;
+    background: linear-gradient(140deg, var(--pc-guinda-oscuro), var(--pc-guinda) 60%, var(--pc-guinda-claro)); }
+.pc-login__municipio { height: 70px; width: auto; align-self: flex-start; background: #fff; padding: 10px 16px; border-radius: 8px; margin-bottom: 40px; }
+.pc-login__lado h1 { color: #fff; font-size: 2.4rem; font-weight: 600; }
+.pc-login__lado p { color: rgba(255,255,255,.8); font-size: 1.15rem; }
+.pc-login__areas { list-style: none; padding: 0; margin-top: 30px; }
+.pc-login__areas li { margin-bottom: 10px; color: rgba(255,255,255,.9); }
+.pc-login__areas i { color: var(--pc-oro-claro); margin-right: 8px; }
+.pc-login__form { flex: 0 0 480px; background: #fff; padding: 60px 50px; display: flex; flex-direction: column; justify-content: center; }
+.pc-login__logo { height: 64px; width: auto; align-self: center; margin-bottom: 30px; }
+.pc-login__form h3 { font-weight: 600; color: var(--pc-texto); }
+.pc-login__volver { margin-top: 30px; text-align: center; color: var(--pc-guinda); }
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1024px) {
+    .pc-portal .m-brand { width: 100%; }
+    .pc-portal .m-brand .m-brand__logo .m-brand__logo-wrapper img { height: 40px; }
+    .pc-logo-sep { margin: 0 12px; height: 32px; }
+    .pc-header-acciones { display: none !important; }
+    .pc-hero__titulo { font-size: 1.9rem; }
+    .pc-hero__slide::after { display: none; }
+    .pc-areas { grid-template-columns: repeat(2, 1fr); }
+    .pc-login { flex-direction: column; }
+    .pc-login__lado { padding: 40px 30px; }
+    .pc-login__form { flex: auto; padding: 40px 30px; }
+}
+@media (max-width: 576px) {
+    .pc-logo-municipio, .pc-logo-sep { display: none; }
+    .pc-areas { grid-template-columns: 1fr; }
+    .pc-pagina { flex-direction: column; }
+}
