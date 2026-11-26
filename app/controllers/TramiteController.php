@@ -1,0 +1,284 @@
+<?php
+/**
+ * Trámites en línea del SOLICITANTE (sin cuenta).
+ *   Paso 1  tramite/nuevo       → datos + tipo → folio y clave
+ *   Paso 2  tramite/ver         → subir el expediente (un solo archivo)
+ *           tramite/consulta    → entrar después con folio + clave
+ * El acceso a un trámite se guarda en la sesión: $_SESSION['tramites'][folio] = true
+ */
+class TramiteController extends Controller
+{
+    private Tramite $tramites;
+    private TramiteTipo $tipos;
+
+    public function __construct()
+    {
+        $this->tramites = new Tramite();
+        $this->tipos    = new TramiteTipo();
+    }
+
+    // =================================================================
+    //  PASO 1: registro
+    // =================================================================
+
+    public function nuevo(): void
+    {
+        $datos = [
+            'tramite_tipo_id' => $_GET['tipo'] ?? '', 'sol_tipo_persona' => 'fisica', 'sol_nombre' => '',
+            'sol_razon_social' => '', 'sol_rfc' => '', 'sol_telefono' => '', 'sol_correo' => '',
+            'nombre_evento_establecimiento' => '', 'domicilio' => '', 'colonia' => '',
+            'fecha_evento' => '', 'aforo' => '', 'num_empleados' => '', 'comentarios_solicitante' => '',
+        ];
+        $errores = [];
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            verificar_csrf();
+            foreach ($datos as $campo => $v) {
+                $datos[$campo] = trim((string) ($_POST[$campo] ?? ''));
+            }
+            $datos['sol_rfc'] = strtoupper($datos['sol_rfc']);
+
+            $tipo = ctype_digit($datos['tramite_tipo_id']) ? $this->tipos->obtener((int) $datos['tramite_tipo_id']) : null;
+            $errores = $this->validarRegistro($datos, $tipo);
+
+            if (!$errores) {
+                $r = $this->tramites->registrar($datos, $tipo);
+                $_SESSION['tramites'][$r['folio']] = true;          // ya puede ver su trámite
+                $_SESSION['clave_recien_generada'] = $r['clave'];    // se muestra UNA sola vez
+                $this->redirigir('tramite/registrado', ['folio' => $r['folio']]);
+            }
+        }
+
+        $this->vista('tramite/nuevo', [
+            'activo'     => 'tramites',
+            'titulo'     => 'Iniciar trámite',
+            'datos'      => $datos,
+            'errores'    => $errores,
+            'grupos'     => $this->tipos->activosPorCategoria(),
+            'requisitos' => $this->tipos->requisitosDeTodos(),
+            'scripts'    => ['js/tramite.js'],
+        ]);
+    }
+
+    private function validarRegistro(array $d, ?array $tipo): array
+    {
+        $e = [];
+        if (!$tipo)                                   $e[] = 'Elige el tipo de trámite.';
+        if (!in_array($d['sol_tipo_persona'], ['fisica', 'moral'], true)) $e[] = 'Tipo de persona no válido.';
+        if ($d['sol_nombre'] === '')                  $e[] = 'Escribe el nombre del solicitante.';
+        if ($d['sol_tipo_persona'] === 'moral' && $d['sol_razon_social'] === '') $e[] = 'Escribe la razón social.';
+        if ($d['sol_rfc'] !== '' && !preg_match('/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/', $d['sol_rfc'])) $e[] = 'El RFC no tiene un formato válido.';
+        if (!preg_match('/^\d{10}$/', $d['sol_telefono'])) $e[] = 'El teléfono debe tener 10 dígitos.';
+        if (!filter_var($d['sol_correo'], FILTER_VALIDATE_EMAIL)) $e[] = 'Escribe un correo electrónico válido.';
+        if ($d['nombre_evento_establecimiento'] === '') $e[] = 'Escribe el nombre del evento o establecimiento.';
+        if ($d['domicilio'] === '')                   $e[] = 'Escribe el domicilio.';
+        foreach (['aforo' => 'El aforo', 'num_empleados' => 'El número de empleados'] as $campo => $nombre) {
+            if ($d[$campo] !== '' && (!ctype_digit($d[$campo]) || (int) $d[$campo] < 1)) $e[] = "$nombre debe ser un número mayor a 0.";
+        }
+
+        // Eventos: fecha obligatoria y con la anticipación que marca el tipo (30 días)
+        if ($tipo && $tipo['dias_anticipacion'] !== null) {
+            $fecha = DateTime::createFromFormat('Y-m-d', $d['fecha_evento']);
+            if (!$fecha) {
+                $e[] = 'Indica la fecha del evento.';
+            } else {
+                $minima = (new DateTime('today'))->modify('+' . (int) $tipo['dias_anticipacion'] . ' days');
+                if ($fecha < $minima) {
+                    $e[] = 'El trámite debe solicitarse con al menos ' . (int) $tipo['dias_anticipacion']
+                         . ' días de anticipación (fecha mínima: ' . $minima->format('d/m/Y') . ').';
+                }
+            }
+        }
+        return $e;
+    }
+
+    /** Pantalla que muestra folio y clave recién generados (la clave solo se ve aquí) */
+    public function registrado(): void
+    {
+        $tramite = $this->tramiteConAcceso();
+        $clave = $_SESSION['clave_recien_generada'] ?? null;
+        unset($_SESSION['clave_recien_generada']);
+
+        $this->vista('tramite/registrado', [
+            'activo'  => 'tramites',
+            'titulo'  => 'Trámite registrado',
+            'tramite' => $tramite,
+            'clave'   => $clave,
+            'pasos'   => Tramite::pasos($tramite),
+        ]);
+    }
+
+    // =================================================================
+    //  Consulta con folio + clave
+    // =================================================================
+
+    public function consulta(): void
+    {
+        $error = null;
+        $folio = strtoupper(trim($_POST['folio'] ?? ($_GET['folio'] ?? '')));
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            verificar_csrf();
+
+            // Freno simple contra intentos repetidos: 5 errores = esperar 10 minutos
+            $intentos = $_SESSION['consulta_intentos'] ?? ['n' => 0, 'hasta' => 0];
+            if ($intentos['hasta'] > time()) {
+                $error = 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.';
+            } else {
+                $clave = strtoupper(trim($_POST['clave'] ?? ''));
+                $t = $this->tramites->verificarAcceso($folio, $clave);
+                if ($t) {
+                    unset($_SESSION['consulta_intentos']);
+                    session_regenerate_id(true);
+                    $_SESSION['tramites'][$t['folio']] = true;
+                    $this->redirigir('tramite/ver', ['folio' => $t['folio']]);
+                }
+                $intentos['n']++;
+                if ($intentos['n'] >= 5) {
+                    $intentos = ['n' => 0, 'hasta' => time() + 600];
+                }
+                $_SESSION['consulta_intentos'] = $intentos;
+                $error = 'El folio o la clave de acceso no son correctos.';
+            }
+        }
+
+        $this->vista('tramite/consulta', [
+            'activo' => 'tramites',
+            'titulo' => 'Consultar mi trámite',
+            'folio'  => $folio,
+            'error'  => $error,
+        ]);
+    }
+
+    // =================================================================
+    //  PASO 2 en adelante: seguimiento y expediente
+    // =================================================================
+
+    public function ver(): void
+    {
+        $tramite = $this->tramiteConAcceso();
+
+        $this->vista('tramite/ver', [
+            'activo'      => 'tramites',
+            'titulo'      => 'Mi trámite ' . $tramite['folio'],
+            'tramite'     => $tramite,
+            'pasos'       => Tramite::pasos($tramite),
+            'requisitos'  => $this->tipos->requisitos((int) $tramite['tramite_tipo_id']),
+            'expediente'  => $this->tramites->expedienteVigente((int) $tramite['id']),
+            'historial'   => $this->tramites->seguimientoPublico((int) $tramite['id']),
+            'observacion' => in_array($tramite['estatus'], ['con_observaciones', 'pago_observado', 'rechazado'], true)
+                               ? $this->tramites->ultimaObservacion((int) $tramite['id'], $tramite['estatus']) : null,
+            'puedeSubir'  => in_array($tramite['estatus'], Tramite::PUEDE_SUBIR_EXPEDIENTE, true),
+            'puedePagar'  => (int) $tramite['requiere_pago'] === 1
+                               && in_array($tramite['estatus'], Tramite::PUEDE_SUBIR_PAGO, true),
+            'comprobante' => $this->tramites->archivoVigente((int) $tramite['id'], 'comprobante_pago'),
+        ]);
+    }
+
+    /** POST: recibe el archivo del expediente (paso 2) */
+    public function subir(): void
+    {
+        $this->recibirArchivo('expediente', Tramite::PUEDE_SUBIR_EXPEDIENTE, 'guardarExpediente',
+            'Expediente enviado. Tu trámite pasó a revisión.');
+    }
+
+    /** POST: recibe el comprobante de pago */
+    public function subirPago(): void
+    {
+        $this->recibirArchivo('comprobante', Tramite::PUEDE_SUBIR_PAGO, 'guardarComprobantePago',
+            'Comprobante enviado. Se validará tu pago.');
+    }
+
+    /**
+     * Flujo común para recibir un archivo del solicitante:
+     * valida estatus y archivo, lo guarda con nombre seguro en storage/ y llama al modelo.
+     */
+    private function recibirArchivo(string $campo, array $estatusPermitidos, string $metodoModelo, string $mensajeOk): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirigir('tramite/consulta');
+        }
+        verificar_csrf();
+        $tramite = $this->tramiteConAcceso();
+        $volver = ['folio' => $tramite['folio']];
+
+        if (!in_array($tramite['estatus'], $estatusPermitidos, true)) {
+            flash('danger', 'En este momento no se puede enviar ese archivo.');
+            $this->redirigir('tramite/ver', $volver);
+        }
+
+        $f = $_FILES[$campo] ?? null;
+        if ($error = $this->validarArchivo($f)) {
+            flash('danger', $error);
+            $this->redirigir('tramite/ver', $volver);
+        }
+
+        // Nombre seguro: nunca se usa el nombre original en disco
+        $ext     = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
+        $carpeta = STORAGE_PATH . '/expedientes/' . (int) $tramite['id'];
+        if (!is_dir($carpeta) && !mkdir($carpeta, 0775, true)) {
+            flash('danger', 'No se pudo preparar la carpeta del trámite. Intenta más tarde.');
+            $this->redirigir('tramite/ver', $volver);
+        }
+        $nombre = date('Ymd_His') . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
+        if (!move_uploaded_file($f['tmp_name'], $carpeta . '/' . $nombre)) {
+            flash('danger', 'No se pudo guardar el archivo. Intenta de nuevo.');
+            $this->redirigir('tramite/ver', $volver);
+        }
+
+        $this->tramites->$metodoModelo($tramite, [
+            'archivo'         => (int) $tramite['id'] . '/' . $nombre,
+            'nombre_original' => mb_substr(basename($f['name']), 0, 250),
+            'mime'            => (new finfo(FILEINFO_MIME_TYPE))->file($carpeta . '/' . $nombre) ?: 'application/octet-stream',
+            'tamano'          => (int) $f['size'],
+        ]);
+
+        flash('success', $mensajeOk);
+        $this->redirigir('tramite/ver', $volver);
+    }
+
+    /** Valida el archivo subido; devuelve el mensaje de error o null */
+    private function validarArchivo(?array $f): ?string
+    {
+        if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return 'Selecciona el archivo que vas a enviar.';
+        }
+        if (in_array($f['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+            return 'El archivo es demasiado grande. El máximo es ' . MAX_UPLOAD_MB . ' MB.';
+        }
+        if ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) {
+            return 'El archivo no se recibió correctamente. Intenta de nuevo.';
+        }
+        if ($f['size'] > MAX_UPLOAD_MB * 1024 * 1024) {
+            return 'El archivo es demasiado grande. El máximo es ' . MAX_UPLOAD_MB . ' MB.';
+        }
+        $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, EXTENSIONES_PERMITIDAS, true)) {
+            return 'Formato no permitido. Usa: ' . strtoupper(implode(', ', EXTENSIONES_PERMITIDAS)) . '.';
+        }
+        return null;
+    }
+
+    /** Cierra el acceso a los trámites consultados en esta sesión */
+    public function salir(): void
+    {
+        unset($_SESSION['tramites']);
+        flash('success', 'Cerraste la consulta de tu trámite.');
+        $this->redirigir('tramite/consulta');
+    }
+
+    /** Trámite del ?folio= si esta sesión tiene acceso; si no, manda a la consulta */
+    private function tramiteConAcceso(): array
+    {
+        $folio = strtoupper(trim($_GET['folio'] ?? ($_POST['folio'] ?? '')));
+        if ($folio === '' || empty($_SESSION['tramites'][$folio])) {
+            $this->redirigir('tramite/consulta', $folio !== '' ? ['folio' => $folio] : []);
+        }
+        $t = $this->tramites->porFolio($folio);
+        if (!$t) {
+            unset($_SESSION['tramites'][$folio]);
+            $this->redirigir('tramite/consulta');
+        }
+        return $t;
+    }
+}

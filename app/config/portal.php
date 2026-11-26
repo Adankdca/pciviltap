@@ -18,6 +18,11 @@ return [
         ['texto' => 'Conócenos',   'ruta' => 'conocenos', 'icono' => 'flaticon-users'],
         ['texto' => 'Normatividad','ruta' => 'normatividad', 'icono' => 'flaticon-file-1'],
         ['texto' => 'SPCM', 'icono' => 'flaticon-security', 'items' => 'spcm'],   // toma los items de 'spcm'
+        // Submenú con opciones fijas: 'items' es un arreglo y 'clave' marca la opción activa
+        ['texto' => 'Trámites en línea', 'clave' => 'tramites', 'icono' => 'flaticon-list-3', 'items' => [
+            ['texto' => 'Iniciar trámite',      'ruta' => 'tramite/nuevo',    'icono' => 'flaticon-add'],
+            ['texto' => 'Consultar mi trámite', 'ruta' => 'tramite/consulta', 'icono' => 'flaticon-search'],
+        ]],
         ['texto' => 'Prensa',      'ruta' => 'prensa', 'icono' => 'flaticon-speech-bubble-1'],
         ['texto' => 'Datos personales', 'ruta' => 'datos-personales', 'icono' => 'flaticon-lock'],
     ],
@@ -33,9 +38,9 @@ return [
     'normatividad' => [
         ['titulo' => 'Ley para la Gestión Integral del Riesgo de Desastres y Protección Civil del Estado de Chiapas', 'archivo' => 'ley-gestion-integral-riesgo-chiapas.pdf'],
         ['titulo' => 'Ley General de Protección Civil', 'archivo' => 'ley-general-proteccion-civil.pdf'],
-        ['titulo' => 'Ley de Ingresos Tapachula', 'archivo' => 'ley-ingresos-tapachula.pdf'],
-        ['titulo' => 'Bando Municipal y Buen Gobierno', 'archivo' => 'bando-municipal.pdf'],
-        ['titulo' => 'Atlas de Riesgos del Municipio de Tapachula', 'archivo' => 'atlas-riesgos-tapachula.pdf'],
+        ['titulo' => 'Ley de Ingresos para el Ejercicio Fiscal 2026 del Municipio de Tapachula, Chiapas', 'archivo' => 'ley-ingresos-tapachula.pdf'],
+        ['titulo' => 'Bando de Policía y Gobierno del Municipio de Tapachula', 'archivo' => 'bando-municipal.pdf'],
+        ['titulo' => 'Atlas de Peligros y Riesgos del Municipio de Tapachula, Chiapas 2025', 'archivo' => 'atlas-riesgos-tapachula.pdf'],
     ],
 
     // ---------------- SPCM (servicios) ----------------
@@ -50,9 +55,19 @@ return [
         'comites'       => ['titulo' => 'Comités Humanistas de Protección Civil', 'icono' => 'flaticon-network',
                             'descripcion' => 'Mapas y directorio de los Comités Humanistas de Protección Civil.'],
         'voluntad'      => ['titulo' => 'Servicios con Voluntad para Transformar', 'icono' => 'flaticon-like',
-                            'descripcion' => 'Carta descriptiva del programa y solicitud.'],
+                            'descripcion' => 'Estrategia itinerante que acerca los servicios de la Secretaría a escuelas y comunidades.',
+                            'contenido'   => 'Es una estrategia itinerante de proximidad social y atención integral que acerca los servicios operativos, preventivos y educativos de la Secretaría directamente a escuelas y comunidades. A través de jornadas territoriales, se despliega personal y equipamiento para impartir capacitaciones en primeros auxilios, ejecutar acciones directas de reducción de riesgos (como podas preventivas), realizar inspecciones y verificaciones de seguridad, así como ofrecer exhibiciones de ambulancias, camiones cisterna y actividades lúdicas enfocadas en la gestión integral de riesgos de desastres. Con ello, se fortalece el vínculo ciudadano y se consolida una cultura de autoprotección y prevención activa.',
+                            'requisitos'  => []],   // pendientes: el documento de la Secretaría aún no los trae
         'cineconciencia'=> ['titulo' => 'Cineconciencia', 'icono' => 'flaticon-presentation',
-                            'descripcion' => 'Carta descriptiva del programa y solicitud.'],
+                            'descripcion' => 'Programa comunitario que usa el cine como herramienta educativa para la prevención.',
+                            'contenido'   => 'Es un programa comunitario de proximidad social y cultura de la prevención que utiliza el cine como herramienta educativa. A través de funciones itinerantes en escuelas y comunidades, el programa combina el entretenimiento con una charla introductoria sobre los fenómenos perturbadores, sismos, estiaje, temporada de lluvias e incendios, brindando a la población herramientas prácticas para la autoprotección y el fortalecimiento de la resiliencia comunitaria.',
+                            'requisitos'  => [
+                                'Tiempo'       => 'Disponer de al menos 2 horas para la plática introductoria y la función.',
+                                'Agenda'       => 'Programar y confirmar la fecha de visita con anticipación.',
+                                'Espacio'      => 'Contar con un lugar amplio, cerrado y con poca luz para instalar nuestra pantalla inflable.',
+                                'Electricidad' => 'Tener acceso a una toma de energía eléctrica cercana al área de proyección.',
+                                'Supervisión'  => 'Mantener a personal responsable (docentes o líderes comunitarios) vigilando y acompañando a los grupos en todo momento.',
+                            ]],
         'cursos'        => ['titulo' => 'Cursos para Unidades Internas y Protección Civil', 'icono' => 'flaticon-medal',
                             'descripcion' => 'Fichas descriptivas de los cursos y solicitudes.'],
         'mapas'         => ['titulo' => 'Mapas de Vulnerabilidad del Atlas de Riesgos', 'icono' => 'flaticon-map-location',

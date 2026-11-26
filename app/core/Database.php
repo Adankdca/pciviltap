@@ -16,6 +16,8 @@ class Database
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,       // arreglos asociativos
                 PDO::ATTR_EMULATE_PREPARES   => false,                  // consultas preparadas reales
             ]);
+            // Hora de México (sin horario de verano desde 2022) para NOW() y CURRENT_TIMESTAMP
+            self::$conexion->exec("SET time_zone = '-06:00'");
         }
         return self::$conexion;
     }

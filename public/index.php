@@ -27,7 +27,26 @@ $rutas = [
     'spcm'             => ['PortalController', 'spcm'],
     'prensa'           => ['PortalController', 'prensa'],
     'datos-personales' => ['PortalController', 'datosPersonales'],
-    'acceso'           => ['PortalController', 'acceso'],
+
+    // Acceso del personal
+    'acceso'           => ['AuthController', 'login'],
+    'salir'            => ['AuthController', 'logout'],
+
+    // Panel interno (revisor, director, administrador)
+    'panel'            => ['PanelController', 'bandeja'],
+    'panel/todos'      => ['PanelController', 'todos'],
+    'panel/ver'        => ['PanelController', 'ver'],
+    'panel/accion'     => ['PanelController', 'accion'],
+    'panel/descargar'  => ['PanelController', 'descargar'],
+
+    // Trámites en línea (solicitante, sin cuenta: folio + clave)
+    'tramite/nuevo'      => ['TramiteController', 'nuevo'],
+    'tramite/registrado' => ['TramiteController', 'registrado'],
+    'tramite/consulta'   => ['TramiteController', 'consulta'],
+    'tramite/ver'        => ['TramiteController', 'ver'],
+    'tramite/subir'      => ['TramiteController', 'subir'],
+    'tramite/pago'       => ['TramiteController', 'subirPago'],
+    'tramite/salir'      => ['TramiteController', 'salir'],
 ];
 
 $ruta = $_GET['r'] ?? 'inicio';

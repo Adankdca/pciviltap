@@ -1,0 +1,107 @@
+<?php
+/**
+ * Layout del PANEL INTERNO — parte superior (Metronic 5 · demo5, igual que el portal)
+ * Variables: $activo (opción del menú), $titulo
+ */
+$u = usuario_actual();
+$activo = $activo ?? '';
+
+// Menú del panel: ruta => [texto, icono]
+$menuPanel = [
+    'panel'          => ['Bandeja de trámites', 'flaticon-list-3'],
+    'panel/todos'    => ['Todos los trámites',  'flaticon-folder-1'],
+];
+?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <title><?= e(($titulo ?? 'Panel') . ' · ' . APP_NAME) ?></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <link rel="icon" href="<?= asset('img/favicon.png') ?>">
+    <link href="https://fonts.googleapis.com/css?family=Poppins:300,400,500,600,700|Roboto:300,400,500,600,700&display=swap" rel="stylesheet">
+    <link href="<?= asset('vendors/perfect-scrollbar/perfect-scrollbar.css') ?>" rel="stylesheet">
+    <link href="<?= asset('vendors/line-awesome/css/line-awesome.css') ?>" rel="stylesheet">
+    <link href="<?= asset('vendors/flaticon/css/flaticon.css') ?>" rel="stylesheet">
+    <link href="<?= asset('vendors/metronic/css/styles.css') ?>" rel="stylesheet">
+    <link href="<?= asset('vendors/fontawesome5/css/all.min.css') ?>" rel="stylesheet">
+    <link href="<?= asset('metronic/style.bundle.css') ?>" rel="stylesheet">
+    <link href="<?= asset('css/pciviltap.css') ?>" rel="stylesheet">
+</head>
+
+<body class="m-page--wide m-header--fixed m-header--fixed-mobile m-footer--push m-aside--offcanvas-default pc-portal pc-panel">
+<div class="m-grid m-grid--hor m-grid--root m-page">
+
+    <header id="m_header" class="m-grid__item m-header" m-minimize="minimize" m-minimize-offset="200" m-minimize-mobile-offset="200">
+        <!-- Logos + usuario -->
+        <div class="m-header__top">
+            <div class="m-container m-container--responsive m-container--xxl m-container--full-height m-page__container">
+                <div class="m-stack m-stack--ver m-stack--desktop">
+                    <div class="m-stack__item m-brand">
+                        <div class="m-stack m-stack--ver m-stack--general m-stack--inline">
+                            <div class="m-stack__item m-stack__item--middle m-brand__logo">
+                                <a href="<?= url('panel') ?>" class="m-brand__logo-wrapper pc-logos">
+                                    <img src="<?= asset('img/logos/pc-tapachula.png') ?>" alt="Protección Civil Tapachula">
+                                    <span class="pc-logo-sep"></span>
+                                    <span class="pc-panel-marca">Panel interno<small><?= e(APP_NAME) ?></small></span>
+                                </a>
+                            </div>
+                            <div class="m-stack__item m-stack__item--middle m-brand__tools">
+                                <a id="m_aside_header_menu_mobile_toggle" href="javascript:;" class="m-brand__icon m-brand__toggler m--visible-tablet-and-mobile-inline-block"><span></span></a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="m-stack__item m-stack__item--fluid m-stack__item--middle m--align-right pc-header-acciones">
+                        <span class="pc-usuario">
+                            <span class="pc-usuario__avatar"><?= e(mb_strtoupper(mb_substr($u['nombre'], 0, 1))) ?></span>
+                            <span class="pc-usuario__datos">
+                                <strong><?= e($u['nombre']) ?></strong>
+                                <small><?= e($u['rol_nombre']) ?><?= $u['direccion'] ? ' · ' . e($u['direccion']) : '' ?></small>
+                            </span>
+                        </span>
+                        <a href="<?= url('salir') ?>" class="btn btn-outline-pc m-btn m-btn--pill btn-sm"><i class="la la-sign-out"></i> Salir</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menú del panel -->
+        <div class="m-header__bottom">
+            <div class="m-container m-container--responsive m-container--xxl m-container--full-height m-page__container">
+                <div class="m-stack m-stack--ver m-stack--desktop">
+                    <div class="m-stack__item m-stack__item--middle m-stack__item--fluid">
+                        <button class="m-aside-header-menu-mobile-close m-aside-header-menu-mobile-close--skin-light" id="m_aside_header_menu_mobile_close_btn"><i class="la la-close"></i></button>
+                        <div id="m_header_menu" class="m-header-menu m-aside-header-menu-mobile m-aside-header-menu-mobile--offcanvas m-header-menu--skin-dark m-header-menu--submenu-skin-light m-aside-header-menu-mobile--skin-light m-aside-header-menu-mobile--submenu-skin-light">
+                            <ul class="m-menu__nav m-menu__nav--submenu-arrow">
+                                <?php foreach ($menuPanel as $ruta => [$texto, $icono]): ?>
+                                    <li class="m-menu__item <?= $activo === $ruta ? 'm-menu__item--active' : '' ?>" aria-haspopup="true">
+                                        <a href="<?= url($ruta) ?>" class="m-menu__link">
+                                            <span class="m-menu__item-here"></span>
+                                            <span class="m-menu__link-text"><?= e($texto) ?></span>
+                                        </a>
+                                    </li>
+                                <?php endforeach; ?>
+                                <li class="m-menu__item" aria-haspopup="true">
+                                    <a href="<?= url('inicio') ?>" class="m-menu__link" target="_blank">
+                                        <span class="m-menu__item-here"></span>
+                                        <span class="m-menu__link-text">Ver portal <i class="la la-external-link"></i></span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="m-grid__item m-grid__item--fluid m-grid m-grid--ver-desktop m-grid--desktop m-body pc-body">
+        <div class="m-grid__item m-grid__item--fluid m-wrapper">
+            <section class="pc-titulo-pagina pc-titulo-pagina--panel">
+                <div class="m-container m-container--responsive m-container--xxl m-page__container">
+                    <h1><?= e($titulo ?? 'Panel') ?></h1>
+                    <?php if ($flash = obtener_flash()): ?>
+                        <div class="alert alert-<?= e($flash['tipo']) ?> pc-flash"><?= e($flash['mensaje']) ?></div>
+                    <?php endif; ?>
+                </div>
+            </section>

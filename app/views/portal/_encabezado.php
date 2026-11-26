@@ -18,5 +18,8 @@
             <li class="m-nav__separator">/</li>
             <li class="m-nav__item"><span class="m-nav__link-text"><?= e($titulo) ?></span></li>
         </ul>
+        <?php if ($flash = obtener_flash()): /* mensaje de una sola vez, p. ej. "Expediente enviado" */ ?>
+            <div class="alert alert-<?= e($flash['tipo']) ?> pc-flash"><?= e($flash['mensaje']) ?></div>
+        <?php endif; ?>
     </div>
 </section>

@@ -71,9 +71,11 @@ $spcm    = portal('spcm');
                             <i class="la la-phone"></i>
                             <span><small>Emergencias</small><strong>911</strong></span>
                         </a>
+                        <?php /* Botón "Acceso al sistema" oculto por ahora (la ruta ?r=acceso sigue funcionando)
                         <a href="<?= url('acceso') ?>" class="btn btn-pc m-btn m-btn--pill m-btn--icon">
                             <span><i class="la la-user"></i><span>Acceso al sistema</span></span>
                         </a>
+                        */ ?>
                     </div>
 
                 </div>
@@ -90,7 +92,7 @@ $spcm    = portal('spcm');
                             <ul class="m-menu__nav m-menu__nav--submenu-arrow">
 
                                 <?php foreach ($menu as $op):
-                                    $ruta  = $op['ruta'] ?? $op['items'];
+                                    $ruta  = $op['ruta'] ?? $op['clave'] ?? $op['items'];
                                     $clase = ($activo === $ruta) ? 'm-menu__item--active' : ''; ?>
 
                                     <?php if (empty($op['items'])): ?>
@@ -113,14 +115,27 @@ $spcm    = portal('spcm');
                                             <div class="m-menu__submenu m-menu__submenu--classic m-menu__submenu--left">
                                                 <span class="m-menu__arrow m-menu__arrow--adjust"></span>
                                                 <ul class="m-menu__subnav">
-                                                    <?php foreach (portal($op['items']) as $slug => $sub): ?>
-                                                        <li class="m-menu__item" aria-haspopup="true">
-                                                            <a href="<?= url($op['items'], ['s' => $slug]) ?>" class="m-menu__link">
-                                                                <i class="m-menu__link-icon <?= e($sub['icono']) ?>"></i>
-                                                                <span class="m-menu__link-text"><?= e($sub['titulo']) ?></span>
-                                                            </a>
-                                                        </li>
-                                                    <?php endforeach; ?>
+                                                    <?php if (is_array($op['items'])): ?>
+                                                        <?php /* opciones fijas definidas en el propio menú */ ?>
+                                                        <?php foreach ($op['items'] as $sub): ?>
+                                                            <li class="m-menu__item" aria-haspopup="true">
+                                                                <a href="<?= url($sub['ruta']) ?>" class="m-menu__link">
+                                                                    <i class="m-menu__link-icon <?= e($sub['icono']) ?>"></i>
+                                                                    <span class="m-menu__link-text"><?= e($sub['texto']) ?></span>
+                                                                </a>
+                                                            </li>
+                                                        <?php endforeach; ?>
+                                                    <?php else: ?>
+                                                        <?php /* opciones tomadas de portal.php (p. ej. 'spcm') */ ?>
+                                                        <?php foreach (portal($op['items']) as $slug => $sub): ?>
+                                                            <li class="m-menu__item" aria-haspopup="true">
+                                                                <a href="<?= url($op['items'], ['s' => $slug]) ?>" class="m-menu__link">
+                                                                    <i class="m-menu__link-icon <?= e($sub['icono']) ?>"></i>
+                                                                    <span class="m-menu__link-text"><?= e($sub['titulo']) ?></span>
+                                                                </a>
+                                                            </li>
+                                                        <?php endforeach; ?>
+                                                    <?php endif; ?>
                                                 </ul>
                                             </div>
                                         </li>
@@ -128,11 +143,13 @@ $spcm    = portal('spcm');
                                 <?php endforeach; ?>
 
                                 <!-- Solo en celular/tableta (en escritorio está el botón del encabezado) -->
+                                <?php /* Oculto por ahora, igual que el botón del encabezado
                                 <li class="m-menu__item m--visible-tablet-and-mobile" aria-haspopup="true">
                                     <a href="<?= url('acceso') ?>" class="m-menu__link">
                                         <span class="m-menu__link-text"><i class="la la-user"></i> Acceso al sistema</span>
                                     </a>
                                 </li>
+                                */ ?>
 
                             </ul>
                         </div>

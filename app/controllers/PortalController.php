@@ -68,9 +68,4 @@ class PortalController extends Controller
     public function prensa(): void          { $this->pagina('prensa'); }
     public function datosPersonales(): void { $this->pagina('datos-personales'); }
 
-    /** Acceso al sistema (por ahora solo la pantalla; el login real va en la fase dinámica) */
-    public function acceso(): void
-    {
-        require __DIR__ . '/../views/portal/acceso.php';   // pantalla completa, sin header/footer
-    }
 }

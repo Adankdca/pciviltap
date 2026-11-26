@@ -1,7 +1,7 @@
 <?php
 /**
- * Pantalla de ACCESO AL SISTEMA (solo diseño por ahora).
- * El inicio de sesión real (usuarios, roles, PDO) se conectará en la fase dinámica.
+ * Pantalla de ACCESO AL SISTEMA (personal de la Secretaría).
+ * La usa AuthController::login. Variables: $error, $correo, $flash
  */
 ?>
 <!DOCTYPE html>
@@ -34,19 +34,28 @@
     <div class="pc-login__form">
         <img src="<?= asset('img/logos/pc-tapachula.png') ?>" alt="Protección Civil Tapachula" class="pc-login__logo">
         <h3>Acceso al sistema</h3>
-        <p class="text-muted">Ingresa con el usuario asignado por la Secretaría.</p>
+        <p class="text-muted">Acceso exclusivo para el personal de la Secretaría.</p>
 
-        <form class="m-form" method="post" action="#" onsubmit="return false;">
+        <?php if (!empty($flash)): ?>
+            <div class="alert alert-<?= e($flash['tipo']) ?>"><?= e($flash['mensaje']) ?></div>
+        <?php endif; ?>
+        <?php if (!empty($error)): ?>
+            <div class="alert alert-danger"><?= e($error) ?></div>
+        <?php endif; ?>
+
+        <form class="m-form" method="post" action="<?= url('acceso') ?>">
+            <?= csrf_campo() ?>
             <div class="form-group m-form__group">
-                <label>Usuario</label>
-                <input class="form-control m-input m-input--pill" type="text" name="usuario" autocomplete="username">
+                <label for="correo">Correo institucional</label>
+                <input class="form-control m-input m-input--pill" type="email" name="correo" id="correo"
+                       autocomplete="username" required autofocus value="<?= e($correo ?? '') ?>">
             </div>
             <div class="form-group m-form__group">
-                <label>Contraseña</label>
-                <input class="form-control m-input m-input--pill" type="password" name="password" autocomplete="current-password">
+                <label for="password">Contraseña</label>
+                <input class="form-control m-input m-input--pill" type="password" name="password" id="password"
+                       autocomplete="current-password" required>
             </div>
-            <button type="submit" class="btn btn-pc m-btn m-btn--pill btn-block" disabled>Entrar</button>
-            <small class="d-block text-center text-muted mt-3">El inicio de sesión se habilitará en la siguiente fase.</small>
+            <button type="submit" class="btn btn-pc m-btn m-btn--pill btn-block">Entrar</button>
         </form>
 
         <a href="<?= url('inicio') ?>" class="pc-login__volver"><i class="la la-arrow-left"></i> Volver al portal</a>

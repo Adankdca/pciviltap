@@ -23,3 +23,8 @@ date_default_timezone_set('America/Mexico_City');
 
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
+
+// Archivos que sube el solicitante (fuera de public/: no se pueden abrir por URL directa)
+define('STORAGE_PATH', __DIR__ . '/../../storage');
+define('MAX_UPLOAD_MB', 25);
+define('EXTENSIONES_PERMITIDAS', ['pdf', 'zip', 'rar', '7z', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png']);

@@ -58,5 +58,8 @@
 <!-- Metronic (menú, header fijo, etc.) + scripts del portal -->
 <script src="<?= asset('metronic/scripts.bundle.js') ?>"></script>
 <script src="<?= asset('js/portal.js') ?>"></script>
+<?php foreach ($scripts ?? [] as $js): /* scripts propios de cada vista, p. ej. ['js/tramite.js'] */ ?>
+<script src="<?= asset($js) ?>"></script>
+<?php endforeach; ?>
 </body>
 </html>

@@ -200,3 +200,142 @@
     .pc-areas { grid-template-columns: 1fr; }
     .pc-pagina { flex-direction: column; }
 }
+
+/* Requisitos en páginas de servicios */
+.pc-subtitulo { color: var(--pc-guinda); font-weight: 600; font-size: 1.15rem; margin: 30px 0 16px; }
+.pc-requisitos { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.pc-requisitos li { display: flex; gap: 12px; align-items: flex-start; padding: 14px 18px; background: var(--pc-gris);
+                    border-radius: 6px; color: #6f727d; line-height: 1.6; }
+.pc-requisitos li i { color: var(--pc-guinda); font-size: 1.3rem; margin-top: 2px; }
+.pc-requisitos li strong { color: var(--pc-texto); font-weight: 600; }
+
+/* =====================================================================
+   TRÁMITES EN LÍNEA
+   ===================================================================== */
+
+/* ---------- Wizard: pasos del trámite ---------- */
+.pc-wizard { display: flex; justify-content: space-between; position: relative; gap: 8px; }
+.pc-wizard::before { content: ''; position: absolute; top: 22px; left: 6%; right: 6%; height: 3px; background: #ebedf2; }
+.pc-wizard__paso { flex: 1; text-align: center; position: relative; z-index: 1; }
+.pc-wizard__circulo { width: 46px; height: 46px; border-radius: 50%; margin: 0 auto 10px; display: flex;
+                      align-items: center; justify-content: center; font-weight: 600; font-size: 1.05rem;
+                      background: #fff; border: 3px solid #ebedf2; color: #a7abc3; transition: all .2s; }
+.pc-wizard__titulo { display: block; font-weight: 600; color: #a7abc3; font-size: .95rem; }
+.pc-wizard__texto  { display: block; color: #b5b8c8; font-size: .8rem; }
+.pc-wizard__paso--hecho  .pc-wizard__circulo { background: var(--pc-guinda); border-color: var(--pc-guinda); color: #fff; }
+.pc-wizard__paso--hecho  .pc-wizard__titulo  { color: var(--pc-texto); }
+.pc-wizard__paso--actual .pc-wizard__circulo { border-color: var(--pc-guinda); color: var(--pc-guinda);
+                                               box-shadow: 0 0 0 6px rgba(140,29,36,.12); }
+.pc-wizard__paso--actual .pc-wizard__titulo  { color: var(--pc-guinda); }
+.pc-wizard__paso--actual .pc-wizard__texto   { color: #6f727d; }
+.pc-wizard__paso--alerta .pc-wizard__circulo { background: #ffb822; border-color: #ffb822; color: #fff;
+                                               box-shadow: 0 0 0 6px rgba(255,184,34,.18); }
+.pc-wizard__paso--alerta .pc-wizard__titulo  { color: #c78a00; }
+
+/* ---------- Secciones del formulario de registro ---------- */
+.pc-subpasos { display: flex; border-bottom: 1px solid #ebedf2; }
+.pc-subpaso { flex: 1; background: none; border: 0; border-bottom: 3px solid transparent; padding: 18px 12px;
+              color: #a7abc3; font-weight: 500; cursor: pointer; }
+.pc-subpaso span { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: #ebedf2; color: #8b8d9a;
+                   align-items: center; justify-content: center; font-size: .85rem; margin-right: 6px; }
+.pc-subpaso--activo { color: var(--pc-guinda); border-bottom-color: var(--pc-guinda); }
+.pc-subpaso--activo span { background: var(--pc-guinda); color: #fff; }
+.pc-subpaso--hecho span { background: var(--pc-oro); color: #fff; }
+.pc-subpaso:focus { outline: none; }
+.pc-form-botones { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+                   border-top: 1px solid #ebedf2; margin-top: 24px; padding-top: 20px; }
+.pc-form-botones .btn:last-child { margin-left: auto; }
+.pc-error-seccion { color: #f4516c; font-size: .9rem; }
+.pc-requisitos-box { background: var(--pc-gris); border-radius: 6px; padding: 18px 22px; }
+.pc-requisitos-lista { margin: 0; padding-left: 20px; }
+.pc-requisitos-lista li { margin-bottom: 8px; color: var(--pc-texto); }
+.pc-nota { background: #fff8e6; border-left: 3px solid var(--pc-oro); padding: 12px 16px; color: #6f5a2e; border-radius: 0; }
+
+/* ---------- Acuse: folio y clave ---------- */
+.pc-acuse__logos { display: flex; justify-content: center; gap: 30px; align-items: center; margin-bottom: 24px; }
+.pc-acuse__logos img { height: 52px; }
+.pc-credenciales { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+.pc-credencial { border: 2px dashed var(--pc-oro); border-radius: 8px; padding: 20px; text-align: center; }
+.pc-credencial span { display: block; color: #8b8d9a; text-transform: uppercase; letter-spacing: .1em; font-size: .8rem; }
+.pc-credencial strong { display: block; font-size: 1.7rem; color: var(--pc-guinda); letter-spacing: .06em; margin-top: 6px; }
+.pc-credencial--clave { border-color: var(--pc-guinda); background: #fbeaea; }
+.pc-credencial--oculta { color: #a7abc3 !important; }
+.pc-tabla-datos th { width: 34%; color: #8b8d9a; font-weight: 500; }
+.pc-acuse__consulta { text-align: center; color: #6f727d; font-size: .9rem; }
+
+/* ---------- Seguimiento ---------- */
+.pc-observacion { border-left: 4px solid #ffb822; }
+.pc-dropzone { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 34px; border: 2px dashed #d5d8e3;
+               border-radius: 8px; cursor: pointer; text-align: center; color: #6f727d; margin: 0; transition: all .2s; }
+.pc-dropzone:hover { border-color: var(--pc-guinda); background: #fdf6f6; }
+.pc-dropzone i { font-size: 2.6rem; color: var(--pc-guinda); }
+.pc-dropzone small { color: #a7abc3; }
+.pc-dropzone input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pc-historial { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid #ebedf2; }
+.pc-historial li { position: relative; padding: 0 0 18px 16px; color: #6f727d; }
+.pc-historial li::before { content: ''; position: absolute; left: -25px; top: 4px; width: 12px; height: 12px; border-radius: 50%;
+                           background: var(--pc-guinda); border: 2px solid #fff; box-shadow: 0 0 0 2px var(--pc-guinda); }
+.pc-historial li strong { display: block; color: var(--pc-texto); }
+.pc-historial__fecha { font-size: .8rem; color: #a7abc3; }
+.pc-datos dt { color: #8b8d9a; font-weight: 500; font-size: .85rem; }
+.pc-datos dd { color: var(--pc-texto); margin-bottom: 12px; }
+
+@media (max-width: 768px) {
+    .pc-wizard { overflow-x: auto; padding-bottom: 8px; }
+    .pc-wizard__paso { min-width: 90px; }
+    .pc-wizard__texto { display: none; }
+    .pc-credenciales { grid-template-columns: 1fr; }
+    .pc-subpaso { font-size: .8rem; padding: 14px 4px; }
+}
+
+/* ---------- Impresión del acuse ---------- */
+@media print {
+    .m-header, .pc-footer, .pc-titulo-pagina, .pc-no-imprimir, .m-scroll-top { display: none !important; }
+    .pc-body, .m-body { padding: 0 !important; }
+    .pc-contenido { margin: 0 !important; }
+    .pc-acuse { box-shadow: none !important; }
+}
+.pc-flash { margin: 18px 0 0; max-width: 720px; }
+
+/* =====================================================================
+   PANEL INTERNO
+   ===================================================================== */
+.pc-panel-marca { display: flex; flex-direction: column; color: var(--pc-texto); font-weight: 600; font-size: 1.1rem; line-height: 1.2; }
+.pc-panel-marca small { color: var(--pc-oro); font-weight: 500; font-size: .8rem; letter-spacing: .08em; }
+.pc-usuario { display: inline-flex; align-items: center; gap: 10px; text-align: left; }
+.pc-usuario__avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--pc-guinda); color: #fff;
+                      display: flex; align-items: center; justify-content: center; font-weight: 600; }
+.pc-usuario__datos strong { display: block; color: var(--pc-texto); font-size: .95rem; line-height: 1.2; }
+.pc-usuario__datos small { color: #8b8d9a; }
+.pc-titulo-pagina--panel { padding: 30px 0 64px; }
+.pc-panel-pie { padding: 20px 0; color: #a7abc3; font-size: .85rem; border-top: 1px solid #ebedf2; background: #fff; }
+
+.pc-kpi { display: flex; align-items: center; gap: 16px; background: #fff; border-radius: 6px; padding: 20px 22px;
+          box-shadow: 0 1px 15px 1px rgba(69,65,78,.08); text-decoration: none !important; transition: transform .2s; }
+.pc-kpi:hover { transform: translateY(-3px); }
+.pc-kpi__icono { width: 48px; height: 48px; border-radius: 10px; background: #fbeaea; color: var(--pc-guinda);
+                 display: flex; align-items: center; justify-content: center; }
+.pc-kpi__icono i { font-size: 1.6rem; }
+.pc-kpi strong { display: block; font-size: 1.7rem; color: var(--pc-texto); line-height: 1; }
+.pc-kpi small { color: #8b8d9a; }
+
+.pc-filtros { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+.pc-filtros input { flex: 2; min-width: 220px; }
+.pc-filtros select { flex: 1; min-width: 180px; }
+.pc-tabla td { vertical-align: middle; }
+.pc-tabla__folio { font-weight: 600; color: var(--pc-guinda); white-space: nowrap; }
+.pc-dias { min-width: 30px; font-weight: 600; }
+.pc-leyenda .pc-dias { margin-left: 6px; }
+
+.pc-estatus-linea { display: flex; align-items: center; gap: 14px; margin-top: 24px; padding-top: 20px; border-top: 1px solid #ebedf2; flex-wrap: wrap; }
+.pc-doc--anterior { opacity: .6; }
+.pc-resumen { cursor: pointer; color: var(--pc-guinda); font-weight: 500; }
+.pc-acciones__botones .btn + .btn { margin-top: 10px; }
+.pc-form-accion { border: 1px solid #ebedf2; border-radius: 6px; padding: 20px; background: #fcfcfd; }
+.pc-form-accion__titulo { color: var(--pc-guinda); font-weight: 600; margin-bottom: 14px; }
+.pc-historial--interna::before { background: #a7abc3 !important; box-shadow: 0 0 0 2px #a7abc3 !important; }
+.pc-historial--interna strong { color: #8b8d9a !important; }
+.pc-cierre { border-left: 4px solid #34bfa3; }
+.pc-orden-pago { display: flex; gap: 30px; align-items: flex-start; flex-wrap: wrap; }
+.pc-orden-pago__monto { font-size: 2.2rem; font-weight: 700; color: var(--pc-guinda); background: #fbeaea; border-radius: 8px; padding: 14px 24px; }
+.pc-orden-pago__monto small { font-size: .9rem; color: #8b8d9a; font-weight: 500; }

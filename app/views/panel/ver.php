@@ -1,0 +1,222 @@
+<?php
+/**
+ * Detalle del trámite para el personal + acciones disponibles según estatus y rol.
+ * Variables: $tramite, $pasos, $archivos, $historial, $acciones, $requisitos, $errores
+ */
+$t = $tramite;
+$tiposArchivo = [
+    'expediente' => 'Expediente', 'comprobante_pago' => 'Comprobante de pago',
+    'evidencia' => 'Evidencia', 'orden_pago' => 'Orden de pago', 'documento_emitido' => 'Documento emitido',
+];
+$conPago = (int) $t['requiere_pago'] === 1;
+$colorAccion = ['observar' => 'warning', 'observar_pago' => 'warning', 'rechazar' => 'danger', 'nota' => 'secondary'];
+?>
+<div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
+
+    <div class="m-portlet">
+        <div class="m-portlet__body pc-portlet-pad">
+            <?php require __DIR__ . '/../tramite/_pasos.php'; ?>
+            <div class="pc-estatus-linea">
+                <span class="m-badge m-badge--<?= e(Tramite::COLORES[$t['estatus']] ?? 'metal') ?> m-badge--wide">
+                    <?= e(Tramite::ESTATUS_CORTO[$t['estatus']] ?? $t['estatus']) ?></span>
+                <span class="text-muted"><?= e($t['tipo_nombre']) ?> · <?= $conPago ? 'Requiere pago' : 'Sin pago' ?></span>
+                <a href="<?= url('panel') ?>" class="ml-auto"><i class="la la-arrow-left"></i> Volver a la bandeja</a>
+            </div>
+        </div>
+    </div>
+
+    <?php if ($errores): ?>
+        <div class="alert alert-danger"><ul class="mb-0">
+            <?php foreach ($errores as $e_): ?><li><?= e($e_) ?></li><?php endforeach; ?>
+        </ul></div>
+    <?php endif; ?>
+
+    <div class="row">
+        <!-- ================= Columna izquierda: información ================= -->
+        <div class="col-lg-7">
+
+            <div class="m-portlet">
+                <div class="m-portlet__body pc-portlet-pad">
+                    <h4 class="pc-subtitulo mt-0">Archivos</h4>
+                    <?php if (!$archivos): ?>
+                        <p class="text-muted mb-0">El solicitante todavía no ha subido su expediente.</p>
+                    <?php endif; ?>
+                    <div class="pc-docs">
+                        <?php foreach ($archivos as $a): ?>
+                            <div class="pc-doc <?= (int) $a['vigente'] === 1 ? '' : 'pc-doc--anterior' ?>">
+                                <span class="pc-doc__icono"><i class="la la-file-archive-o"></i></span>
+                                <span class="pc-doc__titulo">
+                                    <?= e($tiposArchivo[$a['tipo']] ?? $a['tipo']) ?> · v<?= (int) $a['version'] ?>
+                                    <?= (int) $a['vigente'] === 1 ? '' : '<span class="m-badge m-badge--metal ml-1">anterior</span>' ?>
+                                    <small class="d-block text-muted"><?= e($a['nombre_original']) ?> ·
+                                        <?= number_format($a['tamano'] / 1048576, 2) ?> MB · <?= date('d/m/Y H:i', strtotime($a['subido_en'])) ?></small>
+                                </span>
+                                <a href="<?= url('panel/descargar', ['id' => $a['id']]) ?>" class="btn btn-sm btn-outline-pc m-btn m-btn--pill">
+                                    <i class="la la-download"></i> Descargar</a>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <?php if ($requisitos): ?>
+                        <details class="mt-4">
+                            <summary class="pc-resumen">Requisitos que debe contener el expediente (<?= count($requisitos) ?>)</summary>
+                            <ol class="pc-requisitos-lista mt-3">
+                                <?php foreach ($requisitos as $r): ?>
+                                    <li><strong><?= e($r['nombre']) ?></strong>
+                                        <?php if ($r['descripcion']): ?><small class="d-block text-muted"><?= e($r['descripcion']) ?></small><?php endif; ?></li>
+                                <?php endforeach; ?>
+                            </ol>
+                        </details>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <div class="m-portlet">
+                <div class="m-portlet__body pc-portlet-pad">
+                    <h4 class="pc-subtitulo mt-0">Datos del trámite</h4>
+                    <div class="row pc-datos">
+                        <dl class="col-md-6">
+                            <dt>Folio</dt><dd><?= e($t['folio']) ?></dd>
+                            <dt>Solicitante</dt><dd><?= e($t['sol_nombre']) ?>
+                                <small class="d-block text-muted">Persona <?= $t['sol_tipo_persona'] === 'moral' ? 'moral' : 'física' ?><?= $t['sol_razon_social'] ? ' · ' . e($t['sol_razon_social']) : '' ?></small></dd>
+                            <dt>RFC</dt><dd><?= e($t['sol_rfc'] ?: '—') ?></dd>
+                            <dt>Contacto</dt><dd><?= e($t['sol_telefono']) ?><small class="d-block"><a href="mailto:<?= e($t['sol_correo']) ?>"><?= e($t['sol_correo']) ?></a></small></dd>
+                        </dl>
+                        <dl class="col-md-6">
+                            <dt>Evento o establecimiento</dt><dd><?= e($t['nombre_evento_establecimiento']) ?></dd>
+                            <dt>Domicilio</dt><dd><?= e($t['domicilio']) ?><?= $t['colonia'] ? ', ' . e($t['colonia']) : '' ?></dd>
+                            <?php if ($t['fecha_evento']): ?><dt>Fecha del evento</dt><dd><?= date('d/m/Y', strtotime($t['fecha_evento'])) ?></dd><?php endif; ?>
+                            <?php if ($t['aforo']): ?><dt>Aforo</dt><dd><?= (int) $t['aforo'] ?></dd><?php endif; ?>
+                            <?php if ($t['num_empleados']): ?><dt>Empleados</dt><dd><?= (int) $t['num_empleados'] ?></dd><?php endif; ?>
+                            <dt>Registrado</dt><dd><?= date('d/m/Y H:i', strtotime($t['creado_en'])) ?></dd>
+                        </dl>
+                    </div>
+                    <?php if ($t['comentarios_solicitante']): ?>
+                        <p class="pc-nota mb-0"><strong>Comentarios del solicitante:</strong> <?= e($t['comentarios_solicitante']) ?></p>
+                    <?php endif; ?>
+                    <?php if ($t['pago_monto'] !== null): ?>
+                        <h5 class="pc-subtitulo">Orden de pago</h5>
+                        <dl class="pc-datos mb-0">
+                            <dt>Monto</dt><dd>$<?= number_format((float) $t['pago_monto'], 2) ?></dd>
+                            <dt>Concepto</dt><dd><?= e($t['pago_concepto']) ?></dd>
+                            <?php if ($t['pago_referencia']): ?><dt>Referencia</dt><dd><?= e($t['pago_referencia']) ?></dd><?php endif; ?>
+                            <?php if ($t['pago_limite']): ?><dt>Fecha límite</dt><dd><?= date('d/m/Y', strtotime($t['pago_limite'])) ?></dd><?php endif; ?>
+                            <?php if ((int) $t['requiere_voucher_fisico'] === 1): ?><dt>Voucher físico</dt>
+                                <dd><?= $t['voucher_recibido_en'] ? 'Recibido el ' . date('d/m/Y', strtotime($t['voucher_recibido_en'])) : 'Pendiente de entregar' ?></dd><?php endif; ?>
+                        </dl>
+                    <?php endif; ?>
+                    <?php if ($t['estatus'] === 'concluido'): ?>
+                        <h5 class="pc-subtitulo">Cierre</h5>
+                        <dl class="pc-datos mb-0">
+                            <?php if ($t['documento_numero']): ?><dt>Documento</dt><dd><?= e($t['documento_numero']) ?></dd><?php endif; ?>
+                            <dt>Indicaciones</dt><dd style="white-space: pre-line"><?= e($t['indicaciones_cierre']) ?></dd>
+                        </dl>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= Columna derecha: acciones + historial ================= -->
+        <div class="col-lg-5">
+
+            <div class="m-portlet pc-acciones">
+                <div class="m-portlet__body pc-portlet-pad">
+                    <h4 class="pc-subtitulo mt-0">Acciones</h4>
+                    <?php
+                        $principales = array_diff_key($acciones, ['nota' => 1]);
+                    ?>
+                    <?php if (!$principales): ?>
+                        <p class="text-muted">
+                            <?php if (in_array($t['estatus'], ['registrado', 'con_observaciones', 'autorizado', 'pago_observado'], true)
+                                     && !isset($acciones['concluir'])): ?>
+                                En espera del solicitante.
+                            <?php elseif ($t['estatus'] === 'validado'): ?>
+                                En espera de la autorización del director.
+                            <?php else: ?>
+                                No hay acciones pendientes para tu rol.
+                            <?php endif; ?>
+                        </p>
+                    <?php endif; ?>
+
+                    <div class="pc-acciones__botones">
+                        <?php foreach ($acciones as $clave => $a): ?>
+                            <button type="button" class="btn btn-<?= $colorAccion[$clave] ?? 'pc' ?> m-btn m-btn--pill btn-block pc-abrir-accion"
+                                    data-accion="<?= e($clave) ?>"><?= e($a['etiqueta']) ?></button>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <?php foreach ($acciones as $clave => $a): ?>
+                        <form method="post" action="<?= url('panel/accion') ?>" class="pc-form-accion" data-accion="<?= e($clave) ?>" style="display:none">
+                            <?= csrf_campo() ?>
+                            <input type="hidden" name="id" value="<?= (int) $t['id'] ?>">
+                            <input type="hidden" name="accion" value="<?= e($clave) ?>">
+                            <h5 class="pc-form-accion__titulo"><?= e($a['etiqueta']) ?></h5>
+
+                            <?php if ($clave === 'autorizar' && $conPago): ?>
+                                <p class="text-muted small">Datos de la orden de pago que verá el solicitante.</p>
+                                <div class="form-group"><label>Monto a pagar *</label>
+                                    <input name="pago_monto" class="form-control m-input" inputmode="decimal" placeholder="0.00" required></div>
+                                <div class="form-group"><label>Concepto *</label>
+                                    <input name="pago_concepto" class="form-control m-input" maxlength="250" required
+                                           value="Dictamen de cumplimiento · <?= e($t['tipo_nombre']) ?>"></div>
+                                <div class="row">
+                                    <div class="col-6 form-group"><label>Referencia / línea de captura</label>
+                                        <input name="pago_referencia" class="form-control m-input" maxlength="60"></div>
+                                    <div class="col-6 form-group"><label>Fecha límite</label>
+                                        <input type="date" name="pago_limite" class="form-control m-input"></div>
+                                </div>
+                            <?php endif; ?>
+
+                            <?php if ($clave === 'validar_pago'): ?>
+                                <label class="m-checkbox m-checkbox--solid m-checkbox--brand mb-3">
+                                    <input type="checkbox" name="requiere_voucher_fisico" value="1"> Pedir que entregue el voucher original en físico
+                                    <span></span>
+                                </label>
+                            <?php endif; ?>
+
+                            <?php if ($clave === 'concluir'): ?>
+                                <div class="form-group"><label>Número de <?= $t['documento_emitido'] === 'opinion_tecnica' ? 'opinión técnica' : 'dictamen' ?></label>
+                                    <input name="documento_numero" class="form-control m-input" maxlength="40"></div>
+                                <div class="form-group"><label>Indicaciones para el solicitante *</label>
+                                    <textarea name="indicaciones_cierre" class="form-control m-input" rows="3" required
+                                              placeholder="Pase a recoger su dictamen a las oficinas de la Secretaría en horario de 9:00 a 15:00."></textarea></div>
+                                <?php if ((int) $t['requiere_voucher_fisico'] === 1): ?>
+                                    <label class="m-checkbox m-checkbox--solid m-checkbox--brand mb-3">
+                                        <input type="checkbox" name="voucher_recibido" value="1" required> Confirmo que se recibió el voucher original
+                                        <span></span>
+                                    </label>
+                                <?php endif; ?>
+                            <?php endif; ?>
+
+                            <div class="form-group">
+                                <label><?= $clave === 'nota' ? 'Nota interna (el solicitante no la ve)' : 'Comentario para el solicitante' ?>
+                                    <?= $a['comentario'] === 'obligatorio' ? '*' : '(opcional)' ?></label>
+                                <textarea name="comentario" class="form-control m-input" rows="3" <?= $a['comentario'] === 'obligatorio' ? 'required' : '' ?>></textarea>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <button type="button" class="btn btn-secondary m-btn m-btn--pill pc-cancelar-accion">Cancelar</button>
+                                <button class="btn btn-<?= $colorAccion[$clave] ?? 'pc' ?> m-btn m-btn--pill">Confirmar</button>
+                            </div>
+                        </form>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <div class="m-portlet">
+                <div class="m-portlet__body pc-portlet-pad">
+                    <h4 class="pc-subtitulo mt-0">Historial</h4>
+                    <ul class="pc-historial">
+                        <?php foreach ($historial as $h): ?>
+                            <li class="<?= (int) $h['visible_solicitante'] === 0 ? 'pc-historial--interna' : '' ?>">
+                                <span class="pc-historial__fecha"><?= date('d/m/Y H:i', strtotime($h['creado_en'])) ?> · <?= e($h['usuario'] ?? 'Solicitante') ?></span>
+                                <strong><?= (int) $h['visible_solicitante'] === 0 ? 'Nota interna'
+                                        : e(Tramite::ESTATUS_CORTO[$h['estatus_nuevo']] ?? $h['estatus_nuevo']) ?></strong>
+                                <span style="white-space: pre-line"><?= e($h['comentario']) ?></span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

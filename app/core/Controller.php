@@ -23,17 +23,26 @@ abstract class Controller
         exit;
     }
 
+    /** Sesión del personal: si no hay, o lleva más de 2 horas inactiva, manda al login */
     protected function requiereLogin(): void
     {
-        if (!usuario_actual()) {
+        $u = usuario_actual();
+        if ($u && (time() - ($_SESSION['ultima_actividad'] ?? 0)) > 7200) {
+            unset($_SESSION['usuario']);
+            flash('warning', 'Tu sesión expiró por inactividad. Vuelve a iniciar sesión.');
+            $u = null;
+        }
+        if (!$u) {
             $this->redirigir('acceso');
         }
+        $_SESSION['ultima_actividad'] = time();
     }
 
-    protected function requiereRol(string $rol): void
+    /** Permite el paso solo a los roles indicados: requiereRoles(['director', 'admin']) */
+    protected function requiereRoles(array $roles): void
     {
         $this->requiereLogin();
-        if (usuario_actual()['rol'] !== $rol) {
+        if (!in_array(usuario_actual()['rol'], $roles, true)) {
             http_response_code(403);
             exit('No tienes permiso para esta acción.');
         }
