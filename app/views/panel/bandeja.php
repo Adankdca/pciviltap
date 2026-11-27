@@ -39,7 +39,7 @@ $semaforo = function (int $dias): string {
         <div class="m-portlet__body">
             <form method="get" class="pc-filtros">
                 <input type="hidden" name="r" value="<?= e($ruta) ?>">
-                <input name="q" class="form-control m-input" placeholder="Buscar por folio, solicitante o evento" value="<?= e($texto) ?>">
+                <input name="q" class="form-control m-input" placeholder="Buscar por número de folio, p. ej. 00012 o DIAR-CAR" value="<?= e($texto) ?>">
                 <?php if ($ruta === 'panel/todos'): ?>
                     <select name="estatus" class="form-control m-input">
                         <option value="">Todos los estatus</option>

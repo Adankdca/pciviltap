@@ -57,7 +57,12 @@ function usuario_actual(): ?array
 /** Ruta a un archivo de public/assets: asset('img/logos/dae.png') */
 function asset(string $ruta): string
 {
-    return BASE_URL . 'assets/' . ltrim($ruta, '/');
+    $ruta = ltrim($ruta, '/');
+    // Agrega la fecha de modificación (?v=...) para que el navegador descargue
+    // la versión nueva del archivo cada vez que cambie, en lugar de usar la de caché.
+    $archivo = __DIR__ . '/../../public/assets/' . $ruta;
+    $version = is_file($archivo) ? '?v=' . filemtime($archivo) : '';
+    return BASE_URL . 'assets/' . $ruta . $version;
 }
 
 /** Contenido del portal (app/config/portal.php), se carga una sola vez */

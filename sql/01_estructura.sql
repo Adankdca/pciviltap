@@ -201,13 +201,10 @@ CREATE TABLE tramite_seguimiento (
   CONSTRAINT fk_seg_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
 ) ENGINE=InnoDB;
 
--- Consecutivo de folios por tipo y año (evita folios repetidos)
+-- Consecutivo GENERAL de folios por año (compartido por todos los tipos de trámite)
 CREATE TABLE folios (
-  tramite_tipo_id INT NOT NULL,
-  anio            INT NOT NULL,
-  ultimo          INT NOT NULL DEFAULT 0,
-  PRIMARY KEY (tramite_tipo_id, anio),
-  CONSTRAINT fk_folio_tipo FOREIGN KEY (tramite_tipo_id) REFERENCES tramite_tipos(id)
+  anio   INT NOT NULL PRIMARY KEY,
+  ultimo INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------

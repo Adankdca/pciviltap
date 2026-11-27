@@ -7,7 +7,7 @@ class PanelController extends Controller
 {
     /** Qué estatus ve cada rol en su bandeja "por atender" */
     private const POR_ATENDER = [
-        'revisor'  => ['enviado', 'en_revision', 'pago_enviado', 'pago_validado', 'autorizado'],
+        'revisor'  => ['enviado', 'en_revision', 'validado', 'pago_enviado', 'pago_validado', 'autorizado'],
         'director' => ['validado', 'enviado', 'en_revision', 'pago_enviado', 'pago_validado', 'autorizado'],
         'admin'    => ['enviado', 'en_revision', 'validado', 'pago_enviado', 'pago_validado', 'autorizado'],
     ];

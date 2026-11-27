@@ -58,7 +58,7 @@ class Tramite
         'validar'       => ['etiqueta' => 'Expediente correcto: enviar a autorización', 'desde' => ['en_revision'],
                             'hacia' => 'validado',          'roles' => ['revisor', 'director', 'admin'], 'comentario' => 'opcional', 'pago' => null],
         'autorizar'     => ['etiqueta' => 'Autorizar',                    'desde' => ['validado'],
-                            'hacia' => 'autorizado',        'roles' => ['director', 'admin'],            'comentario' => 'opcional', 'pago' => null],
+                            'hacia' => 'autorizado',        'roles' => ['revisor', 'director', 'admin'],            'comentario' => 'opcional', 'pago' => null],
         'observar_pago' => ['etiqueta' => 'Observar comprobante de pago', 'desde' => ['pago_enviado'],
                             'hacia' => 'pago_observado',    'roles' => ['revisor', 'director', 'admin'], 'comentario' => 'obligatorio', 'pago' => true],
         'validar_pago'  => ['etiqueta' => 'Validar pago',                 'desde' => ['pago_enviado'],
@@ -138,17 +138,17 @@ class Tramite
     }
 
     /**
-     * Consecutivo por tipo y año, sin repetidos aunque dos personas registren al mismo tiempo:
+     * Consecutivo GENERAL por año (todos los tipos comparten la numeración), sin repetidos aunque dos personas registren al mismo tiempo:
      * LAST_INSERT_ID(expr) deja el nuevo número "guardado" para esta conexión.
-     * Formato: DIAR-CAR-2026-00001
+     * Formato: DIAR-CAR-2026-00001, luego DIAR-ENM-2026-00002, ...
      */
     private function siguienteFolio(array $tipo): string
     {
         $anio = (int) date('Y');
         $this->db->prepare(
-            'INSERT INTO folios (tramite_tipo_id, anio, ultimo) VALUES (:t, :a, LAST_INSERT_ID(1))
+            'INSERT INTO folios (anio, ultimo) VALUES (:a, LAST_INSERT_ID(1))
              ON DUPLICATE KEY UPDATE ultimo = LAST_INSERT_ID(ultimo + 1)'
-        )->execute([':t' => $tipo['id'], ':a' => $anio]);
+        )->execute([':a' => $anio]);   // un solo consecutivo para todos los tipos de trámite
 
         $n = (int) $this->db->query('SELECT LAST_INSERT_ID()')->fetchColumn();
         return sprintf('%s-%s-%d-%05d', $tipo['direccion'], $tipo['clave'], $anio, $n);
@@ -303,8 +303,8 @@ class Tramite
             $sql .= ' AND t.estatus IN (' . implode(',', $marcas) . ')';
         }
         if ($texto !== '') {
-            $sql .= ' AND (t.folio LIKE :q1 OR t.sol_nombre LIKE :q2 OR t.nombre_evento_establecimiento LIKE :q3)';
-            $params[':q1'] = $params[':q2'] = $params[':q3'] = '%' . $texto . '%';
+            $sql .= ' AND t.folio LIKE :folio';          // búsqueda por folio (parcial)
+            $params[':folio'] = '%' . $texto . '%';
         }
         $sql .= ' ORDER BY ultimo_movimiento ASC LIMIT ' . (int) $limite;
 

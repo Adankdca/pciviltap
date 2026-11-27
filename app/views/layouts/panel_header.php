@@ -73,20 +73,22 @@ $menuPanel = [
                         <button class="m-aside-header-menu-mobile-close m-aside-header-menu-mobile-close--skin-light" id="m_aside_header_menu_mobile_close_btn"><i class="la la-close"></i></button>
                         <div id="m_header_menu" class="m-header-menu m-aside-header-menu-mobile m-aside-header-menu-mobile--offcanvas m-header-menu--skin-dark m-header-menu--submenu-skin-light m-aside-header-menu-mobile--skin-light m-aside-header-menu-mobile--submenu-skin-light">
                             <ul class="m-menu__nav m-menu__nav--submenu-arrow">
-                                <?php foreach ($menuPanel as $ruta => [$texto, $icono]): ?>
-                                    <li class="m-menu__item <?= $activo === $ruta ? 'm-menu__item--active' : '' ?>" aria-haspopup="true">
-                                        <a href="<?= url($ruta) ?>" class="m-menu__link">
+                                <?php foreach ($menuPanel as $menuRuta => [$menuTexto, $menuIcono]): /* nombres propios: no pisar $ruta/$texto de la vista */ ?>
+                                    <li class="m-menu__item <?= $activo === $menuRuta ? 'm-menu__item--active' : '' ?>" aria-haspopup="true">
+                                        <a href="<?= url($menuRuta) ?>" class="m-menu__link">
                                             <span class="m-menu__item-here"></span>
-                                            <span class="m-menu__link-text"><?= e($texto) ?></span>
+                                            <span class="m-menu__link-text"><?= e($menuTexto) ?></span>
                                         </a>
                                     </li>
                                 <?php endforeach; ?>
+                                <?php if (in_array(usuario_actual()['rol'], ['director', 'admin'], true)): ?>
                                 <li class="m-menu__item" aria-haspopup="true">
                                     <a href="<?= url('inicio') ?>" class="m-menu__link" target="_blank">
                                         <span class="m-menu__item-here"></span>
                                         <span class="m-menu__link-text">Ver portal <i class="la la-external-link"></i></span>
                                     </a>
                                 </li>
+                                <?php endif; ?>
                             </ul>
                         </div>
                     </div>
