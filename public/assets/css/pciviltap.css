@@ -450,3 +450,37 @@
 .pc-resultado-visita .m-radio { margin-bottom: 10px; }
 .pc-agenda { border-top: 3px solid var(--pc-guinda); }
 .pc-color { color: var(--pc-guinda) !important; }
+
+/* ===================== EVENTOS (DRR) ===================== */
+.pc-ev-filtros .m-portlet__body { padding: 18px 22px; }
+.pc-ev-filtros label { font-size: .82rem; color: #8b8d9a; margin-bottom: 4px; }
+/* barras horizontales: una sola serie, color de la marca, valor al final */
+.pc-barras { display: flex; flex-direction: column; gap: 10px; }
+.pc-barra { display: grid; grid-template-columns: minmax(140px, 42%) 1fr 34px; align-items: center; gap: 12px;
+    text-decoration: none !important; color: var(--pc-texto); padding: 2px 4px; border-radius: 4px; }
+.pc-barra:hover { background: #fbf4f4; }
+.pc-barra__nombre { font-size: .85rem; line-height: 1.25; }
+.pc-barra__pista { height: 12px; background: #f1f1f5; border-radius: 0 4px 4px 0; position: relative; }
+.pc-barra__valor { position: absolute; left: 0; top: 0; bottom: 0; background: var(--pc-guinda); border-radius: 0 4px 4px 0; }
+.pc-barra__num { font-weight: 600; text-align: right; font-size: .9rem; }
+/* columnas por mes */
+.pc-columnas { display: flex; align-items: stretch; gap: 6px; height: 240px; padding-top: 18px; border-bottom: 1px solid #e6e6ee; }
+.pc-columna { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; min-width: 0; }
+.pc-columna__barra { width: 70%; max-width: 34px; background: var(--pc-guinda); border-radius: 4px 4px 0 0; }
+.pc-columna:hover .pc-columna__barra { background: var(--pc-guinda-oscuro); }
+.pc-columna__num { font-size: .78rem; font-weight: 600; color: var(--pc-texto); margin-bottom: 4px; }
+.pc-columna__mes { position: absolute; bottom: -22px; font-size: .75rem; color: #8b8d9a; white-space: nowrap; }
+.pc-columnas + * { margin-top: 28px; }
+.pc-portlet-pad .pc-columnas { margin-bottom: 26px; }
+/* editor y detalle */
+.pc-editor { min-height: 180px; background: #fff; font-family: Poppins, sans-serif; font-size: .95rem; }
+.ql-toolbar.ql-snow { border-radius: 6px 6px 0 0; border-color: #ebedf2; }
+.ql-container.ql-snow { border-radius: 0 0 6px 6px; border-color: #ebedf2; }
+.pc-ev-descripcion { font-size: 1rem; line-height: 1.7; color: var(--pc-texto); }
+.pc-ev-descripcion h3, .pc-ev-descripcion h4 { font-weight: 600; margin-top: 1rem; }
+.pc-galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.pc-galeria__item { display: block; aspect-ratio: 4 / 3; border-radius: 6px; overflow: hidden; background: #f4f5f8; }
+.pc-galeria__item img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+.pc-galeria__item:hover img { transform: scale(1.05); }
+.pc-quitar { margin-left: auto; white-space: nowrap; }
+@media (max-width: 575px) { .pc-panel-marca { display: none; } }   /* en celular solo el logo */

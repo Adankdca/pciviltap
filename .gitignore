@@ -10,6 +10,8 @@ public/uploads/*
 !public/uploads/.gitkeep
 storage/expedientes/*
 !storage/expedientes/.gitkeep
+storage/eventos/*
+!storage/eventos/.gitkeep
 
 # ---- Configuración local con contraseñas (si después se separa) ----
 app/config/config.local.php

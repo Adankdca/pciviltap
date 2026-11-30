@@ -6,11 +6,8 @@
 $u = usuario_actual();
 $activo = $activo ?? '';
 
-// Menú del panel: ruta => [texto, icono]
-$menuPanel = [
-    'panel'          => ['Bandeja de trámites', 'flaticon-list-3'],
-    'panel/todos'    => ['Todos los trámites',  'flaticon-folder-1'],
-];
+// Menú del panel según la dirección del usuario (app/config/modulos.php): ruta => [texto, icono]
+$menuPanel = menu_panel($u);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -27,6 +24,9 @@ $menuPanel = [
     <link href="<?= asset('vendors/fontawesome5/css/all.min.css') ?>" rel="stylesheet">
     <link href="<?= asset('metronic/style.bundle.css') ?>" rel="stylesheet">
     <link href="<?= asset('css/pciviltap.css') ?>" rel="stylesheet">
+    <?php foreach ($estilos ?? [] as $css): /* estilos propios de la vista, p. ej. el editor de texto */ ?>
+    <link href="<?= asset($css) ?>" rel="stylesheet">
+    <?php endforeach; ?>
 </head>
 
 <body class="m-page--wide m-header--fixed m-header--fixed-mobile m-footer--push m-aside--offcanvas-default pc-portal pc-panel">
@@ -40,10 +40,10 @@ $menuPanel = [
                     <div class="m-stack__item m-brand">
                         <div class="m-stack m-stack--ver m-stack--general m-stack--inline">
                             <div class="m-stack__item m-stack__item--middle m-brand__logo">
-                                <a href="<?= url('panel') ?>" class="m-brand__logo-wrapper pc-logos">
+                                <a href="<?= url(inicio_panel($u)) ?>" class="m-brand__logo-wrapper pc-logos">
                                     <img src="<?= asset('img/logos/pc-tapachula.png') ?>" alt="Protección Civil Tapachula">
                                     <span class="pc-logo-sep"></span>
-                                    <span class="pc-panel-marca">Panel interno<small><?= e(APP_NAME) ?></small></span>
+                                    <span class="pc-panel-marca">Panel interno<small><?= e(APP_NAME) ?><?= $u['direccion'] ? ' · ' . e($u['direccion']) : '' ?></small></span>
                                 </a>
                             </div>
                             <div class="m-stack__item m-stack__item--middle m-brand__tools">

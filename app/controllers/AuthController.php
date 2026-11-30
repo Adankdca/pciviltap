@@ -9,7 +9,7 @@ class AuthController extends Controller
     public function login(): void
     {
         if (usuario_actual()) {
-            $this->redirigir('panel');
+            $this->redirigir(inicio_panel());
         }
 
         $error  = null;
@@ -40,7 +40,7 @@ class AuthController extends Controller
                     $_SESSION['ultima_actividad'] = time();
                     (new Usuario())->registrarAcceso((int) $u['id']);
                     Bitacora::registrar((int) $u['id'], 'login');
-                    $this->redirigir('panel');
+                    $this->redirigir(inicio_panel());
                 }
                 $intentos['n']++;
                 if ($intentos['n'] >= 5) {

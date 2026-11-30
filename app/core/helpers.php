@@ -84,3 +84,125 @@ function fecha_larga(string $fecha): string
     $t = strtotime($fecha);
     return $dias[(int) date('w', $t)] . ' ' . date('j', $t) . ' de ' . $meses[(int) date('n', $t) - 1] . ' de ' . date('Y', $t);
 }
+
+/** Módulos del panel por dirección (app/config/modulos.php) */
+function modulos(): array
+{
+    static $m = null;
+    return $m ??= require __DIR__ . '/../config/modulos.php';
+}
+
+/** Página de inicio del panel según la dirección del usuario (DIAR → bandeja, DRR → eventos) */
+function inicio_panel(?array $u = null): string
+{
+    $u = $u ?? usuario_actual();
+    if (!$u || $u['rol'] === 'admin') {
+        return 'panel';
+    }
+    return modulos()[$u['direccion'] ?? '']['inicio'] ?? 'panel';
+}
+
+/** Menú del panel para el usuario: el de su dirección; el administrador ve todos */
+function menu_panel(?array $u = null): array
+{
+    $u = $u ?? usuario_actual();
+    if ($u && $u['rol'] === 'admin') {
+        return array_merge(...array_column(modulos(), 'menu'));
+    }
+    return modulos()[$u['direccion'] ?? '']['menu'] ?? [];
+}
+
+/**
+ * Limpia el HTML del editor de texto enriquecido (Quill): deja solo etiquetas de formato
+ * y quita todo lo demás (scripts, estilos, eventos onclick...). Protección contra XSS.
+ * Equivale a pasar el HTML por un "sanitizer" con lista blanca.
+ */
+function limpiar_html(?string $html): ?string
+{
+    $html = trim(str_replace("\u{FEFF}", '', (string) $html));   // carácter invisible que a veces deja el editor
+    if ($html === '' || trim(strip_tags($html)) === '') {
+        return null;
+    }
+    $permitidas = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'ol', 'ul', 'li', 'h2', 'h3', 'h4', 'blockquote', 'a'];
+    $dom = new DOMDocument();
+    libxml_use_internal_errors(true);
+    $dom->loadHTML('<?xml encoding="UTF-8"><div id="raiz">' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+    libxml_clear_errors();
+    $raiz = $dom->getElementById('raiz');
+
+    $limpiar = function (DOMNode $nodo) use (&$limpiar, $permitidas, $dom) {
+        foreach (iterator_to_array($nodo->childNodes) as $hijo) {
+            if ($hijo instanceof DOMElement) {
+                $tag = strtolower($hijo->tagName);
+                if (in_array($tag, ['script', 'style', 'iframe', 'object', 'embed'], true)) {
+                    $nodo->removeChild($hijo);            // se elimina con todo su contenido
+                    continue;
+                }
+                $limpiar($hijo);
+                if (!in_array($tag, $permitidas, true)) {  // etiqueta no permitida: se conserva solo su texto
+                    while ($hijo->firstChild) {
+                        $nodo->insertBefore($hijo->firstChild, $hijo);
+                    }
+                    $nodo->removeChild($hijo);
+                    continue;
+                }
+                $href = $tag === 'a' ? $hijo->getAttribute('href') : '';
+                foreach (iterator_to_array($hijo->attributes) as $attr) {
+                    $hijo->removeAttribute($attr->name);   // fuera todos los atributos (onclick, style, class...)
+                }
+                if ($tag === 'a' && preg_match('#^(https?://|mailto:)#i', $href)) {
+                    $hijo->setAttribute('href', $href);
+                    $hijo->setAttribute('target', '_blank');
+                    $hijo->setAttribute('rel', 'noopener');
+                }
+            } elseif ($hijo instanceof DOMComment) {
+                $nodo->removeChild($hijo);
+            }
+        }
+    };
+    $limpiar($raiz);
+
+    $salida = '';
+    foreach ($raiz->childNodes as $hijo) {
+        $salida .= $dom->saveHTML($hijo);
+    }
+    return $salida;
+}
+
+/**
+ * Reduce una foto si es muy grande (las de celular pesan 3-8 MB) y la endereza según su EXIF.
+ * Usa GD (incluida en XAMPP). Si GD no está disponible, deja el archivo como está.
+ */
+function reducir_imagen(string $ruta, string $mime, int $ladoMax): void
+{
+    if (!function_exists('imagecreatefromjpeg')) {
+        return;
+    }
+    $img = $mime === 'image/png' ? @imagecreatefrompng($ruta) : @imagecreatefromjpeg($ruta);
+    if (!$img) {
+        return;
+    }
+    // Fotos de celular: la orientación viene en el EXIF, no en los píxeles
+    if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
+        $o = (int) (@exif_read_data($ruta)['Orientation'] ?? 1);
+        $giro = [3 => 180, 6 => -90, 8 => 90][$o] ?? 0;
+        if ($giro) {
+            $img = imagerotate($img, $giro, 0);
+        }
+    }
+    $w = imagesx($img);
+    $h = imagesy($img);
+    $escala = min(1, $ladoMax / max($w, $h));
+    if ($escala < 1) {
+        $nueva = imagecreatetruecolor((int) round($w * $escala), (int) round($h * $escala));
+        if ($mime === 'image/png') {
+            imagealphablending($nueva, false);
+            imagesavealpha($nueva, true);
+        }
+        imagecopyresampled($nueva, $img, 0, 0, 0, 0, imagesx($nueva), imagesy($nueva), $w, $h);
+        imagedestroy($img);
+        $img = $nueva;
+    }
+    $mime === 'image/png' ? imagepng($img, $ruta, 7) : imagejpeg($img, $ruta, 82);
+    imagedestroy($img);
+}

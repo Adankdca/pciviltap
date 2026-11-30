@@ -43,6 +43,10 @@ abstract class Controller
     {
         $this->requiereLogin();
         if (!in_array(usuario_actual()['rol'], $roles, true)) {
+            // un rol sin acceso aquí (p. ej. capturista en trámites) va a la página de su dirección
+            if ($_SERVER['REQUEST_METHOD'] === 'GET' && inicio_panel() !== ($_GET['r'] ?? '')) {
+                $this->redirigir(inicio_panel());
+            }
             http_response_code(403);
             exit('No tienes permiso para esta acción.');
         }
