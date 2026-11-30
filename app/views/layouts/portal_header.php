@@ -34,6 +34,9 @@ $spcm    = portal('spcm');
     <!-- Metronic (demo5) + estilos propios del sistema -->
     <link href="<?= asset('metronic/style.bundle.css') ?>" rel="stylesheet">
     <link href="<?= asset('css/pciviltap.css') ?>" rel="stylesheet">
+    <?php foreach ($estilos ?? [] as $css): /* estilos propios de cada vista, p. ej. ['vendors/glightbox/glightbox.min.css'] */ ?>
+    <link href="<?= asset($css) ?>" rel="stylesheet">
+    <?php endforeach; ?>
 </head>
 
 <body class="m-page--wide m-header--fixed m-header--fixed-mobile m-footer--push m-aside--offcanvas-default pc-portal">

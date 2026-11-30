@@ -339,3 +339,114 @@
 .pc-orden-pago { display: flex; gap: 30px; align-items: flex-start; flex-wrap: wrap; }
 .pc-orden-pago__monto { font-size: 2.2rem; font-weight: 700; color: var(--pc-guinda); background: #fbeaea; border-radius: 8px; padding: 14px 24px; }
 .pc-orden-pago__monto small { font-size: .9rem; color: #8b8d9a; font-weight: 500; }
+
+/* ===================== ATLAS DE PELIGROS Y RIESGOS ===================== */
+/* Banner del inicio */
+.pc-banner-atlas { margin: 10px 0 10px; }
+.pc-banner-atlas__enlace { display: flex; align-items: center; gap: 30px; overflow: hidden; position: relative; border-radius: 10px;
+    padding: 44px 48px; color: #fff; text-decoration: none !important; min-height: 300px;
+    background: linear-gradient(120deg, var(--pc-guinda-oscuro) 0%, var(--pc-guinda) 55%, #a8323a 100%);
+    box-shadow: 0 16px 40px rgba(122, 22, 30, .25); transition: box-shadow .25s; }
+.pc-banner-atlas__enlace:hover { box-shadow: 0 20px 50px rgba(122, 22, 30, .38); }
+.pc-banner-atlas__enlace::before { content: ''; position: absolute; right: -80px; bottom: -120px; width: 420px; height: 420px; opacity: .07;
+    background: url('../img/banner/simbolo-blanco.png') no-repeat center / contain; }
+.pc-banner-atlas__texto { flex: 1 1 55%; position: relative; z-index: 1; }
+.pc-banner-atlas__pre { color: var(--pc-oro-claro, #e3c98f); text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; font-weight: 600; }
+.pc-banner-atlas__pre i { margin-right: 4px; }
+.pc-banner-atlas__titulo { color: #fff; font-size: 2rem; font-weight: 600; line-height: 1.25; margin: 10px 0 12px; }
+.pc-banner-atlas__desc { color: rgba(255,255,255,.85); font-size: 1.05rem; max-width: 560px; }
+.pc-banner-atlas__chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 22px; }
+.pc-banner-atlas__chips span { border: 1px solid rgba(255,255,255,.35); border-radius: 30px; padding: 3px 12px; font-size: .8rem; color: #fff; }
+.pc-banner-atlas__btn { color: var(--pc-guinda) !important; font-weight: 600; }
+.pc-banner-atlas__btn i { transition: transform .2s; }
+.pc-banner-atlas__enlace:hover .pc-banner-atlas__btn i { transform: translateX(4px); }
+.pc-banner-atlas__mapas { flex: 1 1 45%; position: relative; height: 240px; z-index: 1; }
+.pc-banner-atlas__mapas img { position: absolute; width: 62%; border-radius: 6px; border: 4px solid #fff;
+    box-shadow: 0 12px 30px rgba(0,0,0,.35); transition: transform .35s; }
+.pc-banner-atlas__m1 { left: 0; top: 34px; transform: rotate(-7deg); }
+.pc-banner-atlas__m2 { left: 19%; top: 8px; transform: rotate(2deg); z-index: 2; }
+.pc-banner-atlas__m3 { right: 0; top: 40px; transform: rotate(8deg); }
+.pc-banner-atlas__enlace:hover .pc-banner-atlas__m1 { transform: rotate(-10deg) translateX(-8px); }
+.pc-banner-atlas__enlace:hover .pc-banner-atlas__m3 { transform: rotate(11deg) translateX(8px); }
+@media (max-width: 991px) {
+    .pc-banner-atlas__enlace { flex-direction: column; padding: 32px 26px; }
+    .pc-banner-atlas__titulo { font-size: 1.5rem; }
+    .pc-banner-atlas__mapas { width: 100%; height: 190px; }
+}
+@media (max-width: 767px) {
+    .pc-banner-atlas__enlace { min-height: 0; }
+    .pc-banner-atlas__mapas { display: none; }
+    .pc-atlas-cat__head { padding: 16px; gap: 12px; }
+    .pc-atlas-cat__txt small { display: none; }
+    .pc-atlas-cat__body { padding: 4px 14px 8px; }
+}
+
+/* Página del Atlas */
+.pc-atlas-intro__titulo { font-size: 1.6rem; font-weight: 600; color: var(--pc-texto); margin: 6px 0 10px; }
+.pc-atlas-cifras { display: flex; flex-wrap: wrap; gap: 10px; }
+.pc-atlas-cifras span { background: #fbeaea; color: var(--pc-guinda); border-radius: 30px; padding: 4px 14px; font-size: .85rem; }
+.pc-atlas-cifras strong { font-weight: 700; }
+.pc-atlas-buscar { position: relative; margin: 0 0 20px; }
+.pc-atlas-buscar i { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); font-size: 1.3rem; color: #a3a5b5; }
+.pc-atlas-buscar input { height: 54px; padding-left: 50px; border-radius: 30px; font-size: 1rem; box-shadow: 0 6px 20px rgba(69,65,78,.07); }
+.pc-atlas-cat { background: #fff; border-radius: 8px; margin-bottom: 16px; box-shadow: 0 6px 24px rgba(69,65,78,.08); overflow: hidden; }
+.pc-atlas-cat__head { display: flex; align-items: center; gap: 18px; width: 100%; padding: 20px 26px; background: #fff; border: 0;
+    text-align: left; cursor: pointer; border-left: 4px solid var(--pc-guinda); }
+.pc-atlas-cat__head:focus { outline: none; }
+.pc-atlas-cat__head:hover { background: #fdf7f7; }
+.pc-atlas-cat__icono { flex: 0 0 50px; height: 50px; border-radius: 10px; background: #fbeaea; color: var(--pc-guinda);
+    display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+.pc-atlas-cat__icono i { font-size: 1.6rem; }
+.pc-atlas-cat__txt { flex: 1; }
+.pc-atlas-cat__txt strong { display: block; font-size: 1.15rem; color: var(--pc-texto); font-weight: 600; }
+.pc-atlas-cat__txt small { color: #8b8d9a; font-size: .88rem; }
+.pc-atlas-cat__num { background: var(--pc-guinda); color: #fff; border-radius: 30px; padding: 4px 14px; font-size: .82rem; white-space: nowrap; }
+.pc-atlas-cat__flecha { font-size: 1.4rem; color: #a3a5b5; transition: transform .25s; }
+.pc-atlas-cat__head:not(.collapsed) .pc-atlas-cat__flecha { transform: rotate(180deg); }
+.pc-atlas-cat__body { padding: 8px 26px 12px; border-top: 1px solid #f0f0f5; }
+.pc-atlas-grupo { margin: 22px 0 14px; color: var(--pc-oro); text-transform: uppercase; letter-spacing: .1em; font-size: .8rem; font-weight: 700;
+    display: flex; align-items: center; gap: 12px; }
+.pc-atlas-grupo::after { content: ''; flex: 1; height: 1px; background: #eee; }
+.pc-atlas-grid { padding-top: 16px; }
+.pc-atlas-grupo + .pc-atlas-grid { padding-top: 0; }
+.pc-mapa { border: 1px solid #ececf2; border-radius: 8px; overflow: hidden; margin-bottom: 20px; background: #fff;
+    display: flex; flex-direction: column; height: calc(100% - 20px); transition: box-shadow .2s, transform .2s; }
+.pc-mapa:hover { box-shadow: 0 10px 26px rgba(69,65,78,.14); transform: translateY(-3px); }
+.pc-mapa__img { display: block; position: relative; background: #f4f5f8; aspect-ratio: 520 / 336; overflow: hidden; }
+.pc-mapa__img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s; }
+.pc-mapa:hover .pc-mapa__img img { transform: scale(1.04); }
+.pc-mapa__zoom { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(122,22,30,.45);
+    color: #fff; font-size: 2.2rem; opacity: 0; transition: opacity .2s; }
+.pc-mapa__img:hover .pc-mapa__zoom { opacity: 1; }
+.pc-mapa__body { padding: 12px 14px 6px; flex: 1; }
+.pc-mapa__titulo { font-size: .92rem; font-weight: 600; color: var(--pc-texto); margin: 0 0 4px; line-height: 1.35; }
+.pc-mapa__meta { color: #9a9caa; font-size: .78rem; }
+.pc-mapa__acciones { display: flex; border-top: 1px solid #f0f0f5; }
+.pc-mapa__btn { flex: 1; text-align: center; padding: 9px 6px; font-size: .85rem; color: var(--pc-guinda) !important; font-weight: 500;
+    text-decoration: none !important; }
+.pc-mapa__btn + .pc-mapa__btn { border-left: 1px solid #f0f0f5; }
+.pc-mapa__btn:hover { background: #fbeaea; }
+
+/* Pie del visor (GLightbox) */
+.glightbox-clean .gslide-description { background: #fff; }
+.glightbox-clean .gslide-title { font-family: Poppins, sans-serif; font-weight: 600; color: var(--pc-texto); margin-bottom: 6px; }
+.pc-visor-pie { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; font-size: .85rem; color: #8b8d9a; }
+.pc-visor-btn { display: inline-block; padding: 6px 14px; border-radius: 30px; border: 1px solid var(--pc-guinda); color: var(--pc-guinda) !important;
+    font-size: .82rem; text-decoration: none !important; margin-left: 6px; }
+.pc-visor-btn--pc { background: var(--pc-guinda); color: #fff !important; }
+
+/* ===================== VISITAS DE INSPECCIÓN ===================== */
+.pc-visita { border-left: 4px solid var(--pc-guinda); }
+.pc-visita__fecha { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.pc-visita__dia { width: 58px; height: 58px; border-radius: 10px; background: var(--pc-guinda); color: #fff; font-size: 1.6rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; }
+.pc-visita__fecha strong { font-size: 1.05rem; color: var(--pc-texto); }
+.pc-visita__fecha small { color: #8b8d9a; }
+.pc-visita-fila { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid #f0f0f5; }
+.pc-visita-fila:last-of-type { border-bottom: 0; }
+.pc-visita-fila--anterior { opacity: .6; }
+.pc-visita-fila__fecha { flex: 0 0 92px; display: flex; flex-direction: column; color: var(--pc-texto); }
+.pc-visita-fila__fecha small { color: #8b8d9a; }
+.pc-resultado-visita .m-radio { margin-bottom: 10px; }
+.pc-agenda { border-top: 3px solid var(--pc-guinda); }
+.pc-color { color: var(--pc-guinda) !important; }

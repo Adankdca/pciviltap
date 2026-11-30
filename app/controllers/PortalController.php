@@ -40,6 +40,9 @@ class PortalController extends Controller
     {
         $servicios = portal('spcm');
         $slug = $_GET['s'] ?? '';
+        if ($slug === 'mapas') {                 // los mapas tienen su propio módulo
+            $this->redirigir('atlas');
+        }
 
         if (!isset($servicios[$slug])) {        // sin slug válido: mostrar todos
             $this->vista('portal/spcm', ['activo' => 'spcm', 'titulo' => 'SPCM', 'spcm' => $servicios]);
@@ -51,6 +54,19 @@ class PortalController extends Controller
             'titulo' => $servicios[$slug]['titulo'],
             'pagina' => $servicios[$slug],
             'miga'   => ['SPCM', url('spcm')],
+        ]);
+    }
+
+    /** Mapas del Atlas de Peligros y Riesgos: 4 categorías en acordeón, visor con zoom y descarga en PDF */
+    public function atlas(): void
+    {
+        $this->vista('portal/atlas', [
+            'activo'     => 'spcm',
+            'titulo'     => 'Mapas del Atlas de Peligros y Riesgos',
+            'miga'       => ['SPCM', url('spcm')],
+            'categorias' => require __DIR__ . '/../config/atlas.php',
+            'estilos'    => ['vendors/glightbox/glightbox.min.css'],
+            'scripts'    => ['vendors/glightbox/glightbox.min.js', 'js/atlas.js'],
         ]);
     }
 

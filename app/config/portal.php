@@ -70,8 +70,8 @@ return [
                             ]],
         'cursos'        => ['titulo' => 'Cursos para Unidades Internas y Protección Civil', 'icono' => 'flaticon-medal',
                             'descripcion' => 'Fichas descriptivas de los cursos y solicitudes.'],
-        'mapas'         => ['titulo' => 'Mapas de Vulnerabilidad del Atlas de Riesgos', 'icono' => 'flaticon-map-location',
-                            'descripcion' => 'Consulta los mapas de vulnerabilidad del Atlas de Riesgos del municipio.'],
+        'mapas'         => ['titulo' => 'Mapas del Atlas de Peligros y Riesgos', 'icono' => 'flaticon-map-location',
+                            'descripcion' => 'Consulta y descarga los mapas del Atlas de Peligros y Riesgos del municipio.'],
     ],
 
     // ---------------- Páginas sencillas ----------------

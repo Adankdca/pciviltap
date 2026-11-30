@@ -1,7 +1,7 @@
 <?php
 /**
  * Detalle del trámite para el personal + acciones disponibles según estatus y rol.
- * Variables: $tramite, $pasos, $archivos, $historial, $acciones, $requisitos, $errores
+ * Variables: $tramite, $pasos, $archivos, $historial, $acciones, $requisitos, $errores, $visitas, $inspectores
  */
 $t = $tramite;
 $tiposArchivo = [
@@ -9,7 +9,9 @@ $tiposArchivo = [
     'evidencia' => 'Evidencia', 'orden_pago' => 'Orden de pago', 'documento_emitido' => 'Documento emitido',
 ];
 $conPago = (int) $t['requiere_pago'] === 1;
-$colorAccion = ['observar' => 'warning', 'observar_pago' => 'warning', 'rechazar' => 'danger', 'nota' => 'secondary'];
+$colorAccion = ['observar' => 'warning', 'observar_pago' => 'warning', 'observar_evidencias' => 'warning',
+                'reprogramar_visita' => 'secondary', 'rechazar' => 'danger', 'nota' => 'secondary'];
+$conVisita = (int) $t['requiere_visita'] === 1;
 ?>
 <div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
 
@@ -19,7 +21,7 @@ $colorAccion = ['observar' => 'warning', 'observar_pago' => 'warning', 'rechazar
             <div class="pc-estatus-linea">
                 <span class="m-badge m-badge--<?= e(Tramite::COLORES[$t['estatus']] ?? 'metal') ?> m-badge--wide">
                     <?= e(Tramite::ESTATUS_CORTO[$t['estatus']] ?? $t['estatus']) ?></span>
-                <span class="text-muted"><?= e($t['tipo_nombre']) ?> · <?= $conPago ? 'Requiere pago' : 'Sin pago' ?></span>
+                <span class="text-muted"><?= e($t['tipo_nombre']) ?> · <?= $conPago ? 'Requiere pago' : 'Sin pago' ?><?= $conVisita ? ' · Con visita de inspección' : '' ?></span>
                 <a href="<?= url('panel') ?>" class="ml-auto"><i class="la la-arrow-left"></i> Volver a la bandeja</a>
             </div>
         </div>
@@ -51,6 +53,10 @@ $colorAccion = ['observar' => 'warning', 'observar_pago' => 'warning', 'rechazar
                                     <small class="d-block text-muted"><?= e($a['nombre_original']) ?> ·
                                         <?= number_format($a['tamano'] / 1048576, 2) ?> MB · <?= date('d/m/Y H:i', strtotime($a['subido_en'])) ?></small>
                                 </span>
+                                <?php if (preg_match('#^(image/(jpeg|png)|application/pdf)$#', (string) $a['mime'])): ?>
+                                    <a href="<?= url('panel/descargar', ['id' => $a['id'], 'ver' => 1]) ?>" target="_blank" rel="noopener"
+                                       class="btn btn-sm btn-link pc-color px-2"><i class="la la-eye"></i> Ver</a>
+                                <?php endif; ?>
                                 <a href="<?= url('panel/descargar', ['id' => $a['id']]) ?>" class="btn btn-sm btn-outline-pc m-btn m-btn--pill">
                                     <i class="la la-download"></i> Descargar</a>
                             </div>
@@ -70,6 +76,44 @@ $colorAccion = ['observar' => 'warning', 'observar_pago' => 'warning', 'rechazar
                     <?php endif; ?>
                 </div>
             </div>
+
+            <?php if ($conVisita): ?>
+                <div class="m-portlet">
+                    <div class="m-portlet__body pc-portlet-pad">
+                        <h4 class="pc-subtitulo mt-0">Visita de inspección</h4>
+                        <?php if (!$visitas): ?>
+                            <p class="text-muted mb-0">Aún no se programa. Cuando el expediente esté correcto, usa
+                                <strong>“Expediente correcto: programar visita”</strong>.</p>
+                        <?php endif; ?>
+                        <?php foreach ($visitas as $i => $v): $reprogramada = (int) $v['realizada'] === 0 && $v['observaciones'] !== null; ?>
+                            <div class="pc-visita-fila <?= $i > 0 ? 'pc-visita-fila--anterior' : '' ?>">
+                                <div class="pc-visita-fila__fecha">
+                                    <strong><?= date('d/m/Y', strtotime($v['fecha_programada'])) ?></strong>
+                                    <small><?= date('H:i', strtotime($v['fecha_programada'])) ?> h</small>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <?php if ((int) $v['realizada'] === 1): ?>
+                                        <span class="m-badge m-badge--<?= $v['resultado'] === 'sin_observaciones' ? 'success' : 'warning' ?> m-badge--wide">
+                                            <?= $v['resultado'] === 'sin_observaciones' ? 'Sin observaciones' : 'Con observaciones' ?></span>
+                                    <?php elseif ($reprogramada): ?>
+                                        <span class="m-badge m-badge--metal m-badge--wide">Reprogramada</span>
+                                    <?php else: ?>
+                                        <span class="m-badge m-badge--brand m-badge--wide">Programada</span>
+                                    <?php endif; ?>
+                                    <small class="d-block text-muted mt-1">Inspector: <?= e($v['inspector'] ?? 'sin asignar') ?></small>
+                                    <?php if ($v['observaciones']): ?>
+                                        <p class="mb-0 mt-1 small" style="white-space: pre-line"><?= e($v['observaciones']) ?></p>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                        <?php if ($visitas): ?>
+                            <p class="small text-muted mb-0 mt-2"><i class="la la-map-marker"></i>
+                                <?= e($t['domicilio']) ?><?= $t['colonia'] ? ', ' . e($t['colonia']) : '' ?></p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
 
             <div class="m-portlet">
                 <div class="m-portlet__body pc-portlet-pad">
@@ -127,11 +171,11 @@ $colorAccion = ['observar' => 'warning', 'observar_pago' => 'warning', 'rechazar
                     ?>
                     <?php if (!$principales): ?>
                         <p class="text-muted">
-                            <?php if (in_array($t['estatus'], ['registrado', 'con_observaciones', 'autorizado', 'pago_observado'], true)
+                            <?php if (in_array($t['estatus'], ['registrado', 'con_observaciones', 'autorizado', 'pago_observado', 'evidencias_pendientes'], true)
                                      && !isset($acciones['concluir'])): ?>
                                 En espera del solicitante.
                             <?php elseif ($t['estatus'] === 'validado'): ?>
-                                En espera de la autorización del director.
+                                En espera de la autorización.
                             <?php else: ?>
                                 No hay acciones pendientes para tu rol.
                             <?php endif; ?>
@@ -167,6 +211,35 @@ $colorAccion = ['observar' => 'warning', 'observar_pago' => 'warning', 'rechazar
                                 </div>
                             <?php endif; ?>
 
+                            <?php if ($clave === 'programar_visita' || $clave === 'reprogramar_visita'): ?>
+                                <div class="row">
+                                    <div class="col-7 form-group"><label>Fecha de la visita *</label>
+                                        <input type="date" name="visita_fecha" class="form-control m-input" min="<?= date('Y-m-d') ?>" required></div>
+                                    <div class="col-5 form-group"><label>Hora *</label>
+                                        <input type="time" name="visita_hora" class="form-control m-input" value="10:00" required></div>
+                                </div>
+                                <div class="form-group"><label>Inspector</label>
+                                    <select name="inspector_id" class="form-control m-input">
+                                        <option value="">— Sin asignar —</option>
+                                        <?php foreach ($inspectores as $ins): ?>
+                                            <option value="<?= (int) $ins['id'] ?>" <?= (int) $ins['id'] === (int) usuario_actual()['id'] ? 'selected' : '' ?>><?= e($ins['nombre']) ?></option>
+                                        <?php endforeach; ?>
+                                    </select></div>
+                                <p class="text-muted small">El solicitante verá la fecha y la hora en su consulta.
+                                    <?= $clave === 'reprogramar_visita' ? 'Escribe abajo el motivo del cambio.' : 'Abajo puedes agregar indicaciones para la visita.' ?></p>
+                            <?php endif; ?>
+
+                            <?php if ($clave === 'registrar_visita'): ?>
+                                <div class="form-group pc-resultado-visita">
+                                    <label class="m-radio m-radio--solid m-radio--success d-block">
+                                        <input type="radio" name="visita_resultado" value="sin_observaciones" required>
+                                        Sin observaciones: pasa a autorización <span></span></label>
+                                    <label class="m-radio m-radio--solid m-radio--warning d-block">
+                                        <input type="radio" name="visita_resultado" value="con_observaciones">
+                                        Con observaciones: el solicitante enviará evidencias fotográficas <span></span></label>
+                                </div>
+                            <?php endif; ?>
+
                             <?php if ($clave === 'validar_pago'): ?>
                                 <label class="m-checkbox m-checkbox--solid m-checkbox--brand mb-3">
                                     <input type="checkbox" name="requiere_voucher_fisico" value="1"> Pedir que entregue el voucher original en físico
@@ -189,7 +262,9 @@ $colorAccion = ['observar' => 'warning', 'observar_pago' => 'warning', 'rechazar
                             <?php endif; ?>
 
                             <div class="form-group">
-                                <label><?= $clave === 'nota' ? 'Nota interna (el solicitante no la ve)' : 'Comentario para el solicitante' ?>
+                                <label><?= $clave === 'nota' ? 'Nota interna (el solicitante no la ve)'
+                                         : ($clave === 'registrar_visita' ? 'Observaciones de la visita (obligatorias si hay observaciones)'
+                                         : ($clave === 'reprogramar_visita' ? 'Motivo de la reprogramación' : 'Comentario para el solicitante')) ?>
                                     <?= $a['comentario'] === 'obligatorio' ? '*' : '(opcional)' ?></label>
                                 <textarea name="comentario" class="form-control m-input" rows="3" <?= $a['comentario'] === 'obligatorio' ? 'required' : '' ?>></textarea>
                             </div>

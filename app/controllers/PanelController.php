@@ -7,9 +7,9 @@ class PanelController extends Controller
 {
     /** Qué estatus ve cada rol en su bandeja "por atender" */
     private const POR_ATENDER = [
-        'revisor'  => ['enviado', 'en_revision', 'validado', 'pago_enviado', 'pago_validado', 'autorizado'],
-        'director' => ['validado', 'enviado', 'en_revision', 'pago_enviado', 'pago_validado', 'autorizado'],
-        'admin'    => ['enviado', 'en_revision', 'validado', 'pago_enviado', 'pago_validado', 'autorizado'],
+        'revisor'  => ['enviado', 'en_revision', 'evidencias_enviadas', 'validado', 'pago_enviado', 'pago_validado', 'autorizado'],
+        'director' => ['validado', 'enviado', 'en_revision', 'evidencias_enviadas', 'pago_enviado', 'pago_validado', 'autorizado'],
+        'admin'    => ['enviado', 'en_revision', 'evidencias_enviadas', 'validado', 'pago_enviado', 'pago_validado', 'autorizado'],
     ];
 
     private Tramite $tramites;
@@ -36,6 +36,7 @@ class PanelController extends Controller
             'filtro'   => null,
             'ruta'     => 'panel',
             'subtitulo'=> 'Trámites que requieren atención, del más antiguo al más reciente.',
+            'agenda'   => $this->tramites->proximasVisitas(),
         ], 'panel');
     }
 
@@ -73,6 +74,8 @@ class PanelController extends Controller
             'historial'  => $this->tramites->seguimientoCompleto((int) $t['id']),
             'acciones'   => Tramite::accionesDisponibles($t, $u['rol']),
             'requisitos' => (new TramiteTipo())->requisitos((int) $t['tramite_tipo_id']),
+            'visitas'    => (int) $t['requiere_visita'] === 1 ? $this->tramites->visitas((int) $t['id']) : [],
+            'inspectores'=> $this->tramites->personalActivo(),
             'errores'    => $_SESSION['errores_accion'] ?? [],
             'scripts'    => ['js/panel.js'],
         ], 'panel');
@@ -117,7 +120,8 @@ class PanelController extends Controller
         $nombre = preg_replace('/[^\w.\- ]+/u', '_', $a['nombre_original']);
         header('Content-Type: ' . ($a['mime'] ?: 'application/octet-stream'));
         header('Content-Length: ' . filesize($ruta));
-        header('Content-Disposition: attachment; filename="' . $nombre . '"');
+        $enLinea = !empty($_GET['ver']) && preg_match('#^(image/(jpeg|png)|application/pdf)$#', (string) $a['mime']);
+        header('Content-Disposition: ' . ($enLinea ? 'inline' : 'attachment') . '; filename="' . $nombre . '"');
         header('X-Content-Type-Options: nosniff');
         readfile($ruta);
         exit;

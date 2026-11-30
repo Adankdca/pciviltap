@@ -3,7 +3,8 @@
  * PÁGINA DE INICIO del portal público
  * Variables: $conocenos, $spcm, $normatividad, $areas
  */
-$destacados = ['tramites', 'refugios', 'estaciones', 'mapas'];   // accesos del banner
+$destacados = ['tramites', 'refugios', 'estaciones'];   // accesos del banner (los mapas tienen su propio banner)
+$atlasN = array_sum(array_map(fn($c) => count($c['mapas']), require __DIR__ . '/../../config/atlas.php'));
 ?>
 
 <!-- ============ BANNER PRINCIPAL (carrusel) ============ -->
@@ -53,7 +54,7 @@ $destacados = ['tramites', 'refugios', 'estaciones', 'mapas'];   // accesos del 
     <section class="pc-accesos">
         <div class="row">
             <?php foreach ($destacados as $slug): $s = $spcm[$slug]; ?>
-                <div class="col-md-6 col-xl-3">
+                <div class="col-md-4">
                     <a href="<?= url('spcm', ['s' => $slug]) ?>" class="pc-acceso">
                         <span class="pc-acceso__icono"><i class="<?= e($s['icono']) ?>"></i></span>
                         <span class="pc-acceso__texto">
@@ -64,6 +65,27 @@ $destacados = ['tramites', 'refugios', 'estaciones', 'mapas'];   // accesos del 
                 </div>
             <?php endforeach; ?>
         </div>
+    </section>
+
+    <!-- ============ BANNER: MAPAS DEL ATLAS ============ -->
+    <section class="pc-banner-atlas">
+        <a href="<?= url('atlas') ?>" class="pc-banner-atlas__enlace">
+            <div class="pc-banner-atlas__texto">
+                <span class="pc-banner-atlas__pre"><i class="flaticon-map-location"></i> Atlas de Peligros y Riesgos 2025</span>
+                <h2 class="pc-banner-atlas__titulo">Mapas del Atlas de Peligros y Riesgos de Tapachula</h2>
+                <p class="pc-banner-atlas__desc">Consulta en línea y descarga en PDF <?= $atlasN ?> mapas del municipio: cartografía base,
+                    peligros y amenazas, vulnerabilidad y riesgo.</p>
+                <span class="pc-banner-atlas__chips">
+                    <span>Cartografía base</span><span>Peligros y amenazas</span><span>Vulnerabilidad</span><span>Riesgo</span>
+                </span>
+                <span class="btn btn-light m-btn m-btn--pill pc-banner-atlas__btn">Consultar los mapas <i class="la la-arrow-right"></i></span>
+            </div>
+            <div class="pc-banner-atlas__mapas" aria-hidden="true">
+                <img src="<?= BASE_URL ?>atlas/peligros/miniaturas/16-susceptibilidad-por-deslizamientos.jpg" alt="" class="pc-banner-atlas__m1" loading="lazy">
+                <img src="<?= BASE_URL ?>atlas/peligros/miniaturas/10-amenaza-por-caida-de-cenizas.jpg" alt="" class="pc-banner-atlas__m2" loading="lazy">
+                <img src="<?= BASE_URL ?>atlas/peligros/miniaturas/36-susceptibilidad-a-incendios.jpg" alt="" class="pc-banner-atlas__m3" loading="lazy">
+            </div>
+        </a>
     </section>
 
     <!-- ============ CONÓCENOS ============ -->
@@ -103,8 +125,9 @@ $destacados = ['tramites', 'refugios', 'estaciones', 'mapas'];   // accesos del 
             <h2 class="pc-seccion__titulo">Servicios a la ciudadanía</h2>
         </div>
         <div class="row">
-            <?php foreach ($spcm as $slug => $s): ?>
-                <div class="col-sm-6 col-lg-3 mb-4">
+            <?php foreach ($spcm as $slug => $s):
+                if (in_array($slug, ['tramites', 'mapas'], true)) continue;   // ya están arriba: accesos rápidos y banner del Atlas ?>
+                <div class="col-sm-6 col-lg-4 mb-4">
                     <a href="<?= url('spcm', ['s' => $slug]) ?>" class="m-portlet m-portlet--full-height pc-servicio">
                         <div class="m-portlet__body">
                             <span class="pc-servicio__icono"><i class="<?= e($s['icono']) ?>"></i></span>

@@ -28,6 +28,35 @@ $semaforo = function (int $dias): string {
         <?php endforeach; ?>
     </div>
 
+    <?php if (!empty($agenda)): ?>
+        <!-- Agenda: visitas de inspección por realizar -->
+        <div class="m-portlet pc-agenda">
+            <div class="m-portlet__body pc-portlet-pad">
+                <h4 class="pc-subtitulo mt-0"><i class="la la-calendar"></i> Próximas visitas de inspección</h4>
+                <div class="table-responsive">
+                    <table class="table pc-tabla mb-0">
+                        <thead><tr><th>Fecha</th><th>Folio</th><th>Establecimiento / domicilio</th><th>Inspector</th><th></th></tr></thead>
+                        <tbody>
+                        <?php foreach ($agenda as $v): $f = strtotime($v['fecha_programada']);
+                            $hoy = date('Y-m-d', $f) === date('Y-m-d'); $vencida = $f < strtotime('today'); ?>
+                            <tr>
+                                <td class="text-nowrap"><strong><?= date('d/m/Y', $f) ?></strong> <?= date('H:i', $f) ?>
+                                    <?php if ($hoy): ?><span class="m-badge m-badge--brand ml-1">Hoy</span><?php endif; ?>
+                                    <?php if ($vencida): ?><span class="m-badge m-badge--danger ml-1">Sin registrar</span><?php endif; ?></td>
+                                <td class="pc-tabla__folio"><?= e($v['folio']) ?></td>
+                                <td><?= e($v['nombre_evento_establecimiento']) ?>
+                                    <small class="d-block text-muted"><?= e($v['domicilio']) ?><?= $v['colonia'] ? ', ' . e($v['colonia']) : '' ?></small></td>
+                                <td><?= e($v['inspector'] ?? '—') ?></td>
+                                <td class="text-right"><a href="<?= url('panel/ver', ['id' => $v['id']]) ?>" class="btn btn-sm btn-outline-pc m-btn m-btn--pill">Abrir</a></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
+
     <div class="m-portlet">
         <div class="m-portlet__head">
             <div class="m-portlet__head-caption">

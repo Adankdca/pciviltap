@@ -8,6 +8,10 @@
  */
 class TramiteController extends Controller
 {
+    /** Evidencias fotográficas: formatos y número máximo de archivos por entrega */
+    private const EXT_EVIDENCIAS = ['jpg', 'jpeg', 'png', 'pdf'];
+    private const MAX_EVIDENCIAS = 10;
+
     private Tramite $tramites;
     private TramiteTipo $tipos;
 
@@ -166,13 +170,83 @@ class TramiteController extends Controller
             'requisitos'  => $this->tipos->requisitos((int) $tramite['tramite_tipo_id']),
             'expediente'  => $this->tramites->expedienteVigente((int) $tramite['id']),
             'historial'   => $this->tramites->seguimientoPublico((int) $tramite['id']),
-            'observacion' => in_array($tramite['estatus'], ['con_observaciones', 'pago_observado', 'rechazado'], true)
+            'observacion' => in_array($tramite['estatus'], ['con_observaciones', 'pago_observado', 'rechazado', 'evidencias_pendientes'], true)
                                ? $this->tramites->ultimaObservacion((int) $tramite['id'], $tramite['estatus']) : null,
             'puedeSubir'  => in_array($tramite['estatus'], Tramite::PUEDE_SUBIR_EXPEDIENTE, true),
             'puedePagar'  => (int) $tramite['requiere_pago'] === 1
                                && in_array($tramite['estatus'], Tramite::PUEDE_SUBIR_PAGO, true),
             'comprobante' => $this->tramites->archivoVigente((int) $tramite['id'], 'comprobante_pago'),
+            'visitas'     => (int) $tramite['requiere_visita'] === 1 ? $this->tramites->visitas((int) $tramite['id']) : [],
+            'evidencias'  => $this->tramites->evidenciasVigentes((int) $tramite['id']),
+            'puedeEvidencias' => in_array($tramite['estatus'], Tramite::PUEDE_SUBIR_EVIDENCIAS, true),
         ]);
+    }
+
+    /**
+     * POST: evidencias fotográficas del cumplimiento de las observaciones de la visita.
+     * Acepta varios archivos (fotos o PDF) en una sola entrega.
+     */
+    public function subirEvidencias(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirigir('tramite/consulta');
+        }
+        verificar_csrf();
+        $tramite = $this->tramiteConAcceso();
+        $volver = ['folio' => $tramite['folio']];
+        if (!in_array($tramite['estatus'], Tramite::PUEDE_SUBIR_EVIDENCIAS, true)) {
+            flash('danger', 'En este momento no se pueden enviar evidencias.');
+            $this->redirigir('tramite/ver', $volver);
+        }
+
+        // $_FILES con varios archivos viene "por columnas": name[0], name[1]... Se reacomoda por archivo.
+        $f = $_FILES['evidencias'] ?? null;
+        $lista = [];
+        if ($f && is_array($f['name'])) {
+            foreach ($f['name'] as $i => $nombre) {
+                if ($f['error'][$i] === UPLOAD_ERR_NO_FILE) continue;
+                $lista[] = ['name' => $nombre, 'tmp_name' => $f['tmp_name'][$i], 'error' => $f['error'][$i], 'size' => $f['size'][$i]];
+            }
+        }
+        $error = null;
+        if (!$lista) {
+            $error = 'Selecciona al menos una foto o archivo de evidencia.';
+        } elseif (count($lista) > self::MAX_EVIDENCIAS) {
+            $error = 'Puedes enviar como máximo ' . self::MAX_EVIDENCIAS . ' archivos por entrega.';
+        } elseif (array_sum(array_column($lista, 'size')) > MAX_UPLOAD_MB * 1048576) {
+            $error = 'Entre todos los archivos superan los ' . MAX_UPLOAD_MB . ' MB permitidos. Reduce el tamaño de las fotos.';
+        }
+        foreach ($lista as $archivo) {
+            $error = $error ?? $this->validarArchivo($archivo, self::EXT_EVIDENCIAS);
+        }
+        if ($error) {
+            flash('danger', $error);
+            $this->redirigir('tramite/ver', $volver);
+        }
+
+        $carpeta = STORAGE_PATH . '/expedientes/' . (int) $tramite['id'];
+        if (!is_dir($carpeta) && !mkdir($carpeta, 0775, true)) {
+            flash('danger', 'No se pudo preparar la carpeta del trámite. Intenta más tarde.');
+            $this->redirigir('tramite/ver', $volver);
+        }
+        $guardados = [];
+        foreach ($lista as $archivo) {
+            $ext = strtolower(pathinfo($archivo['name'], PATHINFO_EXTENSION));
+            $nombre = date('Ymd_His') . '_ev_' . bin2hex(random_bytes(6)) . '.' . $ext;
+            if (!move_uploaded_file($archivo['tmp_name'], $carpeta . '/' . $nombre)) {
+                flash('danger', 'No se pudo guardar uno de los archivos. Intenta de nuevo.');
+                $this->redirigir('tramite/ver', $volver);
+            }
+            $guardados[] = [
+                'archivo'         => (int) $tramite['id'] . '/' . $nombre,
+                'nombre_original' => mb_substr(basename($archivo['name']), 0, 250),
+                'mime'            => (new finfo(FILEINFO_MIME_TYPE))->file($carpeta . '/' . $nombre) ?: 'application/octet-stream',
+                'tamano'          => (int) $archivo['size'],
+            ];
+        }
+        $this->tramites->guardarEvidencias($tramite, $guardados);
+        flash('success', 'Evidencias enviadas. La DIAR las revisará.');
+        $this->redirigir('tramite/ver', $volver);
     }
 
     /** POST: recibe el archivo del expediente (paso 2) */
@@ -238,7 +312,7 @@ class TramiteController extends Controller
     }
 
     /** Valida el archivo subido; devuelve el mensaje de error o null */
-    private function validarArchivo(?array $f): ?string
+    private function validarArchivo(?array $f, array $extensiones = EXTENSIONES_PERMITIDAS): ?string
     {
         if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
             return 'Selecciona el archivo que vas a enviar.';
@@ -253,8 +327,8 @@ class TramiteController extends Controller
             return 'El archivo es demasiado grande. El máximo es ' . MAX_UPLOAD_MB . ' MB.';
         }
         $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
-        if (!in_array($ext, EXTENSIONES_PERMITIDAS, true)) {
-            return 'Formato no permitido. Usa: ' . strtoupper(implode(', ', EXTENSIONES_PERMITIDAS)) . '.';
+        if (!in_array($ext, $extensiones, true)) {
+            return 'Formato no permitido (' . basename($f['name']) . '). Usa: ' . strtoupper(implode(', ', $extensiones)) . '.';
         }
         return null;
     }

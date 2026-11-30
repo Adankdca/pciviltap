@@ -97,7 +97,9 @@ CREATE TABLE tramites (
   folio            VARCHAR(25) NOT NULL UNIQUE,    -- DIAR-CAR-2026-00001 (se genera en el paso 1)
   clave_acceso     VARCHAR(255) NOT NULL,          -- password_hash() de la clave que se le entrega al solicitante
   tramite_tipo_id  INT NOT NULL,
-  estatus          ENUM('registrado','enviado','en_revision','con_observaciones','validado','autorizado',
+  estatus          ENUM('registrado','enviado','en_revision','con_observaciones',
+                        'visita_programada','evidencias_pendientes','evidencias_enviadas',
+                        'validado','autorizado',
                         'pago_enviado','pago_observado','pago_validado',
                         'concluido','rechazado','cancelado') NOT NULL DEFAULT 'registrado',
 

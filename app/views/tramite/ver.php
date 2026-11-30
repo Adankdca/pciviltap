@@ -2,7 +2,7 @@
 /**
  * Seguimiento del trámite (solicitante) + PASO 2: subir expediente.
  * Variables: $tramite, $pasos, $requisitos, $expediente, $historial, $observacion, $puedeSubir,
- *            $puedePagar, $comprobante
+ *            $puedePagar, $comprobante, $visitas, $evidencias, $puedeEvidencias
  */
 require __DIR__ . '/../portal/_encabezado.php';
 
@@ -12,6 +12,9 @@ $mensajes = [
     'enviado'           => ['info',    'Tu expediente fue recibido y está en espera de revisión por la Dirección.'],
     'en_revision'       => ['info',    'Tu trámite está siendo revisado.'],
     'con_observaciones' => ['warning', 'Tu trámite tiene observaciones. Corrige tu expediente y vuelve a enviarlo.'],
+    'visita_programada' => ['info',    'Tu expediente fue revisado. La DIAR programó una visita de inspección; consulta la fecha abajo.'],
+    'evidencias_pendientes' => ['warning', 'La visita de inspección tuvo observaciones. Atiéndelas y envía las fotos que lo demuestren.'],
+    'evidencias_enviadas'   => ['info', 'Recibimos tus evidencias; la DIAR las está revisando.'],
     'validado'          => ['info',    'Tu expediente fue revisado y está en espera de autorización.'],
     'autorizado'        => ['success', 'Tu trámite fue autorizado.'],
     'pago_enviado'      => ['info',    'Recibimos tu comprobante de pago; está en validación.'],
@@ -53,6 +56,7 @@ $extensiones = '.' . implode(',.', EXTENSIONES_PERMITIDAS);
             <?php if ($observacion): ?>
                 <?php $tituloObs = ['con_observaciones' => 'Observaciones de la revisión',
                                     'pago_observado' => 'Observaciones a tu comprobante de pago',
+                                    'evidencias_pendientes' => 'Observaciones de la visita de inspección',
                                     'rechazado' => 'Motivo del rechazo'][$tramite['estatus']] ?? 'Observaciones'; ?>
                 <div class="m-portlet pc-observacion">
                     <div class="m-portlet__body pc-portlet-pad">
@@ -125,6 +129,74 @@ $extensiones = '.' . implode(',.', EXTENSIONES_PERMITIDAS);
                 </div>
             <?php endif; ?>
 
+            <?php if ($visitas): $v = $visitas[0]; /* la más reciente */ ?>
+                <!-- Visita de inspección -->
+                <div class="m-portlet pc-visita">
+                    <div class="m-portlet__body pc-portlet-pad">
+                        <h4 class="pc-subtitulo mt-0"><i class="la la-calendar-check-o"></i> Visita de inspección</h4>
+                        <div class="pc-visita__fecha">
+                            <span class="pc-visita__dia"><?= date('d', strtotime($v['fecha_programada'])) ?></span>
+                            <span>
+                                <strong><?= e(ucfirst(fecha_larga($v['fecha_programada']))) ?></strong>
+                                <small class="d-block"><?= date('H:i', strtotime($v['fecha_programada'])) ?> h ·
+                                    <?= e($tramite['domicilio']) ?><?= $tramite['colonia'] ? ', ' . e($tramite['colonia']) : '' ?></small>
+                            </span>
+                            <?php if ((int) $v['realizada'] === 1): ?>
+                                <span class="m-badge m-badge--<?= $v['resultado'] === 'sin_observaciones' ? 'success' : 'warning' ?> m-badge--wide ml-auto">
+                                    <?= $v['resultado'] === 'sin_observaciones' ? 'Realizada sin observaciones' : 'Realizada con observaciones' ?></span>
+                            <?php else: ?>
+                                <span class="m-badge m-badge--brand m-badge--wide ml-auto">Programada</span>
+                            <?php endif; ?>
+                        </div>
+                        <?php if ((int) $v['realizada'] === 0): ?>
+                            <p class="text-muted small mb-0 mt-3">El personal de la DIAR acudirá al domicilio registrado. Procura que alguien
+                                pueda recibirlo y mostrar las instalaciones. Las indicaciones adicionales aparecen en el historial.</p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($puedeEvidencias): ?>
+                <!-- Evidencias fotográficas del cumplimiento -->
+                <div class="m-portlet">
+                    <div class="m-portlet__body pc-portlet-pad">
+                        <h4 class="pc-subtitulo mt-0"><?= $evidencias ? 'Envía tus evidencias corregidas' : 'Envía tus evidencias de cumplimiento' ?></h4>
+                        <p class="text-muted">Toma fotos que muestren que atendiste <strong>cada observación</strong> de la visita.
+                            Puedes elegir hasta 10 archivos a la vez (JPG, PNG o PDF), máximo <?= MAX_UPLOAD_MB ?> MB entre todos.</p>
+                        <form method="post" action="<?= url('tramite/evidencias') ?>" enctype="multipart/form-data" class="pc-form-archivo" data-multiple="1">
+                            <?= csrf_campo() ?>
+                            <input type="hidden" name="folio" value="<?= e($tramite['folio']) ?>">
+                            <label class="pc-dropzone" for="evidencias">
+                                <i class="la la-camera"></i>
+                                <span class="pc-archivo-nombre">Haz clic para elegir tus fotos</span>
+                                <small>Hasta 10 archivos · <?= MAX_UPLOAD_MB ?> MB en total</small>
+                                <input type="file" name="evidencias[]" id="evidencias" accept=".jpg,.jpeg,.png,.pdf" multiple required>
+                            </label>
+                            <div class="text-right mt-3">
+                                <button class="btn btn-pc m-btn m-btn--pill"><i class="la la-send"></i> Enviar evidencias</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($evidencias && !$puedeEvidencias): ?>
+                <div class="m-portlet">
+                    <div class="m-portlet__body pc-portlet-pad">
+                        <h4 class="pc-subtitulo mt-0">Evidencias enviadas</h4>
+                        <div class="pc-docs">
+                            <?php foreach ($evidencias as $ev): ?>
+                                <div class="pc-doc">
+                                    <span class="pc-doc__icono"><i class="la la-<?= str_starts_with($ev['mime'], 'image/') ? 'image' : 'file-pdf-o' ?>"></i></span>
+                                    <span class="pc-doc__titulo"><?= e($ev['nombre_original']) ?>
+                                        <small class="d-block text-muted"><?= number_format($ev['tamano'] / 1048576, 2) ?> MB · <?= date('d/m/Y H:i', strtotime($ev['subido_en'])) ?></small></span>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </div>
+            <?php endif; ?>
+
             <?php if ($puedeSubir): ?>
                 <!-- PASO 2: subir expediente -->
                 <div class="m-portlet">
@@ -147,6 +219,10 @@ $extensiones = '.' . implode(',.', EXTENSIONES_PERMITIDAS);
                                     <?php endforeach; ?>
                                 </ol>
                             </div>
+                        <?php else: ?>
+                            <div class="alert alert-warning mb-4"><i class="la la-info-circle"></i>
+                                La relación de requisitos de este trámite aún no está publicada en la plataforma.
+                                <strong>Consulta en las oficinas de la DIAR qué documentos debes integrar</strong> antes de enviar tu expediente.</div>
                         <?php endif; ?>
 
                         <form method="post" action="<?= url('tramite/subir') ?>" enctype="multipart/form-data" class="pc-form-archivo">
@@ -234,11 +310,18 @@ $extensiones = '.' . implode(',.', EXTENSIONES_PERMITIDAS);
             var etiqueta = form.querySelector('.pc-archivo-nombre');
             var original = etiqueta.textContent;
             input.addEventListener('change', function () {
-                var f = this.files[0];
-                etiqueta.textContent = f ? f.name + ' (' + (f.size / 1048576).toFixed(2) + ' MB)' : original;
-                if (f && f.size > max) {
+                var archivos = Array.prototype.slice.call(this.files);
+                var total = archivos.reduce(function (s, f) { return s + f.size; }, 0);
+                if (!archivos.length) { etiqueta.textContent = original; return; }
+                etiqueta.textContent = archivos.length === 1
+                    ? archivos[0].name + ' (' + (total / 1048576).toFixed(2) + ' MB)'
+                    : archivos.length + ' archivos seleccionados (' + (total / 1048576).toFixed(2) + ' MB)';
+                if (total > max) {
                     this.value = '';
-                    etiqueta.textContent = 'El archivo supera los <?= MAX_UPLOAD_MB ?> MB permitidos. Elige otro.';
+                    etiqueta.textContent = 'Supera los <?= MAX_UPLOAD_MB ?> MB permitidos. Elige archivos más ligeros.';
+                } else if (archivos.length > 10) {
+                    this.value = '';
+                    etiqueta.textContent = 'Puedes elegir como máximo 10 archivos.';
                 }
             });
             form.addEventListener('submit', function () {

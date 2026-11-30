@@ -25,6 +25,7 @@ $rutas = [
     'conocenos'        => ['PortalController', 'conocenos'],
     'normatividad'     => ['PortalController', 'normatividad'],
     'spcm'             => ['PortalController', 'spcm'],
+    'atlas'            => ['PortalController', 'atlas'],
     'prensa'           => ['PortalController', 'prensa'],
     'datos-personales' => ['PortalController', 'datosPersonales'],
 
@@ -45,6 +46,7 @@ $rutas = [
     'tramite/consulta'   => ['TramiteController', 'consulta'],
     'tramite/ver'        => ['TramiteController', 'ver'],
     'tramite/subir'      => ['TramiteController', 'subir'],
+    'tramite/evidencias' => ['TramiteController', 'subirEvidencias'],
     'tramite/pago'       => ['TramiteController', 'subirPago'],
     'tramite/salir'      => ['TramiteController', 'salir'],
 ];

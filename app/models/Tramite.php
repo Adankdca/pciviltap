@@ -10,6 +10,9 @@ class Tramite
         'enviado'           => 'Expediente enviado: en espera de revisión',
         'en_revision'       => 'En revisión',
         'con_observaciones' => 'Con observaciones',
+        'visita_programada' => 'Visita de inspección programada',
+        'evidencias_pendientes' => 'Visita con observaciones: sube tus evidencias',
+        'evidencias_enviadas'   => 'Evidencias enviadas: en revisión',
         'validado'          => 'Revisado: en espera de autorización',
         'autorizado'        => 'Autorizado',
         'pago_enviado'      => 'Comprobante de pago enviado',
@@ -26,6 +29,7 @@ class Tramite
         'con_observaciones' => 'warning', 'validado' => 'focus', 'autorizado' => 'accent',
         'pago_enviado' => 'info',  'pago_observado' => 'warning', 'pago_validado' => 'success',
         'concluido' => 'success',  'rechazado' => 'danger',       'cancelado' => 'metal',
+        'visita_programada' => 'brand', 'evidencias_pendientes' => 'warning', 'evidencias_enviadas' => 'info',
     ];
 
     /** Nombre corto del estatus para el personal */
@@ -34,7 +38,12 @@ class Tramite
         'con_observaciones' => 'Con observaciones', 'validado' => 'Por autorizar', 'autorizado' => 'Autorizado',
         'pago_enviado' => 'Pago por validar', 'pago_observado' => 'Pago observado', 'pago_validado' => 'Pago validado',
         'concluido' => 'Concluido', 'rechazado' => 'Rechazado', 'cancelado' => 'Cancelado',
+        'visita_programada' => 'Visita programada', 'evidencias_pendientes' => 'Evidencias pendientes',
+        'evidencias_enviadas' => 'Evidencias por revisar',
     ];
+
+    /** Estatus en los que el solicitante puede subir sus evidencias fotográficas (después de la visita) */
+    public const PUEDE_SUBIR_EVIDENCIAS = ['evidencias_pendientes'];
 
     /** Estatus en los que el solicitante puede (re)subir su expediente */
     public const PUEDE_SUBIR_EXPEDIENTE = ['registrado', 'con_observaciones'];
@@ -49,6 +58,7 @@ class Tramite
      *   roles      → quién puede ejecutarla
      *   comentario → 'obligatorio' | 'opcional'
      *   pago       → true = solo si el tipo requiere pago; false = solo si NO; null = siempre
+     *   visita     → igual que pago, pero con requiere_visita (opiniones técnicas, empresas, tortillerías)
      */
     public const ACCIONES = [
         'tomar'         => ['etiqueta' => 'Tomar para revisión',          'desde' => ['enviado'],
@@ -56,7 +66,17 @@ class Tramite
         'observar'      => ['etiqueta' => 'Devolver con observaciones',   'desde' => ['en_revision'],
                             'hacia' => 'con_observaciones', 'roles' => ['revisor', 'director', 'admin'], 'comentario' => 'obligatorio', 'pago' => null],
         'validar'       => ['etiqueta' => 'Expediente correcto: enviar a autorización', 'desde' => ['en_revision'],
-                            'hacia' => 'validado',          'roles' => ['revisor', 'director', 'admin'], 'comentario' => 'opcional', 'pago' => null],
+                            'hacia' => 'validado',          'roles' => ['revisor', 'director', 'admin'], 'comentario' => 'opcional', 'pago' => null, 'visita' => false],
+        'programar_visita'   => ['etiqueta' => 'Expediente correcto: programar visita', 'desde' => ['en_revision'],
+                            'hacia' => 'visita_programada', 'roles' => ['revisor', 'director', 'admin'], 'comentario' => 'opcional', 'pago' => null, 'visita' => true],
+        'reprogramar_visita' => ['etiqueta' => 'Reprogramar visita',       'desde' => ['visita_programada'],
+                            'hacia' => 'visita_programada', 'roles' => ['revisor', 'director', 'admin'], 'comentario' => 'obligatorio', 'pago' => null, 'visita' => true],
+        'registrar_visita'   => ['etiqueta' => 'Registrar resultado de la visita', 'desde' => ['visita_programada'],
+                            'hacia' => null,                'roles' => ['revisor', 'director', 'admin'], 'comentario' => 'opcional', 'pago' => null, 'visita' => true],
+        'validar_evidencias' => ['etiqueta' => 'Evidencias correctas: enviar a autorización', 'desde' => ['evidencias_enviadas'],
+                            'hacia' => 'validado',          'roles' => ['revisor', 'director', 'admin'], 'comentario' => 'opcional', 'pago' => null, 'visita' => true],
+        'observar_evidencias' => ['etiqueta' => 'Observar evidencias',     'desde' => ['evidencias_enviadas'],
+                            'hacia' => 'evidencias_pendientes', 'roles' => ['revisor', 'director', 'admin'], 'comentario' => 'obligatorio', 'pago' => null, 'visita' => true],
         'autorizar'     => ['etiqueta' => 'Autorizar',                    'desde' => ['validado'],
                             'hacia' => 'autorizado',        'roles' => ['revisor', 'director', 'admin'],            'comentario' => 'opcional', 'pago' => null],
         'observar_pago' => ['etiqueta' => 'Observar comprobante de pago', 'desde' => ['pago_enviado'],
@@ -65,7 +85,7 @@ class Tramite
                             'hacia' => 'pago_validado',     'roles' => ['revisor', 'director', 'admin'], 'comentario' => 'opcional', 'pago' => true],
         'concluir'      => ['etiqueta' => 'Concluir trámite',             'desde' => ['pago_validado', 'autorizado'],
                             'hacia' => 'concluido',         'roles' => ['revisor', 'director', 'admin'], 'comentario' => 'opcional', 'pago' => null],
-        'rechazar'      => ['etiqueta' => 'Rechazar trámite',             'desde' => ['enviado', 'en_revision', 'validado'],
+        'rechazar'      => ['etiqueta' => 'Rechazar trámite',             'desde' => ['enviado', 'en_revision', 'validado', 'visita_programada', 'evidencias_enviadas'],
                             'hacia' => 'rechazado',         'roles' => ['revisor', 'director', 'admin'], 'comentario' => 'obligatorio', 'pago' => null],
         'nota'          => ['etiqueta' => 'Agregar nota interna',         'desde' => ['*'],
                             'hacia' => null,                'roles' => ['revisor', 'director', 'admin'], 'comentario' => 'obligatorio', 'pago' => null],
@@ -173,6 +193,7 @@ class Tramite
     {
         $stmt = $this->db->prepare(
             'SELECT t.*, tt.nombre AS tipo_nombre, tt.clave AS tipo_clave, tt.requiere_pago,
+                    tt.requiere_visita, tt.requiere_evidencias,
                     tt.documento_emitido, tt.instancia_pago, c.nombre AS categoria
              FROM tramites t
              JOIN tramite_tipos tt ON tt.id = t.tramite_tipo_id
@@ -287,7 +308,7 @@ class Tramite
         $sql = "SELECT t.id, t.folio, t.estatus, t.sol_nombre, t.nombre_evento_establecimiento, t.fecha_evento,
                        t.creado_en, COALESCE(t.actualizado_en, t.creado_en) AS ultimo_movimiento,
                        DATEDIFF(CURDATE(), DATE(COALESCE(t.actualizado_en, t.creado_en))) AS dias,
-                       tt.nombre AS tipo_nombre, tt.clave AS tipo_clave, tt.requiere_pago,
+                       tt.nombre AS tipo_nombre, tt.clave AS tipo_clave, tt.requiere_pago, tt.requiere_visita,
                        u.nombre AS revisor
                 FROM tramites t
                 JOIN tramite_tipos tt ON tt.id = t.tramite_tipo_id
@@ -367,11 +388,14 @@ class Tramite
     public static function accionesDisponibles(array $t, string $rol): array
     {
         $conPago = (int) $t['requiere_pago'] === 1;
+        $conVisita = (int) ($t['requiere_visita'] ?? 0) === 1;
         $disp = [];
         foreach (self::ACCIONES as $clave => $a) {
             if (!in_array($rol, $a['roles'], true)) continue;
             if ($a['desde'] !== ['*'] && !in_array($t['estatus'], $a['desde'], true)) continue;
             if ($a['pago'] === true && !$conPago) continue;
+            if (($a['visita'] ?? null) === true && !$conVisita) continue;
+            if (($a['visita'] ?? null) === false && $conVisita) continue;
             // Concluir: con pago solo desde 'pago_validado'; sin pago solo desde 'autorizado'
             if ($clave === 'concluir' && $t['estatus'] !== ($conPago ? 'pago_validado' : 'autorizado')) continue;
             if (in_array($t['estatus'], ['concluido', 'rechazado', 'cancelado'], true) && $clave !== 'nota') continue;
@@ -399,7 +423,53 @@ class Tramite
 
         $campos = [];      // columnas extra que se actualizan en tramites
         $uid = (int) $usuario['id'];
+        $nuevo = $a['hacia'];
+        $visita = null;    // ['nueva' => [...]] o ['resultado' => [...]]: se guarda dentro de la transacción
         switch ($accion) {
+            case 'programar_visita':
+            case 'reprogramar_visita':
+                $fecha = trim($d['visita_fecha'] ?? '');
+                $hora  = trim($d['visita_hora'] ?? '');
+                $cuando = DateTime::createFromFormat('Y-m-d H:i', "$fecha $hora");
+                if (!$cuando) {
+                    $errores[] = 'Indica la fecha y la hora de la visita.';
+                } elseif ($cuando < new DateTime('today')) {
+                    $errores[] = 'La fecha de la visita no puede ser anterior a hoy.';
+                }
+                $inspector = (int) ($d['inspector_id'] ?? 0) ?: null;
+                if ($inspector && !$this->esPersonalActivo($inspector)) {
+                    $errores[] = 'El inspector elegido no es válido.';
+                }
+                if ($cuando) {
+                    $visita = ['nueva' => ['fecha' => $cuando->format('Y-m-d H:i:00'), 'inspector' => $inspector,
+                                           'motivo' => $comentario]];
+                    $aviso = sprintf('Visita de inspección %s para el %s a las %s h.',
+                        $accion === 'programar_visita' ? 'programada' : 'reprogramada',
+                        $cuando->format('d/m/Y'), $cuando->format('H:i'));
+                    $comentario = $comentario === '' ? $aviso : $aviso . "\n" . $comentario;
+                }
+                break;
+
+            case 'registrar_visita':
+                $resultado = $d['visita_resultado'] ?? '';
+                if (!in_array($resultado, ['sin_observaciones', 'con_observaciones'], true)) {
+                    $errores[] = 'Indica el resultado de la visita.';
+                } elseif ($resultado === 'con_observaciones' && $comentario === '') {
+                    $errores[] = 'Escribe las observaciones de la visita: el solicitante las verá para corregirlas.';
+                }
+                $nuevo = $resultado === 'con_observaciones' ? 'evidencias_pendientes' : 'validado';
+                $visita = ['resultado' => ['resultado' => $resultado, 'observaciones' => $comentario]];
+                if ($resultado === 'sin_observaciones' && $comentario === '') {
+                    $comentario = 'Visita de inspección realizada sin observaciones. Tu trámite pasa a autorización.';
+                }
+                break;
+
+            case 'validar_evidencias':
+                if ($comentario === '') {
+                    $comentario = 'Evidencias revisadas y aceptadas. Tu trámite pasa a autorización.';
+                }
+                break;
+
             case 'tomar':
                 $campos['revisor_id'] = $uid;
                 break;
@@ -461,11 +531,27 @@ class Tramite
             return $errores;
         }
 
-        $nuevo = $a['hacia'];
         $visible = $accion === 'nota' ? 0 : 1;
 
         $this->db->beginTransaction();
         try {
+            if (isset($visita['nueva'])) {
+                // al reprogramar, la visita anterior queda en el historial como no realizada
+                $this->db->prepare("UPDATE tramite_visitas SET observaciones = CONCAT('Reprogramada: ', :motivo)
+                                    WHERE tramite_id = :id AND realizada = 0 AND observaciones IS NULL")
+                         ->execute([':motivo' => $visita['nueva']['motivo'] ?: 'sin motivo', ':id' => $t['id']]);
+                $this->db->prepare('INSERT INTO tramite_visitas (tramite_id, fecha_programada, inspector_id, creado_por)
+                                    VALUES (:id, :fecha, :inspector, :uid)')
+                         ->execute([':id' => $t['id'], ':fecha' => $visita['nueva']['fecha'],
+                                    ':inspector' => $visita['nueva']['inspector'], ':uid' => $uid]);
+            }
+            if (isset($visita['resultado'])) {
+                $this->db->prepare('UPDATE tramite_visitas SET realizada = 1, resultado = :r, observaciones = :o
+                                    WHERE id = (SELECT id FROM (SELECT MAX(id) id FROM tramite_visitas
+                                                WHERE tramite_id = :id AND realizada = 0) x)')
+                         ->execute([':r' => $visita['resultado']['resultado'],
+                                    ':o' => $visita['resultado']['observaciones'] ?: null, ':id' => $t['id']]);
+            }
             if ($nuevo !== null || $campos) {
                 $sets = [];
                 $params = [':id' => $t['id']];
@@ -486,6 +572,99 @@ class Tramite
             throw $ex;
         }
         return [];
+    }
+
+    // ------------------------------------------------------------------
+    //  Visitas de inspección y evidencias
+    // ------------------------------------------------------------------
+
+    /** Visitas del trámite, la más reciente primero */
+    public function visitas(int $tramiteId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT v.*, u.nombre AS inspector FROM tramite_visitas v
+             LEFT JOIN usuarios u ON u.id = v.inspector_id
+             WHERE v.tramite_id = :id ORDER BY v.id DESC'
+        );
+        $stmt->execute([':id' => $tramiteId]);
+        return $stmt->fetchAll();
+    }
+
+    /** Visitas pendientes de realizar (para la agenda de la bandeja), de la más próxima a la más lejana */
+    public function proximasVisitas(int $limite = 15): array
+    {
+        $stmt = $this->db->query(
+            "SELECT v.fecha_programada, t.id, t.folio, t.nombre_evento_establecimiento, t.domicilio, t.colonia,
+                    tt.nombre AS tipo_nombre, u.nombre AS inspector
+             FROM tramite_visitas v
+             JOIN tramites t ON t.id = v.tramite_id AND t.estatus = 'visita_programada'
+             JOIN tramite_tipos tt ON tt.id = t.tramite_tipo_id
+             LEFT JOIN usuarios u ON u.id = v.inspector_id
+             WHERE v.realizada = 0 AND v.observaciones IS NULL
+             ORDER BY v.fecha_programada LIMIT " . (int) $limite
+        );
+        return $stmt->fetchAll();
+    }
+
+    /** Personal que puede asignarse como inspector */
+    public function personalActivo(): array
+    {
+        return $this->db->query(
+            "SELECT u.id, u.nombre FROM usuarios u JOIN roles r ON r.id = u.rol_id
+             WHERE u.activo = 1 AND r.clave IN ('revisor', 'director') ORDER BY u.nombre"
+        )->fetchAll();
+    }
+
+    private function esPersonalActivo(int $id): bool
+    {
+        return in_array($id, array_map('intval', array_column($this->personalActivo(), 'id')), true);
+    }
+
+    /** Evidencias vigentes (la última entrega) */
+    public function evidenciasVigentes(int $tramiteId): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT * FROM tramite_archivos WHERE tramite_id = :id AND tipo = 'evidencia' AND vigente = 1 ORDER BY id"
+        );
+        $stmt->execute([':id' => $tramiteId]);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Guarda una entrega de evidencias (varias fotos/PDF). Todas comparten número de entrega (version);
+     * la entrega anterior queda como no vigente. El trámite pasa a 'evidencias_enviadas'.
+     */
+    public function guardarEvidencias(array $tramite, array $archivos): void
+    {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT COALESCE(MAX(version), 0) + 1 FROM tramite_archivos WHERE tramite_id = :id AND tipo = 'evidencia'"
+            );
+            $stmt->execute([':id' => $tramite['id']]);
+            $entrega = (int) $stmt->fetchColumn();
+
+            $this->db->prepare("UPDATE tramite_archivos SET vigente = 0 WHERE tramite_id = :id AND tipo = 'evidencia'")
+                     ->execute([':id' => $tramite['id']]);
+            $ins = $this->db->prepare(
+                "INSERT INTO tramite_archivos (tramite_id, tipo, archivo, nombre_original, mime, tamano, version, vigente)
+                 VALUES (:id, 'evidencia', :archivo, :original, :mime, :tamano, :version, 1)"
+            );
+            foreach ($archivos as $a) {
+                $ins->execute([':id' => $tramite['id'], ':archivo' => $a['archivo'], ':original' => $a['nombre_original'],
+                               ':mime' => $a['mime'], ':tamano' => $a['tamano'], ':version' => $entrega]);
+            }
+            $this->db->prepare("UPDATE tramites SET estatus = 'evidencias_enviadas' WHERE id = :id")
+                     ->execute([':id' => $tramite['id']]);
+            $n = count($archivos);
+            $this->agregarSeguimiento((int) $tramite['id'], null, $tramite['estatus'], 'evidencias_enviadas',
+                sprintf('El solicitante envió %d %s de cumplimiento%s.', $n, $n === 1 ? 'evidencia' : 'evidencias',
+                        $entrega > 1 ? " (entrega $entrega)" : ''));
+            $this->db->commit();
+        } catch (Throwable $ex) {
+            $this->db->rollBack();
+            throw $ex;
+        }
     }
 
     // ------------------------------------------------------------------
@@ -539,40 +718,44 @@ class Tramite
     public static function pasos(array $t): array
     {
         $e = $t['estatus'];
-        $conPago = (int) $t['requiere_pago'] === 1;
+        $conPago   = (int) $t['requiere_pago'] === 1;
+        $conVisita = (int) ($t['requiere_visita'] ?? 0) === 1;
 
-        // En qué número de paso va cada estatus
-        $orden = [
-            'registrado' => 2, 'enviado' => 3, 'en_revision' => 3, 'con_observaciones' => 2,
-            'validado' => 4, 'autorizado' => 5, 'pago_enviado' => 6, 'pago_observado' => 5,
-            'pago_validado' => 6, 'concluido' => 7, 'rechazado' => 3, 'cancelado' => 1,
-        ];
-        $pasos = [
-            1 => ['titulo' => 'Registro',     'texto' => 'Datos, folio y clave'],
-            2 => ['titulo' => 'Expediente',   'texto' => 'Subir requisitos'],
-            3 => ['titulo' => 'Revisión',     'texto' => 'Revisa DIAR'],
-            4 => ['titulo' => 'Autorización', 'texto' => 'Autoriza el director'],
-            5 => ['titulo' => 'Pago',         'texto' => 'Subir comprobante'],
-            6 => ['titulo' => 'Validación',   'texto' => 'Se valida el pago'],
-            7 => ['titulo' => 'Concluido',    'texto' => 'Dictamen e indicaciones'],
-        ];
-        if (!$conPago) {
-            unset($pasos[5], $pasos[6]);
-            $orden['autorizado'] = 7;
+        $pasos = ['registro'     => ['titulo' => 'Registro',     'texto' => 'Datos, folio y clave'],
+                  'expediente'   => ['titulo' => 'Expediente',   'texto' => 'Subir requisitos'],
+                  'revision'     => ['titulo' => 'Revisión',     'texto' => 'Revisa DIAR']];
+        if ($conVisita) {
+            $pasos['visita'] = ['titulo' => 'Visita', 'texto' => 'Inspección y evidencias'];
         }
+        $pasos['autorizacion'] = ['titulo' => 'Autorización', 'texto' => 'Autoriza la DIAR'];
+        if ($conPago) {
+            $pasos['pago']       = ['titulo' => 'Pago',       'texto' => 'Subir comprobante'];
+            $pasos['validacion'] = ['titulo' => 'Validación', 'texto' => 'Se valida el pago'];
+        }
+        $pasos['concluido'] = ['titulo' => 'Concluido', 'texto' => ($t['documento_emitido'] ?? '') === 'opinion_tecnica'
+                                                                   ? 'Opinión técnica' : 'Dictamen e indicaciones'];
 
-        $actual = $orden[$e] ?? 1;
+        // En qué paso va cada estatus
+        $enPaso = [
+            'registrado' => 'expediente', 'con_observaciones' => 'expediente', 'enviado' => 'revision', 'en_revision' => 'revision',
+            'rechazado' => 'revision', 'visita_programada' => 'visita', 'evidencias_pendientes' => 'visita',
+            'evidencias_enviadas' => 'visita', 'validado' => 'autorizacion', 'autorizado' => $conPago ? 'pago' : 'concluido',
+            'pago_observado' => 'pago', 'pago_enviado' => 'validacion', 'pago_validado' => 'validacion',
+            'concluido' => 'concluido', 'cancelado' => 'registro',
+        ];
+        $claves = array_keys($pasos);
+        $actual = array_search($enPaso[$e] ?? 'registro', $claves, true);
+        $alertas = ['con_observaciones', 'pago_observado', 'rechazado', 'evidencias_pendientes'];
+
         $resultado = [];
-        $n = 1;
-        foreach ($pasos as $num => $p) {
-            $estado = $num < $actual ? 'hecho' : ($num === $actual ? 'actual' : 'pendiente');
+        foreach ($claves as $i => $clave) {
+            $estado = $i < $actual ? 'hecho' : ($i === $actual ? 'actual' : 'pendiente');
             if ($e === 'concluido') {
                 $estado = 'hecho';
-            }
-            if ($num === $actual && in_array($e, ['con_observaciones', 'pago_observado', 'rechazado'], true)) {
+            } elseif ($i === $actual && in_array($e, $alertas, true)) {
                 $estado = 'alerta';
             }
-            $resultado[] = $p + ['numero' => $n++, 'estado' => $estado];
+            $resultado[] = $pasos[$clave] + ['numero' => $i + 1, 'estado' => $estado];
         }
         return $resultado;
     }

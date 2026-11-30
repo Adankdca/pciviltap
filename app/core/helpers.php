@@ -74,3 +74,13 @@ function portal(?string $clave = null)
     }
     return $clave === null ? $datos : ($datos[$clave] ?? []);
 }
+
+/** Fecha en español: fecha_larga('2026-12-14 10:00') → "lunes 14 de diciembre de 2026" */
+function fecha_larga(string $fecha): string
+{
+    $dias  = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+    $meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
+              'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    $t = strtotime($fecha);
+    return $dias[(int) date('w', $t)] . ' ' . date('j', $t) . ' de ' . $meses[(int) date('n', $t) - 1] . ' de ' . date('Y', $t);
+}

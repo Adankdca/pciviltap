@@ -49,10 +49,10 @@ INSERT INTO tramite_tipos (id, categoria_id, clave, nombre, documento_emitido, r
 ( 3, 1, 'CAR', 'Carreras',                                             'dictamen', 1, 0, 0, 30),
 ( 4, 1, 'CAV', 'Caravanas, peregrinaciones y desfiles de carros alegóricos', 'dictamen', 1, 0, 0, 30),
 ( 5, 1, 'ESO', 'Eventos socio-organizativos',                          'dictamen', 1, 0, 0, 30),
--- Dictamen de cumplimiento
-( 6, 2, 'E13', 'Empresas de 1 a 3 empleados',                          'dictamen', 1, 0, 0, NULL),
+-- Dictamen de cumplimiento (empresas y tortillerías: se programa visita a la empresa)
+( 6, 2, 'E13', 'Empresas de 1 a 3 empleados',                          'dictamen', 1, 1, 0, NULL),
 ( 7, 2, 'E4A', 'Empresas de 4 empleados en adelante',                  'dictamen', 1, 1, 0, NULL),
-( 8, 2, 'TOR', 'Tortillerías',                                         'dictamen', 1, 0, 0, NULL),
+( 8, 2, 'TOR', 'Tortillerías',                                         'dictamen', 1, 1, 0, NULL),
 ( 9, 2, 'PIN', 'Programa interno (guarderías, centros comerciales, escuelas, dependencias, restaurantes, empresas, industria)', 'dictamen', 0, 0, 0, NULL),
 -- Opiniones técnicas (se calendariza visita y el solicitante envía evidencias de cumplimiento)
 (10, 3, 'OEM', 'Opinión técnica: empresas',          'opinion_tecnica', 1, 1, 1, NULL),
