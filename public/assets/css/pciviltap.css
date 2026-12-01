@@ -484,3 +484,4 @@
 .pc-galeria__item:hover img { transform: scale(1.05); }
 .pc-quitar { margin-left: auto; white-space: nowrap; }
 @media (max-width: 575px) { .pc-panel-marca { display: none; } }   /* en celular solo el logo */
+.pc-dias-cerrado { color: #a7abc3; font-weight: 600; }

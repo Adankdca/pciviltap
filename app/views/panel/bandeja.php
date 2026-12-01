@@ -105,7 +105,11 @@ $semaforo = function (int $dias): string {
                                     <?= e(Tramite::ESTATUS_CORTO[$t['estatus']] ?? $t['estatus']) ?></span></td>
                                 <td><?= e($t['revisor'] ?? '—') ?></td>
                                 <td class="text-center">
-                                    <span class="m-badge m-badge--<?= $semaforo((int) $t['dias']) ?> pc-dias" title="Días sin movimiento"><?= (int) $t['dias'] ?></span>
+                                    <?php if ($t['dias'] === null): ?>
+                                        <span class="pc-dias-cerrado" title="Trámite cerrado: ya no cuenta días">—</span>
+                                    <?php else: ?>
+                                        <span class="m-badge m-badge--<?= $semaforo((int) $t['dias']) ?> pc-dias" title="Días sin movimiento"><?= (int) $t['dias'] ?></span>
+                                    <?php endif; ?>
                                 </td>
                                 <td class="text-right"><a href="<?= url('panel/ver', ['id' => $t['id']]) ?>" class="btn btn-sm btn-outline-pc m-btn m-btn--pill">Abrir</a></td>
                             </tr>
@@ -118,6 +122,7 @@ $semaforo = function (int $dias): string {
                 <span class="m-badge m-badge--success pc-dias">0–3</span>
                 <span class="m-badge m-badge--warning pc-dias">4–7</span>
                 <span class="m-badge m-badge--danger pc-dias">8+</span>
+                <span class="pc-dias-cerrado ml-3">—</span> trámite cerrado
             </p>
         </div>
     </div>

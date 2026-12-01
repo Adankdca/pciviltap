@@ -301,13 +301,14 @@ class Tramite
 
     /**
      * Lista para la bandeja. Filtros: estatus (arreglo), texto (folio, solicitante o evento).
-     * dias = días desde el último movimiento (para el semáforo).
+     * dias = días desde el último movimiento (para el semáforo); null si el trámite ya está cerrado.
      */
     public function listar(array $estatus = [], string $texto = '', int $limite = 200): array
     {
         $sql = "SELECT t.id, t.folio, t.estatus, t.sol_nombre, t.nombre_evento_establecimiento, t.fecha_evento,
                        t.creado_en, COALESCE(t.actualizado_en, t.creado_en) AS ultimo_movimiento,
-                       DATEDIFF(CURDATE(), DATE(COALESCE(t.actualizado_en, t.creado_en))) AS dias,
+                       CASE WHEN t.estatus IN ('concluido', 'rechazado', 'cancelado') THEN NULL   -- cerrado: ya no cuenta
+                            ELSE DATEDIFF(CURDATE(), DATE(COALESCE(t.actualizado_en, t.creado_en))) END AS dias,
                        tt.nombre AS tipo_nombre, tt.clave AS tipo_clave, tt.requiere_pago, tt.requiere_visita,
                        u.nombre AS revisor
                 FROM tramites t
@@ -327,7 +328,10 @@ class Tramite
             $sql .= ' AND t.folio LIKE :folio';          // búsqueda por folio (parcial)
             $params[':folio'] = '%' . $texto . '%';
         }
-        $sql .= ' ORDER BY ultimo_movimiento ASC LIMIT ' . (int) $limite;
+        // primero los que siguen en proceso (el más atrasado arriba); los cerrados al final, el más reciente primero
+        $sql .= " ORDER BY t.estatus IN ('concluido', 'rechazado', 'cancelado'),
+                  CASE WHEN t.estatus IN ('concluido', 'rechazado', 'cancelado') THEN NULL ELSE ultimo_movimiento END ASC,
+                  ultimo_movimiento DESC LIMIT " . (int) $limite;
 
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
