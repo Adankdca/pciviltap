@@ -72,10 +72,21 @@ $extensiones = '.' . implode(',.', EXTENSIONES_PERMITIDAS);
                     <div class="m-portlet__body pc-portlet-pad">
                         <h4 class="pc-subtitulo mt-0"><i class="la la-check-circle"></i> Trámite concluido</h4>
                         <?php if ($tramite['documento_numero']): ?>
-                            <p class="mb-2">Número de <?= $tramite['documento_emitido'] === 'opinion_tecnica' ? 'opinión técnica' : 'dictamen' ?>:
+                            <p class="mb-2">Número de <?= e(Tramite::nombreDocumento($tramite)) ?>:
                                 <strong><?= e($tramite['documento_numero']) ?></strong></p>
                         <?php endif; ?>
                         <p class="mb-0" style="white-space: pre-line"><?= e($tramite['indicaciones_cierre']) ?></p>
+                        <?php if ($documento): $q = ['folio' => $tramite['folio']]; ?>
+                            <div class="pc-doc mt-3">
+                                <span class="pc-doc__icono"><i class="la la-file-pdf-o"></i></span>
+                                <span class="pc-doc__titulo"><?= e(ucfirst(Tramite::nombreDocumento($tramite))) ?> digital
+                                    <small class="d-block text-muted"><?= date('d/m/Y', strtotime($documento['subido_en'])) ?> ·
+                                        <?= number_format($documento['tamano'] / 1048576, 2) ?> MB</small></span>
+                                <a href="<?= url('tramite/documento', $q + ['ver' => 1]) ?>" target="_blank" rel="noopener" class="btn btn-sm btn-link pc-color px-2">
+                                    <i class="la la-eye"></i> Ver</a>
+                                <a href="<?= url('tramite/documento', $q) ?>" class="btn btn-sm btn-pc m-btn m-btn--pill"><i class="la la-download"></i> Descargar</a>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 </div>
             <?php endif; ?>
@@ -285,11 +296,14 @@ $extensiones = '.' . implode(',.', EXTENSIONES_PERMITIDAS);
                         <dt>Folio</dt><dd><?= e($tramite['folio']) ?></dd>
                         <dt>Trámite</dt><dd><?= e($tramite['tipo_nombre']) ?></dd>
                         <dt>Solicitante</dt><dd><?= e($tramite['sol_nombre']) ?></dd>
-                        <dt>Evento o establecimiento</dt><dd><?= e($tramite['nombre_evento_establecimiento']) ?></dd>
+                        <?php $txt = TramiteTipo::etiquetas(TramiteTipo::modoRegistro($tramite)); ?>
+                        <dt><?= e($txt['nombre']) ?></dt><dd><?= e($tramite['nombre_evento_establecimiento']) ?></dd>
                         <dt>Domicilio</dt><dd><?= e($tramite['domicilio']) ?></dd>
                         <?php if ($tramite['fecha_evento']): ?>
-                            <dt>Fecha del evento</dt><dd><?= date('d/m/Y', strtotime($tramite['fecha_evento'])) ?></dd>
+                            <dt><?= e($txt['fecha']) ?></dt><dd><?= date('d/m/Y', strtotime($tramite['fecha_evento'])) ?></dd>
                         <?php endif; ?>
+                        <?php if ($tramite['aforo']): ?><dt><?= e($txt['aforo']) ?></dt><dd><?= (int) $tramite['aforo'] ?></dd><?php endif; ?>
+                        <?php if ($tramite['num_empleados']): ?><dt>Empleados</dt><dd><?= (int) $tramite['num_empleados'] ?></dd><?php endif; ?>
                         <dt>Registrado</dt><dd><?= date('d/m/Y H:i', strtotime($tramite['creado_en'])) ?></dd>
                         <dt>Pago</dt><dd><?= (int) $tramite['requiere_pago'] === 1 ? 'Requiere pago' : 'Sin pago' ?></dd>
                     </dl>

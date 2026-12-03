@@ -52,13 +52,13 @@ $menuPanel = menu_panel($u);
                         </div>
                     </div>
                     <div class="m-stack__item m-stack__item--fluid m-stack__item--middle m--align-right pc-header-acciones">
-                        <span class="pc-usuario">
+                        <a href="<?= url('cuenta') ?>" class="pc-usuario pc-usuario__cuenta" title="Mi cuenta: cambiar contraseña">
                             <span class="pc-usuario__avatar"><?= e(mb_strtoupper(mb_substr($u['nombre'], 0, 1))) ?></span>
                             <span class="pc-usuario__datos">
                                 <strong><?= e($u['nombre']) ?></strong>
-                                <small><?= e($u['rol_nombre']) ?><?= $u['direccion'] ? ' · ' . e($u['direccion']) : '' ?></small>
+                                <small><?= e($u['rol_nombre']) ?><?= $u['direccion'] ? ' · ' . e($u['direccion']) : '' ?> · <span class="pc-color">Mi cuenta</span></small>
                             </span>
-                        </span>
+                        </a>
                         <a href="<?= url('salir') ?>" class="btn btn-outline-pc m-btn m-btn--pill btn-sm"><i class="la la-sign-out"></i> Salir</a>
                     </div>
                 </div>

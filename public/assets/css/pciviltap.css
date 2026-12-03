@@ -485,3 +485,131 @@
 .pc-quitar { margin-left: auto; white-space: nowrap; }
 @media (max-width: 575px) { .pc-panel-marca { display: none; } }   /* en celular solo el logo */
 .pc-dias-cerrado { color: #a7abc3; font-weight: 600; }
+
+/* ===================== TRÁMITES Y SERVICIOS (portal) ===================== */
+/* Banner de inicio: mismo estilo que el del Atlas, con las fichas a la izquierda y otro degradado */
+.pc-banner-tram { margin-top: 40px; }
+.pc-banner-tram .pc-banner-atlas__enlace { flex-direction: row-reverse;
+    background: linear-gradient(240deg, var(--pc-guinda-oscuro) 0%, #6d151c 50%, #3a2a2c 100%); }
+.pc-banner-tram .pc-banner-atlas__enlace::before { right: auto; left: -80px; }
+.pc-banner-tram__fichas { flex: 1 1 45%; position: relative; height: 250px; z-index: 1; }
+.pc-banner-tram__ficha { position: absolute; width: 74%; display: grid; grid-template-columns: 46px 1fr; column-gap: 14px;
+    align-items: center; padding: 14px 18px; background: #fff; border-radius: 10px; box-shadow: 0 12px 28px rgba(0,0,0,.32);
+    color: var(--pc-texto); transition: transform .35s; border-left: 4px solid var(--pc-oro); }
+.pc-banner-tram__ficha i { grid-row: span 2; width: 46px; height: 46px; border-radius: 10px; background: #fbeaea; color: var(--pc-guinda);
+    display: flex; align-items: center; justify-content: center; font-size: 1.3rem; }
+.pc-banner-tram__ficha b { font-weight: 600; font-size: .98rem; line-height: 1.2; }
+.pc-banner-tram__ficha small { color: #8b8d9a; font-size: .8rem; }
+.pc-banner-tram__f1 { left: 0;   top: 6px; }
+.pc-banner-tram__f2 { left: 13%; top: 88px; z-index: 2; }
+.pc-banner-tram__f3 { left: 26%; top: 170px; }
+.pc-banner-atlas__enlace:hover .pc-banner-tram__f1 { transform: translateX(-6px); }
+.pc-banner-atlas__enlace:hover .pc-banner-tram__f2 { transform: translateX(4px); }
+.pc-banner-atlas__enlace:hover .pc-banner-tram__f3 { transform: translateX(14px); }
+.pc-banner-tram + .pc-banner-atlas { margin-top: 24px; }
+@media (max-width: 991px) {
+    .pc-banner-tram .pc-banner-atlas__enlace { flex-direction: column; }
+    .pc-banner-tram__fichas { width: 100%; height: 200px; }
+}
+@media (max-width: 767px) { .pc-banner-tram__fichas { display: none; } .pc-banner-tram { margin-top: 24px; } }
+
+/* Página del catálogo */
+.pc-tramites-intro__titulo { font-size: 1.9rem; font-weight: 700; color: var(--pc-guinda); letter-spacing: .04em; margin: 6px 0 10px; }
+.pc-tram-pasos { list-style: none; padding: 0; margin: 0 0 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; counter-reset: none; }
+.pc-tram-pasos li { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 8px; padding: 14px 16px;
+    box-shadow: 0 6px 20px rgba(69,65,78,.07); }
+.pc-tram-pasos li > span { flex: 0 0 34px; height: 34px; border-radius: 50%; background: var(--pc-guinda); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 600; }
+.pc-tram-pasos strong { display: block; color: var(--pc-texto); font-weight: 600; font-size: .92rem; }
+.pc-tram-pasos small { color: #8b8d9a; font-size: .8rem; }
+@media (max-width: 991px) { .pc-tram-pasos { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 575px) { .pc-tram-pasos { grid-template-columns: 1fr; } }
+
+.pc-tram-grid { padding-top: 18px; }
+.pc-tram-item { margin-bottom: 24px; }
+.pc-tram { display: flex; flex-direction: column; height: 100%; background: #fff; border-radius: 10px; overflow: hidden;
+    border: 1px solid #ececf2; transition: transform .25s, box-shadow .25s; }
+.pc-tram__link { flex: 1; display: flex; flex-direction: column; text-decoration: none !important; }
+/* Botón "Consultar requisitos": centrado y destacado */
+.pc-tram__req { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 18px 14px; padding: 10px 14px;
+    border-radius: 30px; border: 2px solid var(--pc-guinda); color: var(--pc-guinda) !important; background: #fdf3f3;
+    font-weight: 600; font-size: .92rem; text-decoration: none !important; transition: background .2s, color .2s; }
+.pc-tram__req i { font-size: 1.25rem; }
+.pc-tram__req:hover { background: var(--pc-guinda); color: #fff !important; }
+.pc-tram__req-num { background: var(--pc-guinda); color: #fff; border-radius: 20px; min-width: 26px; padding: 1px 8px; font-size: .78rem; text-align: center; }
+.pc-tram__req:hover .pc-tram__req-num { background: #fff; color: var(--pc-guinda); }
+.pc-tram__req--sin { border-style: dashed; border-color: #c9cad6; color: #8b8d9a !important; background: var(--pc-gris); font-weight: 500; }
+.pc-tram__req--sin:hover { background: var(--pc-gris); color: #8b8d9a !important; }
+/* Lista de requisitos dentro del visor (trámites sin ficha) */
+.pc-req-lista { padding: 30px 34px; font-family: Poppins, sans-serif; }
+.pc-req-lista h3 { color: var(--pc-guinda); font-weight: 600; font-size: 1.35rem; margin: 6px 0 4px; }
+.pc-req-lista ol { padding-left: 22px; margin: 18px 0 24px; }
+.pc-req-lista li { margin-bottom: 12px; color: var(--pc-texto); }
+.pc-req-lista li small { display: block; color: #8b8d9a; font-size: .84rem; margin-top: 2px; white-space: pre-line; }
+.pc-req-pie { display: flex; flex-wrap: wrap; gap: 10px; }
+.ginlined-content { max-width: 760px; }
+.pc-tram:hover { transform: translateY(-5px); box-shadow: 0 18px 36px rgba(69,65,78,.16); border-color: transparent; }
+.pc-tram__portada { position: relative; height: 140px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.pc-tram__portada img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+.pc-tram:hover .pc-tram__portada img { transform: scale(1.06); }
+.pc-tram__portada--c0 { background: linear-gradient(135deg, var(--pc-guinda-oscuro), var(--pc-guinda) 60%, var(--pc-guinda-claro)); }
+.pc-tram__portada--c1 { background: linear-gradient(135deg, #3b2a1a, #7a5a2e 60%, var(--pc-oro)); }
+.pc-tram__portada--c2 { background: linear-gradient(135deg, #2e2e38, #5e1116 65%, var(--pc-guinda)); }
+.pc-tram__portada--c3 { background: linear-gradient(135deg, #4a1d22, #8c1d24 50%, #b8975a); }
+.pc-tram__icono { position: relative; z-index: 1; font-size: 2.6rem; color: #fff; width: 74px; height: 74px; border-radius: 50%;
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); display: flex; align-items: center; justify-content: center;
+    transition: transform .3s; }
+.pc-tram:hover .pc-tram__icono { transform: scale(1.08); }
+.pc-tram__icono-fondo { position: absolute; right: -18px; bottom: -26px; font-size: 7.5rem; color: rgba(255,255,255,.08); transform: rotate(-12deg); }
+.pc-tram__clave { position: absolute; top: 12px; left: 12px; z-index: 1; background: rgba(0,0,0,.28); color: #fff; font-size: .72rem;
+    font-weight: 600; letter-spacing: .08em; border-radius: 4px; padding: 2px 8px; }
+.pc-tram__body { flex: 1; padding: 16px 18px 10px; display: flex; flex-direction: column; }
+.pc-tram__titulo { color: var(--pc-texto); font-weight: 600; font-size: 1rem; line-height: 1.3; }
+.pc-tram__resumen { color: #8b8d9a; font-size: .84rem; margin: 6px 0 12px; }
+.pc-tram__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.pc-tram__chips span { background: var(--pc-gris); color: #6b6d7a; border-radius: 20px; padding: 2px 10px; font-size: .74rem; }
+.pc-tram__chips .pc-tram__chip--ok { background: #e6f7ef; color: #1b8a5a; }
+.pc-tram__pie { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; border-top: 1px solid #f0f0f5;
+    text-decoration: none !important; }
+.pc-tram__doc { color: var(--pc-oro); font-size: .74rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.pc-tram__ir { color: var(--pc-guinda); font-weight: 600; font-size: .86rem; }
+.pc-tram__ir i { transition: transform .2s; }
+.pc-tram:hover .pc-tram__ir i { transform: translateX(4px); }
+/* Visor de requisitos: una sola ficha por trámite, sin flechas */
+.pc-visor-req .gprev, .pc-visor-req .gnext { display: none !important; }
+
+/* ===================== EVENTOS: pestañas y tipos ===================== */
+.pc-ev-menu { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; }
+.pc-ev-menu__dir { font-weight: 600; color: var(--pc-guinda); background: #fff; border-radius: 30px; padding: 10px 18px;
+    box-shadow: 0 4px 14px rgba(69,65,78,.07); font-size: .9rem; }
+.pc-ev-menu__dir i { margin-right: 4px; }
+.pc-ev-menu__tabs { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; background: #fff; border-radius: 30px; padding: 4px;
+    box-shadow: 0 4px 14px rgba(69,65,78,.07); }
+.pc-ev-menu__tabs a { padding: 7px 16px; border-radius: 30px; color: #6b6d7a; font-size: .88rem; text-decoration: none !important; }
+.pc-ev-menu__tabs a i { margin-right: 4px; font-size: .95rem; }
+.pc-ev-menu__tabs a:hover { color: var(--pc-guinda); }
+.pc-ev-menu__tabs a.activa { background: var(--pc-guinda); color: #fff; }
+@media (max-width: 767px) { .pc-ev-menu__tabs { margin-left: 0; width: 100%; border-radius: 10px; } }
+.pc-ev-sigla { background: #fbeaea; color: var(--pc-guinda); border-radius: 4px; padding: 0 6px; font-weight: 600; font-size: .72rem; }
+.pc-tipo { display: grid; grid-template-columns: 58px 1fr 76px auto 90px auto; gap: 10px; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid #f0f0f5; }
+.pc-tipo--inactivo .pc-tipo__nombre { color: #a7abc3; text-decoration: line-through; }
+.pc-tipo__clave { font-weight: 600; font-size: .78rem; color: var(--pc-oro); letter-spacing: .05em; }
+.pc-tipo__eventos { color: #8b8d9a; font-size: .82rem; text-align: right; }
+@media (max-width: 767px) { .pc-tipo { grid-template-columns: 50px 1fr 70px; } }
+
+/* ===================== USUARIOS ===================== */
+.pc-usr-inactivo td { color: #a7abc3; }
+.pc-usr-inactivo strong { color: #a7abc3; }
+.pc-temporal { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; background: #fff8e6; border: 1px solid #f3d98b;
+    border-radius: 8px; padding: 16px 20px; margin-bottom: 20px; }
+.pc-temporal > div { flex: 1 1 300px; }
+.pc-temporal strong { display: block; color: var(--pc-texto); }
+.pc-temporal small { color: #8b8d9a; }
+.pc-temporal code { font-size: 1.35rem; letter-spacing: .08em; color: var(--pc-guinda); background: #fff; border-radius: 6px; padding: 6px 14px; }
+.pc-roles dt { font-weight: 600; color: var(--pc-texto); margin-top: 10px; }
+.pc-roles dd { color: #8b8d9a; font-size: .85rem; margin: 0; }
+.pc-usuario__cuenta { color: inherit; text-decoration: none !important; }
+.pc-usuario__cuenta:hover strong { color: var(--pc-guinda); }
+.pc-volver { display: inline-block; margin-bottom: 16px; color: rgba(255,255,255,.85) !important; font-weight: 500; }
+.pc-volver:hover { color: #fff !important; }

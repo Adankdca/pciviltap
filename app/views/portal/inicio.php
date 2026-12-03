@@ -1,9 +1,8 @@
 <?php
 /**
  * PÁGINA DE INICIO del portal público
- * Variables: $conocenos, $spcm, $normatividad, $areas
+ * Variables: $conocenos, $spcm, $normatividad, $areas, $tramitesN
  */
-$destacados = ['tramites', 'refugios', 'estaciones'];   // accesos del banner (los mapas tienen su propio banner)
 $atlasN = array_sum(array_map(fn($c) => count($c['mapas']), require __DIR__ . '/../../config/atlas.php'));
 ?>
 
@@ -17,7 +16,7 @@ $atlasN = array_sum(array_map(fn($c) => count($c['mapas']), require __DIR__ . '/
                     <span class="pc-hero__etiqueta"><?= e(APP_NAME) ?></span>
                     <h1 class="pc-hero__titulo"><?= e(APP_TITULO) ?></h1>
                     <p class="pc-hero__texto">Prevención, mitigación, auxilio, restablecimiento y recuperación ante riesgos, emergencias y desastres en Tapachula.</p>
-                    <a href="<?= url('spcm', ['s' => 'tramites']) ?>" class="btn btn-light m-btn m-btn--pill m-btn--air pc-hero__btn">Trámites y servicios</a>
+                    <a href="<?= url('tramites') ?>" class="btn btn-light m-btn m-btn--pill m-btn--air pc-hero__btn">Trámites y servicios</a>
                     <a href="<?= url('conocenos') ?>" class="btn btn-outline-light m-btn m-btn--pill">Conócenos</a>
                 </div>
             </div>
@@ -50,21 +49,25 @@ $atlasN = array_sum(array_map(fn($c) => count($c['mapas']), require __DIR__ . '/
 
 <div class="m-container m-container--responsive m-container--xxl m-page__container">
 
-    <!-- ============ ACCESOS RÁPIDOS (sobre el banner) ============ -->
-    <section class="pc-accesos">
-        <div class="row">
-            <?php foreach ($destacados as $slug): $s = $spcm[$slug]; ?>
-                <div class="col-md-4">
-                    <a href="<?= url('spcm', ['s' => $slug]) ?>" class="pc-acceso">
-                        <span class="pc-acceso__icono"><i class="<?= e($s['icono']) ?>"></i></span>
-                        <span class="pc-acceso__texto">
-                            <strong><?= e($s['titulo']) ?></strong>
-                            <small><?= e($s['descripcion']) ?></small>
-                        </span>
-                    </a>
-                </div>
-            <?php endforeach; ?>
-        </div>
+    <!-- ============ BANNER: TRÁMITES Y SERVICIOS ============ -->
+    <section class="pc-banner-atlas pc-banner-tram">
+        <a href="<?= url('tramites') ?>" class="pc-banner-atlas__enlace">
+            <div class="pc-banner-atlas__texto">
+                <span class="pc-banner-atlas__pre"><i class="flaticon-list-3"></i> Trámites en línea · DIAR</span>
+                <h2 class="pc-banner-atlas__titulo">Trámites y Servicios</h2>
+                <p class="pc-banner-atlas__desc">Inicia en línea cualquiera de los <?= (int) $tramitesN ?> trámites de la Dirección de Identificación
+                    y Análisis de Riesgos, sube tu expediente y consulta el avance con tu folio.</p>
+                <span class="pc-banner-atlas__chips">
+                    <span>Permisos de eventos</span><span>Dictamen de cumplimiento</span><span>Opiniones técnicas</span><span>Otros servicios</span>
+                </span>
+                <span class="btn btn-light m-btn m-btn--pill pc-banner-atlas__btn">Ver los trámites <i class="la la-arrow-right"></i></span>
+            </div>
+            <div class="pc-banner-tram__fichas" aria-hidden="true">
+                <span class="pc-banner-tram__ficha pc-banner-tram__f1"><i class="fas fa-calendar-check"></i><b>Permiso de evento</b><small>Carreras · caravanas · ferias</small></span>
+                <span class="pc-banner-tram__ficha pc-banner-tram__f2"><i class="fas fa-file-signature"></i><b>Dictamen de cumplimiento</b><small>Empresas · tortillerías</small></span>
+                <span class="pc-banner-tram__ficha pc-banner-tram__f3"><i class="fas fa-clipboard-list"></i><b>Opinión técnica</b><small>Escuelas · plazas · predios</small></span>
+            </div>
+        </a>
     </section>
 
     <!-- ============ BANNER: MAPAS DEL ATLAS ============ -->
@@ -126,7 +129,7 @@ $atlasN = array_sum(array_map(fn($c) => count($c['mapas']), require __DIR__ . '/
         </div>
         <div class="row">
             <?php foreach ($spcm as $slug => $s):
-                if (in_array($slug, ['tramites', 'mapas'], true)) continue;   // ya están arriba: accesos rápidos y banner del Atlas ?>
+                if (in_array($slug, ['tramites', 'mapas'], true)) continue;   // tienen su propio banner arriba ?>
                 <div class="col-sm-6 col-lg-4 mb-4">
                     <a href="<?= url('spcm', ['s' => $slug]) ?>" class="m-portlet m-portlet--full-height pc-servicio">
                         <div class="m-portlet__body">

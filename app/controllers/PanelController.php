@@ -98,14 +98,94 @@ class PanelController extends Controller
         $u = usuario_actual();
         $accion = $_POST['accion'] ?? '';
 
+        // Al concluir se puede adjuntar el documento digital (opcional): se valida ANTES de cambiar el estatus
+        $doc = $accion === 'concluir' ? ($_FILES['documento_digital'] ?? null) : null;
+        $hayDoc = $doc && ($doc['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+        if ($hayDoc && ($error = $this->validarDocumento($doc))) {
+            $_SESSION['errores_accion'] = [$error];
+            $this->redirigir('panel/ver', ['id' => $t['id']]);
+        }
+
         $errores = $this->tramites->ejecutarAccion($t, $accion, $u, $_POST);
         if ($errores) {
             $_SESSION['errores_accion'] = $errores;
         } else {
             Bitacora::registrar($u['id'], 'tramite.' . $accion, $t['folio']);
-            flash('success', (Tramite::ACCIONES[$accion]['etiqueta'] ?? 'Acción') . ': listo.');
+            $mensaje = (Tramite::ACCIONES[$accion]['etiqueta'] ?? 'Acción') . ': listo.';
+            if ($hayDoc) {
+                $error = $this->guardarDocumento($this->tramites->porId((int) $t['id']), $doc, (int) $u['id']);
+                $mensaje .= $error ? ' El documento digital no se guardó: ' . $error . ' Puedes subirlo desde Acciones.' : ' Se adjuntó el documento digital.';
+            }
+            flash($hayDoc && $error ? 'warning' : 'success', $mensaje);
         }
         $this->redirigir('panel/ver', ['id' => $t['id']]);
+    }
+
+    /** POST: subir o reemplazar el documento digital de un trámite ya concluido */
+    public function documento(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirigir('panel');
+        }
+        verificar_csrf();
+        $t = $this->tramiteDelRequest();
+        $u = usuario_actual();
+        if ($t['estatus'] !== 'concluido' || !in_array($u['rol'], ['revisor', 'director', 'admin'], true)) {
+            flash('danger', 'El documento digital solo se adjunta a trámites concluidos.');
+            $this->redirigir('panel/ver', ['id' => $t['id']]);
+        }
+        $f = $_FILES['documento_digital'] ?? null;
+        $error = $this->validarDocumento($f) ?? $this->guardarDocumento($t, $f, (int) $u['id']);
+        if ($error) {
+            flash('danger', $error);
+        } else {
+            flash('success', 'Documento digital guardado. El solicitante ya puede descargarlo.');
+        }
+        $this->redirigir('panel/ver', ['id' => $t['id']]);
+    }
+
+    /** Valida el documento digital (PDF o imagen); devuelve el mensaje de error o null */
+    private function validarDocumento(?array $f): ?string
+    {
+        if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return 'Selecciona el archivo del documento.';
+        }
+        if (in_array($f['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || $f['size'] > MAX_UPLOAD_MB * 1024 * 1024) {
+            return 'El documento es demasiado grande. El máximo es ' . MAX_UPLOAD_MB . ' MB.';
+        }
+        if ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) {
+            return 'El documento no se recibió correctamente. Intenta de nuevo.';
+        }
+        if (!in_array(strtolower(pathinfo($f['name'], PATHINFO_EXTENSION)), Tramite::EXT_DOCUMENTO, true)) {
+            return 'El documento debe ser PDF, JPG o PNG.';
+        }
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
+        if (!in_array($mime, ['application/pdf', 'image/jpeg', 'image/png'], true)) {
+            return 'El archivo no es un PDF o una imagen válida.';
+        }
+        return null;
+    }
+
+    /** Guarda el documento en storage/expedientes/<id>/ y lo registra; devuelve el error o null */
+    private function guardarDocumento(array $t, array $f, int $uid): ?string
+    {
+        $carpeta = STORAGE_PATH . '/expedientes/' . (int) $t['id'];
+        if (!is_dir($carpeta) && !mkdir($carpeta, 0775, true)) {
+            return 'No se pudo preparar la carpeta del trámite.';
+        }
+        $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
+        $nombre = date('Ymd_His') . '_doc_' . bin2hex(random_bytes(6)) . '.' . $ext;
+        if (!move_uploaded_file($f['tmp_name'], $carpeta . '/' . $nombre)) {
+            return 'No se pudo guardar el archivo.';
+        }
+        $version = $this->tramites->guardarDocumentoEmitido($t, [
+            'archivo'         => (int) $t['id'] . '/' . $nombre,
+            'nombre_original' => mb_substr(basename($f['name']), 0, 250),
+            'mime'            => (new finfo(FILEINFO_MIME_TYPE))->file($carpeta . '/' . $nombre),
+            'tamano'          => (int) $f['size'],
+        ], $uid);
+        Bitacora::registrar($uid, 'tramite.documento', $t['folio'] . ' · v' . $version);
+        return null;
     }
 
     /** Descarga un archivo del trámite (solo personal con sesión) */

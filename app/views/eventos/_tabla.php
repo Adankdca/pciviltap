@@ -1,5 +1,5 @@
 <?php
-/** Tabla de eventos. Variables: $lista, $dir, $direcciones */
+/** Tabla de eventos. Variables: $lista, $dir (0 = todas: se muestra la dirección), $qdir */
 ?>
 <div class="table-responsive">
     <table class="table table-hover pc-tabla mb-0">
@@ -12,14 +12,14 @@
             <tr>
                 <td class="text-nowrap"><?= date('d/m/Y', strtotime($ev['fecha'])) ?>
                     <small class="d-block text-muted">EV-<?= str_pad($ev['id'], 5, '0', STR_PAD_LEFT) ?></small></td>
-                <td><strong><?= e($ev['titulo']) ?></strong><small class="d-block text-muted"><?= e($ev['tipo']) ?></small></td>
+                <td><strong><?= e($ev['titulo']) ?></strong><small class="d-block text-muted"><?php if (!$dir): ?><span class="pc-ev-sigla"><?= e($ev['direccion']) ?></span> <?php endif; ?><?= e($ev['tipo']) ?></small></td>
                 <td><?= e($ev['localidad'] ?? '—') ?><small class="d-block text-muted"><?= e($ev['lugar_nombre'] ?? '') ?></small></td>
                 <td class="text-center"><?= $ev['asistentes'] !== null ? number_format($ev['asistentes']) : '—' ?></td>
                 <td class="text-center text-nowrap text-muted">
                     <?php if ($ev['fotos']): ?><span title="Fotos"><i class="la la-image"></i> <?= (int) $ev['fotos'] ?></span><?php endif; ?>
                     <?php if ($ev['documentos']): ?><span title="PDF" class="ml-2"><i class="la la-file-pdf-o"></i> <?= (int) $ev['documentos'] ?></span><?php endif; ?>
                 </td>
-                <td class="text-right"><a href="<?= url('eventos/ver', ['id' => $ev['id']] + ($direcciones ? ['dir' => $dir] : [])) ?>" class="btn btn-sm btn-outline-pc m-btn m-btn--pill">Abrir</a></td>
+                <td class="text-right"><a href="<?= url('eventos/ver', ['id' => $ev['id']] + ($qdir)) ?>" class="btn btn-sm btn-outline-pc m-btn m-btn--pill">Abrir</a></td>
             </tr>
         <?php endforeach; ?>
         </tbody>

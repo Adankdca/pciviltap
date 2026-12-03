@@ -36,6 +36,22 @@ abstract class Controller
             $this->redirigir('acceso');
         }
         $_SESSION['ultima_actividad'] = time();
+
+        // La cuenta se vuelve a leer en cada página: si el administrador la desactiva o le cambia
+        // el rol o la dirección, el cambio aplica de inmediato (no hasta que vuelva a entrar).
+        $db = (new Usuario())->porId((int) $u['id']);
+        if (!$db || !(int) $db['activo']) {
+            unset($_SESSION['usuario']);
+            flash('warning', 'Tu cuenta fue desactivada. Consulta con el administrador del sistema.');
+            $this->redirigir('acceso');
+        }
+        $_SESSION['usuario'] = Usuario::datosSesion($db);
+
+        // Contraseña temporal: primero debe cambiarla
+        if ($_SESSION['usuario']['debe_cambiar'] && !in_array($_GET['r'] ?? '', ['cuenta', 'cuenta/guardar'], true)) {
+            flash('warning', 'Antes de continuar, cambia tu contraseña temporal por una propia.');
+            $this->redirigir('cuenta');
+        }
     }
 
     /** Permite el paso solo a los roles indicados: requiereRoles(['director', 'admin']) */

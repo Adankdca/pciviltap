@@ -5,9 +5,10 @@
  */
 $ev = $evento;
 $esAdmin = usuario_actual()['rol'] === 'admin';
-$extra = $esAdmin ? ['dir' => $dir] : [];
+$extra = $qdir;
 ?>
 <div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
+    <?php require __DIR__ . '/_menu.php'; ?>
     <div class="row">
         <div class="col-lg-8">
             <div class="m-portlet">

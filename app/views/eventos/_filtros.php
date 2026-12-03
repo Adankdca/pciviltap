@@ -1,16 +1,18 @@
+<?php require __DIR__ . '/_menu.php'; ?>
 <?php
 /**
  * Barra de filtros del módulo de eventos (tablero y lista).
- * Variables: $f (filtros vigentes), $tipos, $localidades, $direcciones (solo admin), $dir, $ruta
+ * Variables: $f (filtros vigentes), $tipos, $localidades, $direcciones (DG y admin), $dir, $ruta, $qdir
  */
 ?>
 <form method="get" class="m-portlet pc-ev-filtros">
     <div class="m-portlet__body">
         <input type="hidden" name="r" value="<?= e($ruta) ?>">
         <div class="row align-items-end">
-            <?php if ($direcciones): /* el administrador elige la dirección */ ?>
+            <?php if ($direcciones): /* la Dirección General y el administrador eligen la dirección */ ?>
                 <div class="col-md-2 form-group mb-md-0"><label>Dirección</label>
-                    <select name="dir" class="form-control m-input">
+                    <select name="dir" class="form-control m-input" onchange="this.form.tipo.value=''; this.form.submit()">
+                        <option value="0" <?= $dir === 0 ? 'selected' : '' ?>>Todas</option>
                         <?php foreach ($direcciones as $d): ?>
                             <option value="<?= (int) $d['id'] ?>" <?= (int) $d['id'] === $dir ? 'selected' : '' ?>><?= e($d['siglas']) ?></option>
                         <?php endforeach; ?>
@@ -40,7 +42,7 @@
             <?php endif; ?>
             <div class="col-md-auto">
                 <button class="btn btn-pc m-btn m-btn--pill"><i class="la la-filter"></i> Filtrar</button>
-                <a href="<?= url($ruta, $direcciones ? ['dir' => $dir] : []) ?>" class="btn btn-link pc-color">Limpiar</a>
+                <a href="<?= url($ruta, $qdir) ?>" class="btn btn-link pc-color">Limpiar</a>
             </div>
         </div>
     </div>

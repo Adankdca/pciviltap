@@ -36,9 +36,21 @@ jQuery(function ($) {
             if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('sol_correo'))) return 'Escribe un correo electrónico válido.';
         }
         if (n === 3) {
-            if (!v('nombre_evento_establecimiento')) return 'Escribe el nombre del evento o establecimiento.';
+            var m = modo(), t = etiquetas();
+            if (!v('nombre_evento_establecimiento')) return 'Escribe el ' + t.nombre.toLowerCase() + '.';
             if (!v('domicilio')) return 'Escribe el domicilio.';
-            if (esEvento() && !v('fecha_evento')) return 'Indica la fecha del evento.';
+            if (m === 'evento' || m === 'servicio') {
+                if (!v('fecha_evento')) return 'Indica la ' + t.fecha.toLowerCase() + '.';
+                if (!(+v('aforo') > 0)) return m === 'evento' ? 'Indica el aforo.' : 'Indica el número de personas.';
+            }
+            if (m === 'empresa') {
+                var n = +v('num_empleados'), $op = opcion(), min = +$op.data('emp-min'), max = $op.data('emp-max');
+                if (!(n > 0)) return 'Indica el número de empleados.';
+                if (n < min || (max !== '' && n > +max)) {
+                    return 'Este trámite es para empresas ' + (max === '' ? 'de ' + min + ' o más' : 'de ' + min + ' a ' + max)
+                         + ' empleados. Con ' + n + ' empleados elige el otro tipo de empresa.';
+                }
+            }
         }
         return '';
     }
@@ -71,7 +83,10 @@ jQuery(function ($) {
 
     // ---------------- Según el tipo de trámite ----------------
     function opcion() { return $tipo.find('option:selected'); }
-    function esEvento() { return opcion().data('anticipacion') !== '' && opcion().data('anticipacion') !== undefined; }
+    function modo() { return opcion().data('modo') || ''; }
+    function etiquetas() {
+        return opcion().data('etiquetas') || { nombre: 'Nombre del evento o establecimiento', fecha: 'Fecha', aforo: 'Aforo' };
+    }
 
     function alCambiarTipo() {
         var id = $tipo.val(), $op = opcion();
@@ -92,16 +107,22 @@ jQuery(function ($) {
             $box.show();
         }
 
-        // Campos de evento (fecha y aforo) o de empresa (empleados)
-        var evento = esEvento();
-        $('.pc-solo-evento').toggle(evento);
-        $('.pc-solo-empresa').toggle(!!id && !evento);
-        if (evento) {
-            var dias = +$op.data('anticipacion'), min = new Date();
+        // Campos según el tipo: evento (fecha + aforo), servicio (fecha + personas), empresa (empleados), inmueble (ninguno)
+        var m = modo(), t = etiquetas();
+        $('#lbl_nombre_lugar').text(t.nombre);
+        $('#lbl_fecha').text(t.fecha);
+        $('#lbl_aforo').text(t.aforo);
+        $('.pc-solo-fecha').toggle(m === 'evento' || m === 'servicio');
+        $('.pc-solo-empresa').toggle(m === 'empresa');
+        $('#ayuda_empleados').text(m === 'empresa' ? String($op.data('emp-texto') || '') : '');
+        if (m === 'evento' || m === 'servicio') {
+            var dias = m === 'evento' ? +$op.data('anticipacion') : 0, min = new Date();
             min.setDate(min.getDate() + dias);
-            var iso = min.toISOString().slice(0, 10);
+            var iso = min.getFullYear() + '-' + ('0' + (min.getMonth() + 1)).slice(-2) + '-' + ('0' + min.getDate()).slice(-2);
             $('#fecha_evento').attr('min', iso);
-            $('#ayuda_fecha').text('Con al menos ' + dias + ' días de anticipación (a partir del ' + iso.split('-').reverse().join('/') + ').');
+            $('#ayuda_fecha').text(dias > 0
+                ? 'Con al menos ' + dias + ' días de anticipación (a partir del ' + iso.split('-').reverse().join('/') + ').'
+                : '');
         }
     }
     $tipo.on('change', alCambiarTipo);

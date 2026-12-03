@@ -45,6 +45,15 @@ class Tramite
     /** Estatus en los que el solicitante puede subir sus evidencias fotográficas (después de la visita) */
     public const PUEDE_SUBIR_EVIDENCIAS = ['evidencias_pendientes'];
 
+    /** Formatos del documento digital que emite la DIAR al concluir (dictamen, opinión técnica, autorización) */
+    public const EXT_DOCUMENTO = ['pdf', 'jpg', 'jpeg', 'png'];
+
+    /** Nombre del documento que se emite según el tipo de trámite: "dictamen", "opinión técnica" o "autorización" */
+    public static function nombreDocumento(array $t): string
+    {
+        return ['opinion_tecnica' => 'opinión técnica', 'autorizacion' => 'autorización'][$t['documento_emitido'] ?? ''] ?? 'dictamen';
+    }
+
     /** Estatus en los que el solicitante puede (re)subir su expediente */
     public const PUEDE_SUBIR_EXPEDIENTE = ['registrado', 'con_observaciones'];
 
@@ -194,7 +203,7 @@ class Tramite
         $stmt = $this->db->prepare(
             'SELECT t.*, tt.nombre AS tipo_nombre, tt.clave AS tipo_clave, tt.requiere_pago,
                     tt.requiere_visita, tt.requiere_evidencias,
-                    tt.documento_emitido, tt.instancia_pago, c.nombre AS categoria
+                    tt.documento_emitido, tt.instancia_pago, tt.dias_anticipacion, c.nombre AS categoria
              FROM tramites t
              JOIN tramite_tipos tt ON tt.id = t.tramite_tipo_id
              JOIN tramite_categorias c ON c.id = tt.categoria_id
@@ -289,6 +298,43 @@ class Tramite
             $this->agregarSeguimiento($tramite['id'], null, $tramite['estatus'], $nuevoEstatus, $texto);
 
             $this->db->commit();
+        } catch (Throwable $ex) {
+            $this->db->rollBack();
+            throw $ex;
+        }
+    }
+
+    /**
+     * El personal adjunta el documento digital que se emitió (dictamen, opinión técnica o autorización).
+     * Si ya había uno, el anterior queda como versión anterior. No cambia el estatus.
+     * Devuelve el número de versión.
+     */
+    public function guardarDocumentoEmitido(array $tramite, array $archivo, int $usuarioId): int
+    {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT COALESCE(MAX(version), 0) + 1 FROM tramite_archivos WHERE tramite_id = :id AND tipo = 'documento_emitido'"
+            );
+            $stmt->execute([':id' => $tramite['id']]);
+            $version = (int) $stmt->fetchColumn();
+
+            $this->db->prepare("UPDATE tramite_archivos SET vigente = 0 WHERE tramite_id = :id AND tipo = 'documento_emitido'")
+                     ->execute([':id' => $tramite['id']]);
+            $this->db->prepare(
+                "INSERT INTO tramite_archivos (tramite_id, tipo, archivo, nombre_original, mime, tamano, version, vigente, subido_por)
+                 VALUES (:id, 'documento_emitido', :archivo, :original, :mime, :tamano, :version, 1, :uid)"
+            )->execute([
+                ':id' => $tramite['id'], ':archivo' => $archivo['archivo'], ':original' => $archivo['nombre_original'],
+                ':mime' => $archivo['mime'], ':tamano' => $archivo['tamano'], ':version' => $version, ':uid' => $usuarioId,
+            ]);
+
+            $doc = self::nombreDocumento($tramite);
+            $this->agregarSeguimiento((int) $tramite['id'], $usuarioId, $tramite['estatus'], $tramite['estatus'],
+                $version === 1 ? "Tu $doc digital ya está disponible para descargar."
+                               : "Se actualizó tu $doc digital (versión $version).");
+            $this->db->commit();
+            return $version;
         } catch (Throwable $ex) {
             $this->db->rollBack();
             throw $ex;
@@ -736,8 +782,7 @@ class Tramite
             $pasos['pago']       = ['titulo' => 'Pago',       'texto' => 'Subir comprobante'];
             $pasos['validacion'] = ['titulo' => 'Validación', 'texto' => 'Se valida el pago'];
         }
-        $pasos['concluido'] = ['titulo' => 'Concluido', 'texto' => ($t['documento_emitido'] ?? '') === 'opinion_tecnica'
-                                                                   ? 'Opinión técnica' : 'Dictamen e indicaciones'];
+        $pasos['concluido'] = ['titulo' => 'Concluido', 'texto' => ucfirst(self::nombreDocumento($t)) . ' e indicaciones'];
 
         // En qué paso va cada estatus
         $enPaso = [

@@ -1,8 +1,16 @@
 <?php
 /**
  * MÓDULO DE EVENTOS (panel interno): tablero con indicadores, lista con filtros,
- * captura con texto enriquecido, fotos y PDF. Lo usa la DRR; sirve para cualquier dirección
- * que tenga tipos de evento en la tabla evento_tipos.
+ * captura con texto enriquecido, fotos y PDF, y catálogo de tipos de evento.
+ * Lo tienen TODAS las direcciones, cada una con sus propios eventos y tipos.
+ *
+ * Quién ve qué:
+ *  - Cada usuario trabaja con los eventos de SU dirección.
+ *  - Los usuarios con "puede consultar todas las direcciones" (la Dirección General) y el administrador
+ *    pueden consultar cualquier dirección o todas juntas (?dir=0), pero solo capturan y editan en la suya
+ *    (el admin, en la que elija).
+ *  - Editar: quien capturó el evento o el director de esa dirección. Eliminar y administrar
+ *    los tipos de evento: el director de esa dirección.
  */
 class EventoController extends Controller
 {
@@ -13,27 +21,51 @@ class EventoController extends Controller
 
     private Evento $eventos;
     private array $u;
-    private int $dir;                         // dirección con la que se trabaja
+    private bool $esAdmin;
+    private bool $supervisa;                  // consulta todas las direcciones (usuarios.ver_todas o administrador)
+    private ?int $propia;                     // dirección del usuario (null = administrador)
+    private int $dir;                         // dirección que se está consultando (0 = todas)
 
     public function __construct()
     {
         $this->requiereLogin();
         $this->u = usuario_actual();
         $this->eventos = new Evento();
+        $this->esAdmin = $this->u['rol'] === 'admin';
+        $this->propia = $this->esAdmin ? null : $this->eventos->direccionId($this->u['direccion']);
+        $this->supervisa = $this->esAdmin || !empty($this->u['ver_todas']);   // se marca por usuario en Usuarios
 
-        if ($this->u['rol'] === 'admin') {
-            // el administrador elige la dirección (por defecto la primera que tenga eventos)
-            $dirs = array_column($this->eventos->direccionesConEventos(), 'id');
-            $pedida = (int) ($_GET['dir'] ?? ($_POST['dir'] ?? 0));
-            $this->dir = in_array($pedida, array_map('intval', $dirs), true) ? $pedida : (int) ($dirs[0] ?? 0);
-        } else {
-            // los demás: solo su dirección, y solo si su dirección tiene este módulo
-            $tieneModulo = isset(menu_panel($this->u)['eventos']);
-            $this->dir = (int) $this->eventos->direccionId($this->u['direccion']);
-            if (!$tieneModulo || !$this->dir) {
-                $this->redirigir(inicio_panel($this->u));
-            }
+        if (!$this->esAdmin && (!$this->propia || !isset(menu_panel($this->u)['eventos']))) {
+            $this->redirigir(inicio_panel($this->u));
         }
+
+        if ($this->supervisa) {
+            // ?dir=N una dirección, ?dir=0 o sin parámetro: todas
+            $ids = array_map('intval', array_column($this->eventos->direcciones(), 'id'));
+            $pedida = (int) ($_GET['dir'] ?? ($_POST['dir'] ?? 0));
+            $this->dir = in_array($pedida, $ids, true) ? $pedida : 0;
+        } else {
+            $this->dir = $this->propia;
+        }
+    }
+
+    /** Dirección donde se captura: la propia; el administrador, la que tenga elegida (no "todas") */
+    private function dirEscritura(): int
+    {
+        if (!$this->esAdmin) {
+            return $this->propia;
+        }
+        if (!$this->dir) {
+            flash('warning', 'Elige primero una dirección en el filtro para capturar en ella.');
+            $this->redirigir('eventos');
+        }
+        return $this->dir;
+    }
+
+    /** Parámetro ?dir= que deben llevar los enlaces (solo DG y administrador) */
+    private function qdir(?int $dir = null): array
+    {
+        return $this->supervisa ? ['dir' => $dir ?? $this->dir] : [];
     }
 
     // =================================================================
@@ -46,9 +78,10 @@ class EventoController extends Controller
         $f = $this->filtros();
         $this->vista('eventos/tablero', $this->datosComunes($f) + [
             'activo'  => 'eventos',
+            'tab'     => 'tablero',
             'titulo'  => 'Tablero de eventos',
             'resumen' => $this->eventos->resumen($f),
-            'porTipo' => $this->eventos->porTipo($f),
+            'porTipo' => $this->dir ? $this->eventos->porTipo($f) : $this->eventos->porDireccion($f),
             'porMes'  => $this->eventos->porMes($f),
             'lista'   => array_slice($this->eventos->listar($f, 8), 0, 8),
             'ruta'    => 'eventos',
@@ -59,7 +92,8 @@ class EventoController extends Controller
     {
         $f = $this->filtros();
         $this->vista('eventos/lista', $this->datosComunes($f) + [
-            'activo' => 'eventos/lista',
+            'activo' => 'eventos',
+            'tab'    => 'lista',
             'titulo' => 'Eventos registrados',
             'lista'  => $this->eventos->listar($f),
             'ruta'   => 'eventos/lista',
@@ -75,9 +109,9 @@ class EventoController extends Controller
         header('Content-Disposition: attachment; filename="eventos_' . $f['desde'] . '_' . $f['hasta'] . '.csv"');
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF");      // BOM: Excel reconoce los acentos
-        fputcsv($out, ['Folio', 'Fecha', 'Tipo', 'Título', 'Colonia / comunidad', 'Tipo de lugar', 'Lugar', 'Asistentes', 'Fotos', 'Documentos', 'Capturó']);
+        fputcsv($out, ['Folio', 'Dirección', 'Fecha', 'Tipo', 'Título', 'Colonia / comunidad', 'Tipo de lugar', 'Lugar', 'Asistentes', 'Fotos', 'Documentos', 'Capturó']);
         foreach ($filas as $r) {
-            fputcsv($out, ['EV-' . str_pad($r['id'], 5, '0', STR_PAD_LEFT), $r['fecha'], $r['tipo'], $r['titulo'],
+            fputcsv($out, ['EV-' . str_pad($r['id'], 5, '0', STR_PAD_LEFT), $r['direccion'], $r['fecha'], $r['tipo'], $r['titulo'],
                 $r['localidad'], Evento::LUGARES[$r['lugar_tipo']] ?? '', $r['lugar_nombre'], $r['asistentes'],
                 $r['fotos'], $r['documentos'], $r['capturo']]);
         }
@@ -91,6 +125,7 @@ class EventoController extends Controller
 
     public function nuevo(): void
     {
+        $this->dir = $this->dirEscritura();
         $this->formulario(null, $_SESSION['evento_form'] ?? ['fecha' => date('Y-m-d'), 'localidad_tipo' => 'colonia']);
     }
 
@@ -107,7 +142,11 @@ class EventoController extends Controller
         $errores = $_SESSION['evento_errores'] ?? [];
         unset($_SESSION['evento_form'], $_SESSION['evento_errores']);
         $this->vista('eventos/form', [
-            'activo'      => $ev ? 'eventos/lista' : 'eventos/nuevo',
+            'activo'      => 'eventos',
+            'tab'         => $ev ? 'lista' : 'nuevo',
+            'qdir'        => $this->qdir(),
+            'puedeTipos'  => $this->puedeTipos(),
+            'nombreDir'   => $this->nombreDireccion($this->dir),
             'titulo'      => $ev ? 'Editar evento' : 'Registrar evento',
             'evento'      => $ev,
             'd'           => $datos,
@@ -130,9 +169,11 @@ class EventoController extends Controller
         verificar_csrf();
         $id = (int) ($_POST['id'] ?? 0) ?: null;
         if ($id) {
-            $this->exigirEdicion($this->eventoDelRequest());
+            $this->exigirEdicion($this->eventoDelRequest());     // fija $this->dir a la dirección del evento
+        } else {
+            $this->dir = $this->dirEscritura();
         }
-        $volver = $id ? ['eventos/editar', ['id' => $id, 'dir' => $this->dir]] : ['eventos/nuevo', ['dir' => $this->dir]];
+        $volver = $id ? ['eventos/editar', ['id' => $id] + $this->qdir()] : ['eventos/nuevo', $this->qdir()];
 
         // Archivos: se validan ANTES de guardar el evento
         [$lista, $error] = $this->archivosRecibidos();
@@ -153,7 +194,7 @@ class EventoController extends Controller
         Bitacora::registrar((int) $this->u['id'], $id ? 'evento.editar' : 'evento.crear',
             'EV-' . str_pad($nuevoId, 5, '0', STR_PAD_LEFT) . ($guardados ? " · $guardados archivo(s)" : ''));
         flash('success', $id ? 'Evento actualizado.' : 'Evento registrado.');
-        $this->redirigir('eventos/ver', ['id' => $nuevoId, 'dir' => $this->dir]);
+        $this->redirigir('eventos/ver', ['id' => $nuevoId] + $this->qdir());
     }
 
     public function ver(): void
@@ -161,13 +202,17 @@ class EventoController extends Controller
         $ev = $this->eventoDelRequest();
         $archivos = $this->eventos->archivos((int) $ev['id']);
         $this->vista('eventos/ver', [
-            'activo'    => 'eventos/lista',
+            'activo'    => 'eventos',
+            'tab'       => 'lista',
+            'qdir'      => $this->qdir(),
+            'puedeTipos' => $this->puedeTipos(),
+            'nombreDir' => $this->nombreDireccion($this->dir),
             'titulo'    => $ev['titulo'],
             'evento'    => $ev,
             'fotos'     => array_values(array_filter($archivos, fn($a) => $a['tipo'] === 'imagen')),
             'docs'      => array_values(array_filter($archivos, fn($a) => $a['tipo'] === 'documento')),
             'puedeEditar' => $this->puedeEditar($ev),
-            'puedeEliminar' => in_array($this->u['rol'], ['director', 'admin'], true),
+            'puedeEliminar' => $this->puedeEliminar($ev),
             'dir'       => $this->dir,
             'estilos'   => ['vendors/glightbox/glightbox.min.css'],
             'scripts'   => ['vendors/glightbox/glightbox.min.js', 'js/eventos.js'],
@@ -178,7 +223,7 @@ class EventoController extends Controller
     public function archivo(): void
     {
         $a = $this->eventos->archivo((int) ($_GET['id'] ?? 0));
-        if (!$a || ((int) $a['direccion_id'] !== $this->dir && $this->u['rol'] !== 'admin')) {
+        if (!$a || ((int) $a['direccion_id'] !== $this->propia && !$this->supervisa)) {
             http_response_code(404);
             exit('Archivo no encontrado.');
         }
@@ -207,15 +252,16 @@ class EventoController extends Controller
         verificar_csrf();
         $a = $this->eventos->archivo((int) ($_POST['archivo_id'] ?? 0));
         $ev = $a ? $this->eventos->porId((int) $a['evento_id']) : null;
-        if (!$ev || (int) $ev['direccion_id'] !== $this->dir) {
+        if (!$ev) {
             $this->redirigir('eventos');
         }
+        $this->dir = (int) $ev['direccion_id'];
         $this->exigirEdicion($ev);
         $this->eventos->quitarArchivo((int) $a['id']);
         @unlink(STORAGE_PATH . '/eventos/' . $a['archivo']);
         Bitacora::registrar((int) $this->u['id'], 'evento.quitar_archivo', 'EV-' . $ev['id'] . ' · ' . $a['nombre_original']);
         flash('success', 'Archivo quitado.');
-        $this->redirigir('eventos/editar', ['id' => $ev['id'], 'dir' => $this->dir]);
+        $this->redirigir('eventos/editar', ['id' => $ev['id']] + $this->qdir());
     }
 
     /** POST: borrado lógico (solo director o administrador) */
@@ -226,14 +272,64 @@ class EventoController extends Controller
         }
         verificar_csrf();
         $ev = $this->eventoDelRequest();
-        if (!in_array($this->u['rol'], ['director', 'admin'], true)) {
+        if (!$this->puedeEliminar($ev)) {
             http_response_code(403);
-            exit('Solo el director puede eliminar eventos.');
+            exit('Solo el director de la dirección puede eliminar sus eventos.');
         }
         $this->eventos->eliminar((int) $ev['id'], (int) $this->u['id']);
         Bitacora::registrar((int) $this->u['id'], 'evento.eliminar', 'EV-' . $ev['id'] . ' · ' . $ev['titulo']);
         flash('success', 'Evento eliminado.');
-        $this->redirigir('eventos/lista', ['dir' => $this->dir]);
+        $this->redirigir('eventos/lista', $this->qdir());
+    }
+
+    // =================================================================
+    //  Tipos de evento (los administra el director de cada dirección)
+    // =================================================================
+
+    public function tipos(): void
+    {
+        $this->exigirTipos();
+        $dir = $this->dirEscritura();
+        $this->vista('eventos/tipos', [
+            'activo' => 'eventos', 'tab' => 'tipos', 'titulo' => 'Tipos de evento',
+            'tipos'  => $this->eventos->tiposAdmin($dir), 'dir' => $dir, 'qdir' => $this->qdir($dir),
+            'puedeTipos' => true, 'nombreDir' => $this->nombreDireccion($dir),
+            'errores' => $_SESSION['tipo_errores'] ?? [],
+        ], 'panel');
+        unset($_SESSION['tipo_errores']);
+    }
+
+    /** POST: alta o cambio de un tipo de evento */
+    public function guardarTipo(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirigir('eventos/tipos', $this->qdir());
+        }
+        verificar_csrf();
+        $this->exigirTipos();
+        $dir = $this->dirEscritura();
+        $id = (int) ($_POST['id'] ?? 0) ?: null;
+        $errores = $this->eventos->guardarTipo($dir, $_POST, $id);
+        if ($errores) {
+            $_SESSION['tipo_errores'] = $errores;
+        } else {
+            Bitacora::registrar((int) $this->u['id'], $id ? 'evento_tipo.editar' : 'evento_tipo.crear', trim($_POST['nombre'] ?? ''));
+            flash('success', $id ? 'Tipo de evento actualizado.' : 'Tipo de evento agregado.');
+        }
+        $this->redirigir('eventos/tipos', $this->qdir($dir));
+    }
+
+    private function puedeTipos(): bool
+    {
+        return $this->esAdmin || $this->u['rol'] === 'director';
+    }
+
+    private function exigirTipos(): void
+    {
+        if (!$this->puedeTipos()) {
+            flash('danger', 'Solo el director de la dirección administra los tipos de evento.');
+            $this->redirigir('eventos', $this->qdir());
+        }
     }
 
     // =================================================================
@@ -262,33 +358,55 @@ class EventoController extends Controller
             'f' => $f, 'dir' => $this->dir,
             'tipos' => $this->eventos->tipos($this->dir),
             'localidades' => $this->eventos->localidades(),
-            'direcciones' => $this->u['rol'] === 'admin' ? $this->eventos->direccionesConEventos() : [],
+            'direcciones' => $this->supervisa ? $this->eventos->direcciones() : [],
+            'qdir' => $this->qdir(),
+            'puedeTipos' => $this->puedeTipos(),
+            'nombreDir' => $this->nombreDireccion($this->dir),
+            // ¿se puede capturar aquí? (DG: en la suya; admin: en la que elija)
+            'puedeCapturar' => $this->esAdmin ? $this->dir > 0 : true,
+            'sinTipos' => $this->dir > 0 && !$this->eventos->tipos($this->dir),
         ];
+    }
+
+    private function nombreDireccion(int $dir): string
+    {
+        foreach ($this->eventos->direcciones() as $d) {
+            if ((int) $d['id'] === $dir) return $d['siglas'] . ' · ' . $d['nombre'];
+        }
+        return 'Todas las direcciones';
     }
 
     private function eventoDelRequest(): array
     {
         $id = (int) ($_GET['id'] ?? ($_POST['id'] ?? 0));
         $ev = $id ? $this->eventos->porId($id) : null;
-        if (!$ev || ((int) $ev['direccion_id'] !== $this->dir && $this->u['rol'] !== 'admin')) {
+        if (!$ev || ((int) $ev['direccion_id'] !== $this->propia && !$this->supervisa)) {
             flash('danger', 'El evento no existe.');
-            $this->redirigir('eventos/lista', ['dir' => $this->dir]);
+            $this->redirigir('eventos/lista', $this->qdir());
         }
         $this->dir = (int) $ev['direccion_id'];
         return $ev;
     }
 
-    /** Edita quien lo capturó, el director de la dirección o el administrador */
+    /** Edita quien lo capturó o el director de ESA dirección; el administrador, cualquiera */
     private function puedeEditar(array $ev): bool
     {
-        return in_array($this->u['rol'], ['director', 'admin'], true) || (int) $ev['creado_por'] === (int) $this->u['id'];
+        if ($this->esAdmin) return true;
+        if ((int) $ev['direccion_id'] !== $this->propia) return false;     // DG consulta otras direcciones, no las edita
+        return $this->u['rol'] === 'director' || (int) $ev['creado_por'] === (int) $this->u['id'];
+    }
+
+    /** Elimina el director de ESA dirección o el administrador */
+    private function puedeEliminar(array $ev): bool
+    {
+        return $this->esAdmin || ($this->u['rol'] === 'director' && (int) $ev['direccion_id'] === $this->propia);
     }
 
     private function exigirEdicion(array $ev): void
     {
         if (!$this->puedeEditar($ev)) {
-            flash('danger', 'Solo quien capturó el evento o el director pueden modificarlo.');
-            $this->redirigir('eventos/ver', ['id' => $ev['id'], 'dir' => $this->dir]);
+            flash('danger', 'Solo quien capturó el evento o el director de su dirección pueden modificarlo.');
+            $this->redirigir('eventos/ver', ['id' => $ev['id']] + $this->qdir());
         }
     }
 

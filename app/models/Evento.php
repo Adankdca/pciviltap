@@ -29,22 +29,87 @@ class Evento
         return ($id = $stmt->fetchColumn()) ? (int) $id : null;
     }
 
-    /** Direcciones que tienen módulo de eventos (para el selector del administrador) */
-    public function direccionesConEventos(): array
+    /** Todas las direcciones activas (selector de la Dirección General y del administrador) */
+    public function direcciones(): array
     {
-        return $this->db->query(
-            'SELECT d.id, d.siglas, d.nombre FROM direcciones d
-             WHERE EXISTS (SELECT 1 FROM evento_tipos t WHERE t.direccion_id = d.id) ORDER BY d.id'
-        )->fetchAll();
+        return $this->db->query('SELECT id, siglas, nombre FROM direcciones WHERE activo = 1 ORDER BY id')->fetchAll();
     }
 
+    /** Tipos activos de una dirección; con $direccionId = 0, los de todas (con las siglas de su dirección) */
     public function tipos(int $direccionId): array
     {
+        if ($direccionId === 0) {
+            return $this->db->query(
+                'SELECT t.id, t.clave, CONCAT(d.siglas, " · ", t.nombre) AS nombre
+                 FROM evento_tipos t JOIN direcciones d ON d.id = t.direccion_id
+                 WHERE t.activo = 1 ORDER BY d.id, t.orden, t.nombre'
+            )->fetchAll();
+        }
         $stmt = $this->db->prepare(
             'SELECT id, clave, nombre FROM evento_tipos WHERE direccion_id = :d AND activo = 1 ORDER BY orden, nombre'
         );
         $stmt->execute([':d' => $direccionId]);
         return $stmt->fetchAll();
+    }
+
+    /** Todos los tipos de una dirección (activos e inactivos) con cuántos eventos tiene cada uno */
+    public function tiposAdmin(int $direccionId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT t.*, (SELECT COUNT(*) FROM eventos e WHERE e.evento_tipo_id = t.id AND e.eliminado = 0) AS eventos
+             FROM evento_tipos t WHERE t.direccion_id = :d ORDER BY t.activo DESC, t.orden, t.nombre'
+        );
+        $stmt->execute([':d' => $direccionId]);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Alta o cambio de un tipo de evento. Devuelve la lista de errores (vacía si se guardó).
+     * La clave se genera sola con las iniciales del nombre (CCH, CAP2...) y no cambia después.
+     */
+    public function guardarTipo(int $direccionId, array $d, ?int $id = null): array
+    {
+        $nombre = trim(preg_replace('/\s+/u', ' ', (string) ($d['nombre'] ?? '')));
+        $orden  = (int) ($d['orden'] ?? 0);
+        $activo = !empty($d['activo']) ? 1 : 0;
+        if ($nombre === '' || mb_strlen($nombre) > 150) {
+            return ['Escribe el nombre del tipo de evento (máximo 150 caracteres).'];
+        }
+        $dup = $this->db->prepare('SELECT id FROM evento_tipos WHERE direccion_id = :d AND nombre = :n AND id <> :id');
+        $dup->execute([':d' => $direccionId, ':n' => $nombre, ':id' => (int) $id]);
+        if ($dup->fetchColumn()) {
+            return ['Ya existe un tipo de evento con ese nombre.'];
+        }
+
+        if ($id) {
+            $stmt = $this->db->prepare(
+                'UPDATE evento_tipos SET nombre = :n, orden = :o, activo = :a WHERE id = :id AND direccion_id = :d'
+            );
+            $stmt->execute([':n' => $nombre, ':o' => $orden, ':a' => $activo, ':id' => $id, ':d' => $direccionId]);
+            return [];
+        }
+
+        // Clave: iniciales de las palabras importantes, en mayúsculas, sin acentos (máx. 4 letras + número si se repite)
+        $palabras = preg_split('/\s+/u', iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $nombre));
+        $base = '';
+        foreach ($palabras as $w) {
+            if (mb_strlen($w) > 2 || ctype_upper(substr($w, 0, 1))) $base .= strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $w), 0, 1));
+        }
+        $base = substr($base ?: 'EV', 0, 4);
+        $clave = $base;
+        $existe = $this->db->prepare('SELECT 1 FROM evento_tipos WHERE direccion_id = :d AND clave = :c');
+        for ($n = 2; $existe->execute([':d' => $direccionId, ':c' => $clave]) && $existe->fetchColumn(); $n++) {
+            $clave = $base . $n;
+        }
+        if (!$orden) {
+            $stmt = $this->db->prepare('SELECT COALESCE(MAX(orden), 0) + 1 FROM evento_tipos WHERE direccion_id = :d');
+            $stmt->execute([':d' => $direccionId]);
+            $orden = (int) $stmt->fetchColumn();
+        }
+        $this->db->prepare(
+            'INSERT INTO evento_tipos (direccion_id, clave, nombre, orden, activo) VALUES (:d, :c, :n, :o, :a)'
+        )->execute([':d' => $direccionId, ':c' => $clave, ':n' => $nombre, ':o' => $orden, ':a' => $activo]);
+        return [];
     }
 
     public function localidades(): array
@@ -76,8 +141,11 @@ class Evento
 
     private function where(array $f, array &$p): string
     {
-        $w = ['e.eliminado = 0', 'e.direccion_id = :dir'];
-        $p[':dir'] = $f['direccion'];
+        $w = ['e.eliminado = 0'];
+        if (!empty($f['direccion'])) {        // 0 = todas las direcciones (Dirección General y administrador)
+            $w[] = 'e.direccion_id = :dir';
+            $p[':dir'] = $f['direccion'];
+        }
         if (!empty($f['desde']))     { $w[] = 'e.fecha >= :desde';        $p[':desde'] = $f['desde']; }
         if (!empty($f['hasta']))     { $w[] = 'e.fecha <= :hasta';        $p[':hasta'] = $f['hasta']; }
         if (!empty($f['tipo']))      { $w[] = 'e.evento_tipo_id = :tipo'; $p[':tipo'] = (int) $f['tipo']; }
@@ -95,10 +163,12 @@ class Evento
         $stmt = $this->db->prepare(
             'SELECT e.id, e.titulo, e.fecha, e.hora, e.lugar_tipo, e.lugar_nombre, e.asistentes,
                     t.nombre AS tipo, l.nombre AS localidad, l.tipo AS localidad_tipo, u.nombre AS capturo,
+                    d.siglas AS direccion, e.direccion_id,
                     (SELECT COUNT(*) FROM evento_archivos a WHERE a.evento_id = e.id AND a.tipo = \'imagen\') AS fotos,
                     (SELECT COUNT(*) FROM evento_archivos a WHERE a.evento_id = e.id AND a.tipo = \'documento\') AS documentos
              FROM eventos e
              JOIN evento_tipos t ON t.id = e.evento_tipo_id
+             JOIN direcciones d ON d.id = e.direccion_id
              LEFT JOIN localidades l ON l.id = e.localidad_id
              JOIN usuarios u ON u.id = e.creado_por
              ' . $this->where($f, $p) . '
@@ -139,6 +209,22 @@ class Evento
              GROUP BY t.id, t.nombre, t.orden ORDER BY t.orden"
         );
         $p[':dir2'] = $f['direccion'];
+        $stmt->execute($p);
+        return $stmt->fetchAll();
+    }
+
+    /** Eventos por dirección (tablero general de la Dirección General): incluye las direcciones con 0 */
+    public function porDireccion(array $f): array
+    {
+        $p = [];
+        $where = $this->where(array_diff_key($f, ['direccion' => 1]), $p);
+        $stmt = $this->db->prepare(
+            "SELECT d.id, CONCAT(d.siglas, ' · ', d.nombre) AS nombre, COUNT(e.id) AS total, COALESCE(SUM(e.asistentes), 0) AS asistentes
+             FROM direcciones d
+             LEFT JOIN eventos e ON e.direccion_id = d.id AND e.id IN (SELECT e.id FROM eventos e $where)
+             WHERE d.activo = 1
+             GROUP BY d.id, d.siglas, d.nombre ORDER BY d.id"
+        );
         $stmt->execute($p);
         return $stmt->fetchAll();
     }

@@ -46,9 +46,15 @@ require __DIR__ . '/../portal/_encabezado.php';
                         <option value="">— Selecciona —</option>
                         <?php foreach ($grupos as $categoria => $tipos): ?>
                             <optgroup label="<?= e($categoria) ?>">
-                                <?php foreach ($tipos as $t): ?>
+                                <?php foreach ($tipos as $t):
+                                    $modo  = TramiteTipo::modoRegistro($t);
+                                    $rango = TramiteTipo::RANGO_EMPLEADOS[$t['clave']] ?? [1, null]; ?>
                                     <option value="<?= (int) $t['id'] ?>"
                                             data-categoria="<?= (int) $t['categoria_id'] ?>"
+                                            data-modo="<?= e($modo) ?>"
+                                            data-etiquetas="<?= e(json_encode(TramiteTipo::etiquetas($modo), JSON_UNESCAPED_UNICODE)) ?>"
+                                            data-emp-min="<?= (int) $rango[0] ?>" data-emp-max="<?= e((string) ($rango[1] ?? '')) ?>"
+                                            data-emp-texto="<?= e(TramiteTipo::textoRangoEmpleados($t['clave'])) ?>"
                                             data-anticipacion="<?= e((string) ($t['dias_anticipacion'] ?? '')) ?>"
                                             data-pago="<?= (int) $t['requiere_pago'] ?>"
                                             <?= (string) $datos['tramite_tipo_id'] === (string) $t['id'] ? 'selected' : '' ?>>
@@ -110,7 +116,7 @@ require __DIR__ . '/../portal/_encabezado.php';
                 <h4 class="pc-subtitulo mt-0">Datos del evento o establecimiento</h4>
                 <div class="row">
                     <div class="col-md-12 form-group">
-                        <label for="nombre_evento_establecimiento">Nombre del evento o establecimiento *</label>
+                        <label for="nombre_evento_establecimiento"><span id="lbl_nombre_lugar">Nombre del evento o establecimiento</span> *</label>
                         <input name="nombre_evento_establecimiento" id="nombre_evento_establecimiento" class="form-control m-input" maxlength="200" required value="<?= e($datos['nombre_evento_establecimiento']) ?>">
                     </div>
                     <div class="col-md-8 form-group">
@@ -121,18 +127,19 @@ require __DIR__ . '/../portal/_encabezado.php';
                         <label for="colonia">Colonia</label>
                         <input name="colonia" id="colonia" class="form-control m-input" maxlength="120" value="<?= e($datos['colonia']) ?>">
                     </div>
-                    <div class="col-md-4 form-group pc-solo-evento">
-                        <label for="fecha_evento">Fecha del evento *</label>
+                    <div class="col-md-4 form-group pc-solo-fecha">
+                        <label for="fecha_evento"><span id="lbl_fecha">Fecha del evento</span> *</label>
                         <input type="date" name="fecha_evento" id="fecha_evento" class="form-control m-input" value="<?= e($datos['fecha_evento']) ?>">
                         <small class="form-text text-muted" id="ayuda_fecha"></small>
                     </div>
-                    <div class="col-md-4 form-group pc-solo-evento">
-                        <label for="aforo">Aforo (personas o unidades)</label>
+                    <div class="col-md-4 form-group pc-solo-fecha">
+                        <label for="aforo"><span id="lbl_aforo">Aforo (personas o unidades)</span> *</label>
                         <input name="aforo" id="aforo" class="form-control m-input" inputmode="numeric" value="<?= e($datos['aforo']) ?>">
                     </div>
                     <div class="col-md-4 form-group pc-solo-empresa">
-                        <label for="num_empleados">Número de empleados</label>
+                        <label for="num_empleados">Número de empleados *</label>
                         <input name="num_empleados" id="num_empleados" class="form-control m-input" inputmode="numeric" value="<?= e($datos['num_empleados']) ?>">
+                        <small class="form-text text-muted" id="ayuda_empleados"></small>
                     </div>
                     <div class="col-md-12 form-group">
                         <label for="comentarios_solicitante">Comentarios (opcional)</label>

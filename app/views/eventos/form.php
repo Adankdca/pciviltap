@@ -7,7 +7,12 @@ $v = fn($k) => e((string) ($d[$k] ?? ''));
 $esAdmin = usuario_actual()['rol'] === 'admin';
 ?>
 <div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
+    <?php require __DIR__ . '/_menu.php'; ?>
 
+    <?php if (!$tipos): ?>
+        <div class="alert alert-warning">Tu dirección aún no tiene tipos de evento, por eso no puedes registrar.
+            <?= $puedeTipos ? '<a href="' . url('eventos/tipos', $qdir) . '" class="alert-link">Agrégalos aquí</a>.' : 'Pídele a tu director que los agregue en "Tipos de evento".' ?></div>
+    <?php endif; ?>
     <?php if ($errores): ?>
         <div class="alert alert-danger"><ul class="mb-0"><?php foreach ($errores as $er): ?><li><?= e($er) ?></li><?php endforeach; ?></ul></div>
     <?php endif; ?>
@@ -105,7 +110,7 @@ $esAdmin = usuario_actual()['rol'] === 'admin';
                 </div>
 
                 <div class="d-flex justify-content-between">
-                    <a href="<?= $evento ? url('eventos/ver', ['id' => $evento['id']] + ($esAdmin ? ['dir' => $dir] : [])) : url('eventos', $esAdmin ? ['dir' => $dir] : []) ?>"
+                    <a href="<?= $evento ? url('eventos/ver', ['id' => $evento['id']] + ($qdir)) : url('eventos', $qdir) ?>"
                        class="btn btn-secondary m-btn m-btn--pill">Cancelar</a>
                     <button class="btn btn-pc m-btn m-btn--pill" id="pc_guardar"><i class="la la-check"></i> Guardar evento</button>
                 </div>

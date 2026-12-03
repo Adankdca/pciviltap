@@ -55,10 +55,11 @@ require __DIR__ . '/../portal/_encabezado.php';
             <table class="table pc-tabla-datos">
                 <tr><th>Trámite</th><td><?= e($tramite['tipo_nombre']) ?></td></tr>
                 <tr><th>Solicitante</th><td><?= e($tramite['sol_nombre']) ?><?= $tramite['sol_razon_social'] ? ' · ' . e($tramite['sol_razon_social']) : '' ?></td></tr>
-                <tr><th>Evento o establecimiento</th><td><?= e($tramite['nombre_evento_establecimiento']) ?></td></tr>
+                <?php $txt = TramiteTipo::etiquetas(TramiteTipo::modoRegistro($tramite)); ?>
+                <tr><th><?= e($txt['nombre']) ?></th><td><?= e($tramite['nombre_evento_establecimiento']) ?></td></tr>
                 <tr><th>Domicilio</th><td><?= e($tramite['domicilio']) ?><?= $tramite['colonia'] ? ', ' . e($tramite['colonia']) : '' ?></td></tr>
                 <?php if ($tramite['fecha_evento']): ?>
-                    <tr><th>Fecha del evento</th><td><?= date('d/m/Y', strtotime($tramite['fecha_evento'])) ?></td></tr>
+                    <tr><th><?= e($txt['fecha']) ?></th><td><?= date('d/m/Y', strtotime($tramite['fecha_evento'])) ?></td></tr>
                 <?php endif; ?>
                 <tr><th>Siguiente paso</th><td>Subir tu expediente con todos los requisitos en un solo archivo.</td></tr>
             </table>

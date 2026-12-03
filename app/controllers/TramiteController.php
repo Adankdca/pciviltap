@@ -43,6 +43,11 @@ class TramiteController extends Controller
             $datos['sol_rfc'] = strtoupper($datos['sol_rfc']);
 
             $tipo = ctype_digit($datos['tramite_tipo_id']) ? $this->tipos->obtener((int) $datos['tramite_tipo_id']) : null;
+            // Los campos que no aplican al tipo de trámite se descartan (quedan vacíos en la base)
+            $modo = $tipo ? TramiteTipo::modoRegistro($tipo) : '';
+            if (!in_array($modo, ['evento', 'servicio'], true)) { $datos['fecha_evento'] = ''; $datos['aforo'] = ''; }
+            if ($modo !== 'empresa') { $datos['num_empleados'] = ''; }
+
             $errores = $this->validarRegistro($datos, $tipo);
 
             if (!$errores) {
@@ -74,23 +79,38 @@ class TramiteController extends Controller
         if ($d['sol_rfc'] !== '' && !preg_match('/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/', $d['sol_rfc'])) $e[] = 'El RFC no tiene un formato válido.';
         if (!preg_match('/^\d{10}$/', $d['sol_telefono'])) $e[] = 'El teléfono debe tener 10 dígitos.';
         if (!filter_var($d['sol_correo'], FILTER_VALIDATE_EMAIL)) $e[] = 'Escribe un correo electrónico válido.';
-        if ($d['nombre_evento_establecimiento'] === '') $e[] = 'Escribe el nombre del evento o establecimiento.';
+        $modo = $tipo ? TramiteTipo::modoRegistro($tipo) : 'evento';
+        $txt  = TramiteTipo::etiquetas($modo);
+        if ($d['nombre_evento_establecimiento'] === '') $e[] = 'Escribe el ' . mb_strtolower($txt['nombre']) . '.';
         if ($d['domicilio'] === '')                   $e[] = 'Escribe el domicilio.';
-        foreach (['aforo' => 'El aforo', 'num_empleados' => 'El número de empleados'] as $campo => $nombre) {
-            if ($d[$campo] !== '' && (!ctype_digit($d[$campo]) || (int) $d[$campo] < 1)) $e[] = "$nombre debe ser un número mayor a 0.";
+        if (!$tipo) return $e;
+
+        // Eventos y servicios: fecha y número de personas obligatorios
+        if (in_array($modo, ['evento', 'servicio'], true)) {
+            $fecha = DateTime::createFromFormat('!Y-m-d', $d['fecha_evento']);
+            $dias  = $modo === 'evento' ? (int) $tipo['dias_anticipacion'] : 0;   // servicios: sin plazo definido
+            $minima = (new DateTime('today'))->modify("+$dias days");
+            if (!$fecha) {
+                $e[] = 'Indica la ' . mb_strtolower($txt['fecha']) . '.';
+            } elseif ($fecha < $minima) {
+                $e[] = $dias > 0
+                    ? "El trámite debe solicitarse con al menos $dias días de anticipación (fecha mínima: " . $minima->format('d/m/Y') . ').'
+                    : 'La fecha no puede ser anterior a hoy.';
+            }
+            if (!ctype_digit($d['aforo']) || (int) $d['aforo'] < 1) {
+                $e[] = ($modo === 'evento' ? 'Indica el aforo' : 'Indica el número de personas') . ' (un número mayor a 0).';
+            }
         }
 
-        // Eventos: fecha obligatoria y con la anticipación que marca el tipo (30 días)
-        if ($tipo && $tipo['dias_anticipacion'] !== null) {
-            $fecha = DateTime::createFromFormat('Y-m-d', $d['fecha_evento']);
-            if (!$fecha) {
-                $e[] = 'Indica la fecha del evento.';
-            } else {
-                $minima = (new DateTime('today'))->modify('+' . (int) $tipo['dias_anticipacion'] . ' days');
-                if ($fecha < $minima) {
-                    $e[] = 'El trámite debe solicitarse con al menos ' . (int) $tipo['dias_anticipacion']
-                         . ' días de anticipación (fecha mínima: ' . $minima->format('d/m/Y') . ').';
-                }
+        // Dictamen de cumplimiento: empleados obligatorios y dentro del rango del tipo (E13: 1 a 3, E4A: 4 o más)
+        if ($modo === 'empresa') {
+            [$min, $max] = TramiteTipo::RANGO_EMPLEADOS[$tipo['clave']] ?? [1, null];
+            $n = ctype_digit($d['num_empleados']) ? (int) $d['num_empleados'] : 0;
+            if ($n < 1) {
+                $e[] = 'Indica el número de empleados (un número mayor a 0).';
+            } elseif ($n < $min || ($max !== null && $n > $max)) {
+                $e[] = 'Este trámite es para empresas ' . ($max === null ? "de $min o más empleados" : "de $min a $max empleados")
+                     . ". Con $n empleados elige el otro tipo de empresa.";
             }
         }
         return $e;
@@ -179,7 +199,31 @@ class TramiteController extends Controller
             'visitas'     => (int) $tramite['requiere_visita'] === 1 ? $this->tramites->visitas((int) $tramite['id']) : [],
             'evidencias'  => $this->tramites->evidenciasVigentes((int) $tramite['id']),
             'puedeEvidencias' => in_array($tramite['estatus'], Tramite::PUEDE_SUBIR_EVIDENCIAS, true),
+            'documento'   => $tramite['estatus'] === 'concluido'
+                               ? $this->tramites->archivoVigente((int) $tramite['id'], 'documento_emitido') : null,
         ]);
+    }
+
+    /** GET: el solicitante descarga (o ve con &ver=1) el documento digital que emitió la DIAR */
+    public function documento(): void
+    {
+        $tramite = $this->tramiteConAcceso();
+        $a = $tramite['estatus'] === 'concluido'
+            ? $this->tramites->archivoVigente((int) $tramite['id'], 'documento_emitido') : null;
+        $ruta = $a ? realpath(STORAGE_PATH . '/expedientes/' . $a['archivo']) : false;
+        $base = realpath(STORAGE_PATH . '/expedientes');
+        if (!$a || !$ruta || !$base || strpos($ruta, $base) !== 0 || !is_file($ruta)) {
+            http_response_code(404);
+            exit('Documento no disponible.');
+        }
+        $ext = strtolower(pathinfo($a['archivo'], PATHINFO_EXTENSION));
+        $nombre = ucfirst(str_replace(['ó', ' '], ['o', '_'], Tramite::nombreDocumento($tramite))) . '_' . $tramite['folio'] . '.' . $ext;
+        header('Content-Type: ' . $a['mime']);
+        header('Content-Length: ' . filesize($ruta));
+        header('Content-Disposition: ' . (!empty($_GET['ver']) ? 'inline' : 'attachment') . '; filename="' . $nombre . '"');
+        header('X-Content-Type-Options: nosniff');
+        readfile($ruta);
+        exit;
     }
 
     /**

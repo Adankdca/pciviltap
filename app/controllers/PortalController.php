@@ -1,7 +1,7 @@
 <?php
 /**
- * Portal público (informativo). No requiere sesión ni base de datos:
- * todo el contenido sale de app/config/portal.php
+ * Portal público (informativo). No requiere sesión. El contenido sale de app/config/portal.php;
+ * solo el catálogo de trámites (inicio y página "Trámites y servicios") se lee de la base de datos.
  */
 class PortalController extends Controller
 {
@@ -13,6 +13,7 @@ class PortalController extends Controller
             'spcm'         => portal('spcm'),
             'normatividad' => portal('normatividad'),
             'areas'        => portal('areas'),
+            'tramitesN'    => array_sum(array_map('count', (new TramiteTipo())->catalogoPublico('DIAR'))),
         ]);
     }
 
@@ -43,6 +44,9 @@ class PortalController extends Controller
         if ($slug === 'mapas') {                 // los mapas tienen su propio módulo
             $this->redirigir('atlas');
         }
+        if ($slug === 'tramites') {              // y los trámites también
+            $this->redirigir('tramites');
+        }
 
         if (!isset($servicios[$slug])) {        // sin slug válido: mostrar todos
             $this->vista('portal/spcm', ['activo' => 'spcm', 'titulo' => 'SPCM', 'spcm' => $servicios]);
@@ -67,6 +71,22 @@ class PortalController extends Controller
             'categorias' => require __DIR__ . '/../config/atlas.php',
             'estilos'    => ['vendors/glightbox/glightbox.min.css'],
             'scripts'    => ['vendors/glightbox/glightbox.min.js', 'js/atlas.js'],
+        ]);
+    }
+
+    /** Trámites y servicios de la DIAR: categorías en acordeón; cada tarjeta inicia el trámite ya seleccionado */
+    public function tramites(): void
+    {
+        $tipos = new TramiteTipo();
+        $this->vista('portal/tramites', [
+            'activo'       => 'tramites',
+            'titulo'       => 'Trámites y Servicios',
+            'miga'         => ['SPCM', url('spcm')],
+            'categorias'   => $tipos->catalogoPublico('DIAR'),
+            'requisitos'   => $tipos->requisitosDeTodos(),
+            'presentacion' => require __DIR__ . '/../config/tramites_portal.php',
+            'estilos'      => ['vendors/glightbox/glightbox.min.css'],
+            'scripts'      => ['vendors/glightbox/glightbox.min.js', 'js/tramites-portal.js'],
         ]);
     }
 

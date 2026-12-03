@@ -127,10 +127,11 @@ $conVisita = (int) $t['requiere_visita'] === 1;
                             <dt>Contacto</dt><dd><?= e($t['sol_telefono']) ?><small class="d-block"><a href="mailto:<?= e($t['sol_correo']) ?>"><?= e($t['sol_correo']) ?></a></small></dd>
                         </dl>
                         <dl class="col-md-6">
-                            <dt>Evento o establecimiento</dt><dd><?= e($t['nombre_evento_establecimiento']) ?></dd>
+                            <?php $txt = TramiteTipo::etiquetas(TramiteTipo::modoRegistro($t)); ?>
+                            <dt><?= e($txt['nombre']) ?></dt><dd><?= e($t['nombre_evento_establecimiento']) ?></dd>
                             <dt>Domicilio</dt><dd><?= e($t['domicilio']) ?><?= $t['colonia'] ? ', ' . e($t['colonia']) : '' ?></dd>
-                            <?php if ($t['fecha_evento']): ?><dt>Fecha del evento</dt><dd><?= date('d/m/Y', strtotime($t['fecha_evento'])) ?></dd><?php endif; ?>
-                            <?php if ($t['aforo']): ?><dt>Aforo</dt><dd><?= (int) $t['aforo'] ?></dd><?php endif; ?>
+                            <?php if ($t['fecha_evento']): ?><dt><?= e($txt['fecha']) ?></dt><dd><?= date('d/m/Y', strtotime($t['fecha_evento'])) ?></dd><?php endif; ?>
+                            <?php if ($t['aforo']): ?><dt><?= e($txt['aforo']) ?></dt><dd><?= (int) $t['aforo'] ?></dd><?php endif; ?>
                             <?php if ($t['num_empleados']): ?><dt>Empleados</dt><dd><?= (int) $t['num_empleados'] ?></dd><?php endif; ?>
                             <dt>Registrado</dt><dd><?= date('d/m/Y H:i', strtotime($t['creado_en'])) ?></dd>
                         </dl>
@@ -169,7 +170,7 @@ $conVisita = (int) $t['requiere_visita'] === 1;
                     <?php
                         $principales = array_diff_key($acciones, ['nota' => 1]);
                     ?>
-                    <?php if (!$principales): ?>
+                    <?php if (!$principales && $t['estatus'] !== 'concluido'): ?>
                         <p class="text-muted">
                             <?php if (in_array($t['estatus'], ['registrado', 'con_observaciones', 'autorizado', 'pago_observado', 'evidencias_pendientes'], true)
                                      && !isset($acciones['concluir'])): ?>
@@ -182,6 +183,27 @@ $conVisita = (int) $t['requiere_visita'] === 1;
                         </p>
                     <?php endif; ?>
 
+                    <?php if ($t['estatus'] === 'concluido'):
+                        $docVigente = null;
+                        foreach ($archivos as $ar) { if ($ar['tipo'] === 'documento_emitido' && (int) $ar['vigente'] === 1) { $docVigente = $ar; } }
+                        $nombreDoc = Tramite::nombreDocumento($t); ?>
+                        <form method="post" action="<?= url('panel/documento') ?>" enctype="multipart/form-data" class="pc-form-documento mb-3">
+                            <?= csrf_campo() ?>
+                            <input type="hidden" name="id" value="<?= (int) $t['id'] ?>">
+                            <label class="d-block mb-2">
+                                <?php if ($docVigente): ?>
+                                    <i class="la la-check-circle text-success"></i> <?= e(ucfirst($nombreDoc)) ?> digital adjunto (v<?= (int) $docVigente['version'] ?>). Puedes reemplazarlo:
+                                <?php else: ?>
+                                    <i class="la la-exclamation-circle text-warning"></i> Aún no se adjunta el <?= e($nombreDoc) ?> digital:
+                                <?php endif; ?>
+                            </label>
+                            <div class="d-flex">
+                                <input type="file" name="documento_digital" accept=".pdf,.jpg,.jpeg,.png" class="form-control m-input mr-2" required>
+                                <button class="btn btn-pc m-btn m-btn--pill text-nowrap"><i class="la la-upload"></i> Subir</button>
+                            </div>
+                        </form>
+                    <?php endif; ?>
+
                     <div class="pc-acciones__botones">
                         <?php foreach ($acciones as $clave => $a): ?>
                             <button type="button" class="btn btn-<?= $colorAccion[$clave] ?? 'pc' ?> m-btn m-btn--pill btn-block pc-abrir-accion"
@@ -190,7 +212,8 @@ $conVisita = (int) $t['requiere_visita'] === 1;
                     </div>
 
                     <?php foreach ($acciones as $clave => $a): ?>
-                        <form method="post" action="<?= url('panel/accion') ?>" class="pc-form-accion" data-accion="<?= e($clave) ?>" style="display:none">
+                        <form method="post" action="<?= url('panel/accion') ?>" class="pc-form-accion" data-accion="<?= e($clave) ?>" style="display:none"
+                              <?= $clave === 'concluir' ? 'enctype="multipart/form-data"' : '' ?>>
                             <?= csrf_campo() ?>
                             <input type="hidden" name="id" value="<?= (int) $t['id'] ?>">
                             <input type="hidden" name="accion" value="<?= e($clave) ?>">
@@ -248,8 +271,11 @@ $conVisita = (int) $t['requiere_visita'] === 1;
                             <?php endif; ?>
 
                             <?php if ($clave === 'concluir'): ?>
-                                <div class="form-group"><label>Número de <?= $t['documento_emitido'] === 'opinion_tecnica' ? 'opinión técnica' : 'dictamen' ?></label>
+                                <div class="form-group"><label>Número de <?= e(Tramite::nombreDocumento($t)) ?></label>
                                     <input name="documento_numero" class="form-control m-input" maxlength="40"></div>
+                                <div class="form-group"><label><?= e(ucfirst(Tramite::nombreDocumento($t))) ?> digital (opcional)</label>
+                                    <input type="file" name="documento_digital" accept=".pdf,.jpg,.jpeg,.png" class="form-control m-input">
+                                    <small class="text-muted">PDF o imagen. El solicitante podrá descargarlo. Si aún no está firmado, puedes subirlo después.</small></div>
                                 <div class="form-group"><label>Indicaciones para el solicitante *</label>
                                     <textarea name="indicaciones_cierre" class="form-control m-input" rows="3" required
                                               placeholder="Pase a recoger su dictamen a las oficinas de la Secretaría en horario de 9:00 a 15:00."></textarea></div>

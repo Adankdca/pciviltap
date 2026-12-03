@@ -20,6 +20,7 @@ return [
         ['texto' => 'SPCM', 'icono' => 'flaticon-security', 'items' => 'spcm'],   // toma los items de 'spcm'
         // Submenú con opciones fijas: 'items' es un arreglo y 'clave' marca la opción activa
         ['texto' => 'Trámites en línea', 'clave' => 'tramites', 'icono' => 'flaticon-list-3', 'items' => [
+            ['texto' => 'Catálogo de trámites', 'ruta' => 'tramites',         'icono' => 'flaticon-list-3'],
             ['texto' => 'Iniciar trámite',      'ruta' => 'tramite/nuevo',    'icono' => 'flaticon-add'],
             ['texto' => 'Consultar mi trámite', 'ruta' => 'tramite/consulta', 'icono' => 'flaticon-search'],
         ]],

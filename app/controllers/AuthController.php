@@ -1,6 +1,6 @@
 <?php
 /**
- * Inicio y cierre de sesión del PERSONAL (revisor, director, administrador).
+ * Inicio y cierre de sesión del PERSONAL (capturista, revisor, director, administrador).
  * El solicitante no inicia sesión: usa folio + clave (TramiteController).
  */
 class AuthController extends Controller
@@ -29,18 +29,11 @@ class AuthController extends Controller
                 if ($u && password_verify($password, $u['password'])) {
                     unset($_SESSION['login_intentos']);
                     session_regenerate_id(true);
-                    $_SESSION['usuario'] = [
-                        'id'         => (int) $u['id'],
-                        'nombre'     => $u['nombre'],
-                        'correo'     => $u['correo'],
-                        'rol'        => $u['rol'],
-                        'rol_nombre' => $u['rol_nombre'],
-                        'direccion'  => $u['direccion'],
-                    ];
+                    $_SESSION['usuario'] = Usuario::datosSesion($u);
                     $_SESSION['ultima_actividad'] = time();
                     (new Usuario())->registrarAcceso((int) $u['id']);
                     Bitacora::registrar((int) $u['id'], 'login');
-                    $this->redirigir(inicio_panel());
+                    $this->redirigir($u['debe_cambiar'] ? 'cuenta' : inicio_panel());
                 }
                 $intentos['n']++;
                 if ($intentos['n'] >= 5) {

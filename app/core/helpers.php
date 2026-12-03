@@ -99,17 +99,24 @@ function inicio_panel(?array $u = null): string
     if (!$u || $u['rol'] === 'admin') {
         return 'panel';
     }
+    if ($u['rol'] === 'capturista') {
+        return 'eventos';                       // el capturista solo registra eventos, en cualquier dirección
+    }
     return modulos()[$u['direccion'] ?? '']['inicio'] ?? 'panel';
 }
 
-/** Menú del panel para el usuario: el de su dirección; el administrador ve todos */
+/** Menú del panel: el de su dirección (el capturista, solo eventos); el administrador ve todos y Usuarios */
 function menu_panel(?array $u = null): array
 {
     $u = $u ?? usuario_actual();
     if ($u && $u['rol'] === 'admin') {
-        return array_merge(...array_column(modulos(), 'menu'));
+        return array_merge(...array_column(modulos(), 'menu')) + ['usuarios' => ['Usuarios', 'flaticon-users']];
     }
-    return modulos()[$u['direccion'] ?? '']['menu'] ?? [];
+    $menu = modulos()[$u['direccion'] ?? '']['menu'] ?? [];
+    if (($u['rol'] ?? '') === 'capturista') {
+        $menu = array_intersect_key($menu, ['eventos' => 1]);
+    }
+    return $menu;
 }
 
 /**

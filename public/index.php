@@ -26,6 +26,7 @@ $rutas = [
     'normatividad'     => ['PortalController', 'normatividad'],
     'spcm'             => ['PortalController', 'spcm'],
     'atlas'            => ['PortalController', 'atlas'],
+    'tramites'         => ['PortalController', 'tramites'],
     'prensa'           => ['PortalController', 'prensa'],
     'datos-personales' => ['PortalController', 'datosPersonales'],
 
@@ -39,6 +40,7 @@ $rutas = [
     'panel/ver'        => ['PanelController', 'ver'],
     'panel/accion'     => ['PanelController', 'accion'],
     'panel/descargar'  => ['PanelController', 'descargar'],
+    'panel/documento'  => ['PanelController', 'documento'],
 
     // Trámites en línea (solicitante, sin cuenta: folio + clave)
     'tramite/nuevo'      => ['TramiteController', 'nuevo'],
@@ -46,7 +48,16 @@ $rutas = [
     'tramite/consulta'   => ['TramiteController', 'consulta'],
     'tramite/ver'        => ['TramiteController', 'ver'],
     'tramite/subir'      => ['TramiteController', 'subir'],
-    // Panel · módulo de eventos (DRR)
+    // Panel · usuarios (solo administrador) y cuenta propia
+    'usuarios'             => ['UsuarioController', 'index'],
+    'usuarios/nuevo'       => ['UsuarioController', 'nuevo'],
+    'usuarios/editar'      => ['UsuarioController', 'editar'],
+    'usuarios/guardar'     => ['UsuarioController', 'guardar'],
+    'usuarios/restablecer' => ['UsuarioController', 'restablecer'],
+    'cuenta'               => ['CuentaController', 'index'],
+    'cuenta/guardar'       => ['CuentaController', 'guardar'],
+
+    // Panel · módulo de eventos (todas las direcciones)
     'eventos'                => ['EventoController', 'tablero'],
     'eventos/lista'          => ['EventoController', 'lista'],
     'eventos/exportar'       => ['EventoController', 'exportar'],
@@ -57,8 +68,11 @@ $rutas = [
     'eventos/archivo'        => ['EventoController', 'archivo'],
     'eventos/quitar-archivo' => ['EventoController', 'quitarArchivo'],
     'eventos/eliminar'       => ['EventoController', 'eliminar'],
+    'eventos/tipos'          => ['EventoController', 'tipos'],
+    'eventos/tipo-guardar'   => ['EventoController', 'guardarTipo'],
     'tramite/evidencias' => ['TramiteController', 'subirEvidencias'],
     'tramite/pago'       => ['TramiteController', 'subirPago'],
+    'tramite/documento'  => ['TramiteController', 'documento'],
     'tramite/salir'      => ['TramiteController', 'salir'],
 ];
 

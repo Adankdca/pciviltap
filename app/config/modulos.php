@@ -2,23 +2,23 @@
 /**
  * MÓDULOS DEL PANEL POR DIRECCIÓN
  * Qué menú ve cada dirección y a qué página llega al iniciar sesión.
- * Para dar panel a otra dirección (DAE, DDSR...) basta con agregarla aquí.
- * El administrador ve los menús de todas las direcciones.
+ * Todas las direcciones tienen el módulo de EVENTOS (cada una con sus propios eventos y tipos);
+ * la DIAR además tiene los trámites. El administrador ve los menús de todas.
+ * La Dirección General (DG) y el administrador pueden consultar los eventos de todas las direcciones.
  */
+$eventos = ['eventos' => ['Eventos', 'flaticon-analytics']];
+
 return [
     'DIAR' => [
         'inicio' => 'panel',
         'menu'   => [
             'panel'       => ['Bandeja de trámites', 'flaticon-list-3'],
             'panel/todos' => ['Todos los trámites',  'flaticon-folder-1'],
-        ],
+        ] + $eventos,
     ],
-    'DRR' => [
-        'inicio' => 'eventos',
-        'menu'   => [
-            'eventos'       => ['Tablero de eventos', 'flaticon-analytics'],
-            'eventos/lista' => ['Eventos registrados', 'flaticon-list-1'],
-            'eventos/nuevo' => ['Registrar evento',    'flaticon-add'],
-        ],
-    ],
+    'DRR'  => ['inicio' => 'eventos', 'menu' => $eventos],
+    'DAE'  => ['inicio' => 'eventos', 'menu' => $eventos],
+    'DDSR' => ['inicio' => 'eventos', 'menu' => $eventos],
+    'DAT'  => ['inicio' => 'eventos', 'menu' => $eventos],
+    'DG'   => ['inicio' => 'eventos', 'menu' => $eventos],
 ];

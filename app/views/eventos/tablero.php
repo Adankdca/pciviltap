@@ -1,13 +1,13 @@
 <?php
 /**
  * TABLERO DE EVENTOS: indicadores, eventos por tipo, por mes y los más recientes.
- * Variables: $resumen, $porTipo, $porMes, $lista, $f, $tipos, $localidades, $direcciones, $dir, $ruta
+ * Variables: $resumen, $porTipo (por dirección si $dir = 0), $porMes, $lista, $f, $tipos, $localidades, $direcciones, $dir, $ruta, $qdir
  */
 $r = $resumen;
 $maxTipo = max(1, ...array_map(fn($t) => (int) $t['total'], $porTipo ?: [['total' => 1]]));
 $maxMes  = max(1, ...array_values($porMes ?: [1]));
 $mesesEs = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-$q = fn(array $extra) => url('eventos/lista', array_filter(['dir' => $direcciones ? $dir : null, 'desde' => $f['desde'], 'hasta' => $f['hasta'],
+$q = fn(array $extra) => url('eventos/lista', array_filter(['dir' => $qdir['dir'] ?? null, 'desde' => $f['desde'], 'hasta' => $f['hasta'],
                                                              'localidad' => $f['localidad'] ?: null] + $extra));
 ?>
 <div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
@@ -42,10 +42,14 @@ $q = fn(array $extra) => url('eventos/lista', array_filter(['dir' => $direccione
         <div class="col-lg-6 mb-4">
             <div class="m-portlet m-portlet--full-height mb-0">
                 <div class="m-portlet__body pc-portlet-pad">
-                    <h4 class="pc-subtitulo mt-0">Eventos por tipo</h4>
+                    <h4 class="pc-subtitulo mt-0"><?= $dir ? 'Eventos por tipo' : 'Eventos por dirección' ?></h4>
+                    <?php if ($dir && !$porTipo): ?>
+                        <p class="text-muted mb-0">Esta dirección aún no tiene tipos de evento.
+                            <?php if ($puedeTipos): ?><a href="<?= url('eventos/tipos', $qdir) ?>" class="pc-color">Agregarlos</a><?php endif; ?></p>
+                    <?php endif; ?>
                     <div class="pc-barras">
                         <?php foreach ($porTipo as $t): $n = (int) $t['total']; ?>
-                            <a href="<?= e($q(['tipo' => $t['id']])) ?>" class="pc-barra" title="<?= e($t['nombre']) ?>: <?= $n ?> evento(s), <?= number_format($t['asistentes']) ?> personas">
+                            <a href="<?= e($dir ? $q(['tipo' => $t['id']]) : url('eventos/lista', ['dir' => $t['id'], 'desde' => $f['desde'], 'hasta' => $f['hasta']])) ?>" class="pc-barra" title="<?= e($t['nombre']) ?>: <?= $n ?> evento(s), <?= number_format($t['asistentes']) ?> personas">
                                 <span class="pc-barra__nombre"><?= e($t['nombre']) ?></span>
                                 <span class="pc-barra__pista"><span class="pc-barra__valor" style="width: <?= $n ? max(2, round($n / $maxTipo * 100)) : 0 ?>%"></span></span>
                                 <span class="pc-barra__num <?= $n ? '' : 'text-muted' ?>"><?= $n ?></span>
@@ -81,7 +85,9 @@ $q = fn(array $extra) => url('eventos/lista', array_filter(['dir' => $direccione
             <div class="d-flex align-items-center mb-3">
                 <h4 class="pc-subtitulo m-0">Eventos más recientes</h4>
                 <a href="<?= e($q(['tipo' => $f['tipo'] ?: null])) ?>" class="ml-auto pc-color">Ver todos <i class="la la-angle-right"></i></a>
-                <a href="<?= url('eventos/nuevo', $direcciones ? ['dir' => $dir] : []) ?>" class="btn btn-pc m-btn m-btn--pill btn-sm ml-3"><i class="la la-plus"></i> Registrar evento</a>
+                <?php if ($puedeCapturar): ?>
+                <a href="<?= url('eventos/nuevo', $qdir) ?>" class="btn btn-pc m-btn m-btn--pill btn-sm ml-3"><i class="la la-plus"></i> Registrar evento</a>
+                <?php endif; ?>
             </div>
             <?php require __DIR__ . '/_tabla.php'; ?>
         </div>

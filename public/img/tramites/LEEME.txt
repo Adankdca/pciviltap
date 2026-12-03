@@ -1,0 +1,7 @@
+Fotos de portada de las tarjetas de "Trámites y servicios".
+
+Nombre: la clave del trámite en mayúsculas + .jpg  (CAR.jpg, TOR.jpg, OEU.jpg, AMB.jpg, ...)
+Tamaño recomendado: 800 x 500 px, JPG de menos de 150 KB.
+Si no hay foto, la tarjeta muestra su portada ilustrada con el ícono.
+
+Claves: ENM EMA CAR CAV ESO E13 E4A TOR PIN OEM OCH OPL OBO OPR OEP OEU CAP AMB
