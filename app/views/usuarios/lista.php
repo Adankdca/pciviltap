@@ -46,7 +46,8 @@ $etiquetaRol = ['admin' => 'danger', 'director' => 'brand', 'revisor' => 'info',
                         <tr class="<?= (int) $u['activo'] ? '' : 'pc-usr-inactivo' ?>">
                             <td><strong><?= e($u['nombre']) ?></strong><small class="d-block text-muted"><?= e($u['correo']) ?></small></td>
                             <td><?= $u['direccion'] ? '<span class="pc-ev-sigla">' . e($u['direccion']) . '</span>' : '<span class="text-muted">—</span>' ?>
-                                <?php if ((int) $u['ver_todas'] && $u['rol'] !== 'admin'): ?><small class="d-block text-muted"><i class="flaticon-network"></i> Consulta todas</small><?php endif; ?></td>
+                                <?php if ((int) $u['ver_todas'] && $u['rol'] !== 'admin'): ?><small class="d-block text-muted"><i class="flaticon-network"></i> Consulta todas</small><?php endif; ?>
+                                <?php if ((int) ($u['administra_cursos'] ?? 0) && $u['rol'] !== 'admin'): ?><small class="d-block text-muted"><i class="flaticon-presentation"></i> Administra cursos</small><?php endif; ?></td>
                             <td><span class="m-badge m-badge--<?= $etiquetaRol[$u['rol']] ?? 'metal' ?> m-badge--wide"><?= e($u['rol_nombre']) ?></span></td>
                             <td class="text-nowrap"><?= $u['ultimo_acceso'] ? date('d/m/Y H:i', strtotime($u['ultimo_acceso'])) : '<span class="text-muted">Nunca</span>' ?>
                                 <?php if ((int) $u['debe_cambiar']): ?><small class="d-block text-warning">Contraseña temporal</small><?php endif; ?></td>

@@ -10,8 +10,8 @@ $esAdmin = usuario_actual()['rol'] === 'admin';
     <?php require __DIR__ . '/_menu.php'; ?>
 
     <?php if (!$tipos): ?>
-        <div class="alert alert-warning">Tu dirección aún no tiene tipos de evento, por eso no puedes registrar.
-            <?= $puedeTipos ? '<a href="' . url('eventos/tipos', $qdir) . '" class="alert-link">Agrégalos aquí</a>.' : 'Pídele a tu director que los agregue en "Tipos de evento".' ?></div>
+        <div class="alert alert-warning">Tu dirección aún no tiene tipos de comunicado, por eso no puedes registrar.
+            <?= $puedeTipos ? '<a href="' . url('eventos/tipos', $qdir) . '" class="alert-link">Agrégalos aquí</a>.' : 'Pídele a tu director que los agregue en "Tipos de comunicado".' ?></div>
     <?php endif; ?>
     <?php if ($errores): ?>
         <div class="alert alert-danger"><ul class="mb-0"><?php foreach ($errores as $er): ?><li><?= e($er) ?></li><?php endforeach; ?></ul></div>
@@ -26,9 +26,9 @@ $esAdmin = usuario_actual()['rol'] === 'admin';
             <div class="col-lg-8">
                 <div class="m-portlet">
                     <div class="m-portlet__body pc-portlet-pad">
-                        <h4 class="pc-subtitulo mt-0">¿Qué se realizó?</h4>
+                        <h4 class="pc-subtitulo mt-0">Comunicado</h4>
                         <div class="row">
-                            <div class="col-md-5 form-group"><label>Tipo de evento *</label>
+                            <div class="col-md-5 form-group"><label>Tipo de comunicado *</label>
                                 <select name="evento_tipo_id" class="form-control m-input" required>
                                     <option value="">— Selecciona —</option>
                                     <?php foreach ($tipos as $t): ?>
@@ -37,7 +37,7 @@ $esAdmin = usuario_actual()['rol'] === 'admin';
                                 </select></div>
                             <div class="col-md-7 form-group"><label>Título *</label>
                                 <input name="titulo" value="<?= $v('titulo') ?>" class="form-control m-input" maxlength="200" required
-                                       placeholder="Ej. Conformación del Comité Humanista Col. Las Américas"></div>
+                                       placeholder="Ej. Capacitación al personal de la Escuela Primaria Benito Juárez"></div>
                             <div class="col-6 col-md-3 form-group"><label>Fecha *</label>
                                 <input type="date" name="fecha" value="<?= $v('fecha') ?>" class="form-control m-input" required></div>
                             <div class="col-6 col-md-3 form-group"><label>Hora</label>
@@ -60,13 +60,24 @@ $esAdmin = usuario_actual()['rol'] === 'admin';
 
                 <div class="m-portlet">
                     <div class="m-portlet__body pc-portlet-pad">
-                        <h4 class="pc-subtitulo mt-0">Fotos y documentos</h4>
-                        <label class="pc-dropzone" for="pc_archivos">
-                            <i class="la la-camera"></i>
-                            <span class="pc-archivo-nombre">Haz clic para elegir fotos (JPG, PNG) o PDF</span>
-                            <small>Hasta 10 archivos por vez · <?= MAX_UPLOAD_MB ?> MB en total · las fotos se reducen automáticamente</small>
-                            <input type="file" name="archivos[]" id="pc_archivos" accept=".jpg,.jpeg,.png,.pdf" multiple>
-                        </label>
+                        <?php $imgActual = null; foreach ($archivos as $a) { if ($a['tipo'] === 'imagen') { $imgActual = $a; } } ?>
+                        <h4 class="pc-subtitulo mt-0">Imagen del comunicado</h4>
+                        <p class="text-muted small">Una sola imagen: es la que se publica en el portal junto al comunicado.</p>
+                        <div class="pc-img-com">
+                            <div class="pc-img-com__vista" id="pc_img_vista">
+                                <?php if ($imgActual): ?>
+                                    <img src="<?= url('eventos/archivo', ['id' => $imgActual['id']]) ?>" alt="Imagen actual">
+                                <?php else: ?>
+                                    <span><i class="la la-image"></i>Sin imagen</span>
+                                <?php endif; ?>
+                            </div>
+                            <label class="pc-dropzone pc-img-com__elegir" for="pc_imagen">
+                                <i class="la la-camera"></i>
+                                <span class="pc-archivo-nombre"><?= $imgActual ? 'Cambiar imagen' : 'Elegir imagen' ?> (JPG o PNG)</span>
+                                <small>Máximo <?= MAX_UPLOAD_MB ?> MB · se reduce automáticamente<?= $imgActual ? ' · la nueva reemplaza a la actual' : '' ?></small>
+                                <input type="file" name="imagen" id="pc_imagen" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+                            </label>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -112,7 +123,7 @@ $esAdmin = usuario_actual()['rol'] === 'admin';
                 <div class="d-flex justify-content-between">
                     <a href="<?= $evento ? url('eventos/ver', ['id' => $evento['id']] + ($qdir)) : url('eventos', $qdir) ?>"
                        class="btn btn-secondary m-btn m-btn--pill">Cancelar</a>
-                    <button class="btn btn-pc m-btn m-btn--pill" id="pc_guardar"><i class="la la-check"></i> Guardar evento</button>
+                    <button class="btn btn-pc m-btn m-btn--pill" id="pc_guardar"><i class="la la-check"></i> Guardar comunicado</button>
                 </div>
             </div>
         </div>
@@ -121,7 +132,7 @@ $esAdmin = usuario_actual()['rol'] === 'admin';
     <?php if ($archivos): /* formularios aparte: un <form> no puede ir dentro de otro */ ?>
         <div class="m-portlet mt-4">
             <div class="m-portlet__body pc-portlet-pad">
-                <h4 class="pc-subtitulo mt-0">Archivos del evento (<?= count($archivos) ?>)</h4>
+                <h4 class="pc-subtitulo mt-0">Archivos guardados (<?= count($archivos) ?>)</h4>
                 <div class="pc-docs">
                     <?php foreach ($archivos as $a): ?>
                         <div class="pc-doc">

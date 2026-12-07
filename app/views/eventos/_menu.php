@@ -5,10 +5,10 @@
  */
 $tabsEv = [
     'tablero' => ['eventos',       'flaticon-analytics', 'Tablero'],
-    'lista'   => ['eventos/lista', 'flaticon-list-1',    'Eventos registrados'],
+    'lista'   => ['eventos/lista', 'flaticon-list-1',    'Comunicados registrados'],
 ];
-if ($puedeCapturar ?? true) $tabsEv['nuevo'] = ['eventos/nuevo', 'flaticon-add', 'Registrar evento'];
-if ($puedeTipos)            $tabsEv['tipos'] = ['eventos/tipos', 'flaticon-interface-9', 'Tipos de evento'];
+if ($puedeCapturar ?? true) $tabsEv['nuevo'] = ['eventos/nuevo', 'flaticon-add', 'Registrar comunicado'];
+if ($puedeTipos)            $tabsEv['tipos'] = ['eventos/tipos', 'flaticon-interface-9', 'Tipos de comunicado'];
 ?>
 <div class="pc-ev-menu">
     <span class="pc-ev-menu__dir"><i class="flaticon-network"></i> <?= e($nombreDir) ?></span>

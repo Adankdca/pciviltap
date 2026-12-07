@@ -24,7 +24,8 @@ return [
             ['texto' => 'Iniciar trámite',      'ruta' => 'tramite/nuevo',    'icono' => 'flaticon-add'],
             ['texto' => 'Consultar mi trámite', 'ruta' => 'tramite/consulta', 'icono' => 'flaticon-search'],
         ]],
-        ['texto' => 'Prensa',      'ruta' => 'prensa', 'icono' => 'flaticon-speech-bubble-1'],
+        ['texto' => 'Comunicado',  'ruta' => 'comunicados', 'icono' => 'flaticon-speech-bubble-1'],
+        ['texto' => 'Cursos',      'ruta' => 'cursos',      'icono' => 'flaticon-presentation'],
         ['texto' => 'Datos personales', 'ruta' => 'datos-personales', 'icono' => 'flaticon-lock'],
     ],
 

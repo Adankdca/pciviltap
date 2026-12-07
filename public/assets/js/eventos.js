@@ -2,7 +2,7 @@
  * Módulo de eventos (panel):
  *  - Editor de texto enriquecido (Quill) → al enviar copia el HTML al campo oculto "descripcion".
  *  - Botón "Usar mi ubicación actual" (GPS del celular o la computadora).
- *  - Muestra cuántos archivos se eligieron y su peso.
+ *  - Imagen del comunicado: una sola, con vista previa.
  *  - Confirmación en dos pasos para quitar archivos o eliminar (sin ventanas emergentes).
  *  - Visor de fotos (GLightbox) en el detalle.
  */
@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (editorEl && window.Quill) {
         var editor = new Quill(editorEl, {
             theme: 'snow',
-            placeholder: 'Describe el evento: participantes, temas, acuerdos, observaciones…',
+            placeholder: 'Escribe el comunicado: qué se hizo, con quién, resultados y acuerdos…',
             modules: { toolbar: [[{ header: [3, 4, false] }], ['bold', 'italic', 'underline'], [{ list: 'ordered' }, { list: 'bullet' }], ['link'], ['clean']] }
         });
         document.getElementById('pc_form_evento').addEventListener('submit', function () {
@@ -42,16 +42,21 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // --- Archivos elegidos ---
-    var input = document.getElementById('pc_archivos');
+    // --- Imagen del comunicado: una sola, con vista previa ---
+    var input = document.getElementById('pc_imagen');
     if (input) {
         var etiqueta = input.closest('label').querySelector('.pc-archivo-nombre');
-        var original = etiqueta.textContent;
+        var vista = document.getElementById('pc_img_vista');
         input.addEventListener('change', function () {
-            var lista = Array.prototype.slice.call(this.files);
-            var total = lista.reduce(function (s, f) { return s + f.size; }, 0) / 1048576;
-            etiqueta.textContent = lista.length ? lista.length + ' archivo(s) seleccionados (' + total.toFixed(2) + ' MB)' : original;
-            if (lista.length > 10) { this.value = ''; etiqueta.textContent = 'Puedes elegir como máximo 10 archivos a la vez.'; }
+            var f = this.files[0];
+            if (!f) return;
+            if (!/^image\/(jpeg|png)$/.test(f.type)) {
+                this.value = ''; etiqueta.textContent = 'Solo se permiten imágenes JPG o PNG.'; return;
+            }
+            etiqueta.textContent = f.name + ' (' + (f.size / 1048576).toFixed(2) + ' MB)';
+            var lector = new FileReader();
+            lector.onload = function (ev) { vista.innerHTML = '<img src="' + ev.target.result + '" alt="Vista previa">'; };
+            lector.readAsDataURL(f);
         });
     }
 

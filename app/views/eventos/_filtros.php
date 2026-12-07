@@ -22,7 +22,7 @@
                 <input type="date" name="desde" value="<?= e($f['desde']) ?>" class="form-control m-input"></div>
             <div class="col-md-2 form-group mb-md-0"><label>Hasta</label>
                 <input type="date" name="hasta" value="<?= e($f['hasta']) ?>" class="form-control m-input"></div>
-            <div class="col-md form-group mb-md-0"><label>Tipo de evento</label>
+            <div class="col-md form-group mb-md-0"><label>Tipo de comunicado</label>
                 <select name="tipo" class="form-control m-input">
                     <option value="">Todos</option>
                     <?php foreach ($tipos as $t): ?>

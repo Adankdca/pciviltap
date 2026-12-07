@@ -1,7 +1,7 @@
 <?php
 /**
  * Portal público (informativo). No requiere sesión. El contenido sale de app/config/portal.php;
- * solo el catálogo de trámites (inicio y página "Trámites y servicios") se lee de la base de datos.
+ * el catálogo de trámites y los comunicados se leen de la base de datos.
  */
 class PortalController extends Controller
 {
@@ -90,7 +90,7 @@ class PortalController extends Controller
         ]);
     }
 
-    /** Páginas sencillas: prensa, datos-personales */
+    /** Páginas sencillas: datos-personales */
     public function pagina(string $clave): void
     {
         $pagina = portal('paginas')[$clave];
@@ -101,7 +101,54 @@ class PortalController extends Controller
         ]);
     }
 
-    public function prensa(): void          { $this->pagina('prensa'); }
+    /** "Prensa" ahora es "Comunicado": la dirección vieja lleva a la nueva */
+    public function prensa(): void          { $this->redirigir('comunicados'); }
+
+    /**
+     * COMUNICADO: lo que capturan todas las direcciones en el panel (módulo Comunicado),
+     * del más reciente al más antiguo, 10 por página, con filtro por dirección.
+     */
+    public function comunicados(): void
+    {
+        $eventos = new Evento();
+        $direcciones = $eventos->direccionesConComunicados();
+        $dir = 0;
+        foreach ($direcciones as $d) {
+            if (strcasecmp($d['siglas'], (string) ($_GET['d'] ?? '')) === 0) $dir = (int) $d['id'];
+        }
+        $porPagina = 10;
+        $pagina = max(1, (int) ($_GET['p'] ?? 1));
+        [$lista, $total] = $eventos->comunicadosPublicos($pagina, $porPagina, $dir);
+        $paginas = max(1, (int) ceil($total / $porPagina));
+        if ($pagina > $paginas) {
+            [$lista, $total] = $eventos->comunicadosPublicos($pagina = $paginas, $porPagina, $dir);
+        }
+        $this->vista('portal/comunicados', [
+            'activo' => 'comunicados', 'titulo' => 'Comunicado',
+            'lista' => $lista, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas, 'porPagina' => $porPagina,
+            'direcciones' => $direcciones, 'dirSiglas' => $dir ? strtoupper($_GET['d']) : '',
+            'estilos' => ['vendors/glightbox/glightbox.min.css'],
+            'scripts' => ['vendors/glightbox/glightbox.min.js', 'js/comunicados.js'],
+        ]);
+    }
+
+    /** GET: imagen de un comunicado (pública; solo imágenes de comunicados vigentes) */
+    public function comunicadoImagen(): void
+    {
+        $a = (new Evento())->imagenPublica((int) ($_GET['id'] ?? 0));
+        $base = realpath(STORAGE_PATH . '/eventos');
+        $ruta = $a ? realpath(STORAGE_PATH . '/eventos/' . $a['archivo']) : false;
+        if (!$a || !$ruta || !$base || strpos($ruta, $base) !== 0 || !is_file($ruta)) {
+            http_response_code(404);
+            exit;
+        }
+        header('Content-Type: ' . $a['mime']);
+        header('Content-Length: ' . filesize($ruta));
+        header('Cache-Control: public, max-age=86400');
+        header('X-Content-Type-Options: nosniff');
+        readfile($ruta);
+        exit;
+    }
     public function datosPersonales(): void { $this->pagina('datos-personales'); }
 
 }

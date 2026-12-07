@@ -3,10 +3,10 @@
 ?>
 <div class="table-responsive">
     <table class="table table-hover pc-tabla mb-0">
-        <thead><tr><th>Fecha</th><th>Evento</th><th>Colonia / lugar</th><th class="text-center">Personas</th><th class="text-center">Archivos</th><th></th></tr></thead>
+        <thead><tr><th>Fecha</th><th>Comunicado</th><th>Colonia / lugar</th><th class="text-center">Personas</th><th class="text-center">Imagen</th><th></th></tr></thead>
         <tbody>
         <?php if (!$lista): ?>
-            <tr><td colspan="6" class="text-center text-muted py-5">No hay eventos con estos filtros.</td></tr>
+            <tr><td colspan="6" class="text-center text-muted py-5">No hay comunicados con estos filtros.</td></tr>
         <?php endif; ?>
         <?php foreach ($lista as $ev): ?>
             <tr>

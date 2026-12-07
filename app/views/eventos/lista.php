@@ -8,10 +8,10 @@ $params = array_filter(['dir' => $qdir['dir'] ?? null, 'desde' => $f['desde'], '
     <div class="m-portlet">
         <div class="m-portlet__body pc-portlet-pad">
             <div class="d-flex align-items-center mb-3">
-                <h4 class="pc-subtitulo m-0"><?= count($lista) ?> evento(s)</h4>
+                <h4 class="pc-subtitulo m-0"><?= count($lista) ?> comunicado(s)</h4>
                 <a href="<?= url('eventos/exportar', $params) ?>" class="ml-auto btn btn-outline-pc m-btn m-btn--pill btn-sm"><i class="la la-file-excel-o"></i> Exportar a Excel</a>
                 <?php if ($puedeCapturar): ?>
-                <a href="<?= url('eventos/nuevo', $qdir) ?>" class="btn btn-pc m-btn m-btn--pill btn-sm ml-2"><i class="la la-plus"></i> Registrar evento</a>
+                <a href="<?= url('eventos/nuevo', $qdir) ?>" class="btn btn-pc m-btn m-btn--pill btn-sm ml-2"><i class="la la-plus"></i> Registrar comunicado</a>
                 <?php endif; ?>
             </div>
             <?php require __DIR__ . '/_tabla.php'; ?>

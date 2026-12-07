@@ -78,7 +78,7 @@ class UsuarioController extends Controller
         $detalle = $u['correo'] . ' · ' . $u['rol'] . ($u['direccion'] ? ' · ' . $u['direccion'] : '');
         if ($id) {
             $cambios = [];
-            foreach (['nombre' => 'nombre', 'correo' => 'correo', 'rol' => 'rol', 'direccion' => 'dirección', 'ver_todas' => 'consultar todas', 'activo' => 'activo'] as $k => $txt) {
+            foreach (['nombre' => 'nombre', 'correo' => 'correo', 'rol' => 'rol', 'direccion' => 'dirección', 'ver_todas' => 'consultar todas', 'administra_cursos' => 'administra cursos', 'activo' => 'activo'] as $k => $txt) {
                 if ((string) $antes[$k] !== (string) $u[$k]) $cambios[] = "$txt: " . ($antes[$k] ?? '—') . ' → ' . ($u[$k] ?? '—');
             }
             Bitacora::registrar((int) usuario_actual()['id'], 'usuario.editar', $detalle . ($cambios ? ' (' . implode('; ', $cambios) . ')' : ''));

@@ -80,14 +80,14 @@ $extra = $qdir;
                         <?php if ($ev['actualizo']): ?><dt>Última modificación</dt><dd><?= e($ev['actualizo']) ?> · <?= date('d/m/Y H:i', strtotime($ev['actualizado_en'])) ?></dd><?php endif; ?>
                     </dl>
                     <?php if ($puedeEditar): ?>
-                        <a href="<?= url('eventos/editar', ['id' => $ev['id']] + $extra) ?>" class="btn btn-pc m-btn m-btn--pill btn-block"><i class="la la-edit"></i> Editar evento</a>
+                        <a href="<?= url('eventos/editar', ['id' => $ev['id']] + $extra) ?>" class="btn btn-pc m-btn m-btn--pill btn-block"><i class="la la-edit"></i> Editar comunicado</a>
                     <?php endif; ?>
                     <?php if ($puedeEliminar): ?>
                         <form method="post" action="<?= url('eventos/eliminar') ?>" class="pc-quitar text-center mt-3">
                             <?= csrf_campo() ?>
                             <input type="hidden" name="id" value="<?= (int) $ev['id'] ?>"><input type="hidden" name="dir" value="<?= (int) $dir ?>">
-                            <button type="button" class="btn btn-sm btn-link text-danger pc-quitar__pedir"><i class="la la-trash"></i> Eliminar evento</button>
-                            <span class="pc-quitar__confirmar" hidden>¿Eliminar este evento?
+                            <button type="button" class="btn btn-sm btn-link text-danger pc-quitar__pedir"><i class="la la-trash"></i> Eliminar comunicado</button>
+                            <span class="pc-quitar__confirmar" hidden>¿Eliminar este comunicado?
                                 <button class="btn btn-sm btn-danger m-btn m-btn--pill">Sí, eliminar</button>
                                 <button type="button" class="btn btn-sm btn-link pc-quitar__no">No</button></span>
                         </form>

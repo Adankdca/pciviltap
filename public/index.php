@@ -27,7 +27,25 @@ $rutas = [
     'spcm'             => ['PortalController', 'spcm'],
     'atlas'            => ['PortalController', 'atlas'],
     'tramites'         => ['PortalController', 'tramites'],
-    'prensa'           => ['PortalController', 'prensa'],
+    'prensa'           => ['PortalController', 'prensa'],          // redirige a comunicados
+    'comunicados'        => ['PortalController', 'comunicados'],
+    'comunicados/imagen' => ['PortalController', 'comunicadoImagen'],
+
+    // Portal · cursos para el público (cursantes)
+    'cursos'                => ['CursoPublicoController', 'index'],
+    'cursos/ver'            => ['CursoPublicoController', 'ver'],
+    'cursos/registro'       => ['CursoPublicoController', 'registro'],
+    'cursos/acceso'         => ['CursoPublicoController', 'acceso'],
+    'cursos/recuperar'      => ['CursoPublicoController', 'recuperar'],
+    'cursos/salir'          => ['CursoPublicoController', 'salir'],
+    'cursos/cuenta'         => ['CursoPublicoController', 'cuenta'],
+    'cursos/mis-cursos'     => ['CursoPublicoController', 'misCursos'],
+    'cursos/inscribir'      => ['CursoPublicoController', 'inscribir'],
+    'cursos/estudiar'       => ['CursoPublicoController', 'estudiar'],
+    'cursos/material'       => ['CursoPublicoController', 'material'],
+    'cursos/examen'         => ['CursoPublicoController', 'examen'],
+    'cursos/examen-enviar'  => ['CursoPublicoController', 'enviarExamen'],
+    'cursos/certificado'    => ['CursoPublicoController', 'certificado'],
     'datos-personales' => ['PortalController', 'datosPersonales'],
 
     // Acceso del personal
@@ -48,6 +66,23 @@ $rutas = [
     'tramite/consulta'   => ['TramiteController', 'consulta'],
     'tramite/ver'        => ['TramiteController', 'ver'],
     'tramite/subir'      => ['TramiteController', 'subir'],
+    // Panel · cursos y evaluaciones (permiso "Administra cursos")
+    'capacitacion'                 => ['CursoController', 'index'],
+    'capacitacion/nuevo'           => ['CursoController', 'nuevo'],
+    'capacitacion/editar'          => ['CursoController', 'editar'],
+    'capacitacion/guardar'         => ['CursoController', 'guardar'],
+    'capacitacion/modulo'          => ['CursoController', 'modulo'],
+    'capacitacion/modulo-guardar'  => ['CursoController', 'guardarModulo'],
+    'capacitacion/pregunta-guardar'=> ['CursoController', 'guardarPregunta'],
+    'capacitacion/pregunta-quitar' => ['CursoController', 'quitarPregunta'],
+    'capacitacion/archivo'         => ['CursoController', 'archivo'],
+    'capacitacion/participantes'   => ['CursoController', 'participantes'],
+    'capacitacion/inscripcion'     => ['CursoController', 'inscripcion'],
+    'capacitacion/habilitar'       => ['CursoController', 'habilitar'],
+    'capacitacion/certificado'     => ['CursoController', 'certificado'],
+    'capacitacion/enviar-resultado'=> ['CursoController', 'enviarResultado'],
+    'capacitacion/ver-certificado' => ['CursoController', 'descargarCertificado'],
+
     // Panel · usuarios (solo administrador) y cuenta propia
     'usuarios'             => ['UsuarioController', 'index'],
     'usuarios/nuevo'       => ['UsuarioController', 'nuevo'],

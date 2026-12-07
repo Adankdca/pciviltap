@@ -2,11 +2,11 @@
 /**
  * MÓDULOS DEL PANEL POR DIRECCIÓN
  * Qué menú ve cada dirección y a qué página llega al iniciar sesión.
- * Todas las direcciones tienen el módulo de EVENTOS (cada una con sus propios eventos y tipos);
+ * Todas las direcciones tienen el módulo de COMUNICADOS (en el código: eventos), cada una con los suyos;
  * la DIAR además tiene los trámites. El administrador ve los menús de todas.
  * La Dirección General (DG) y el administrador pueden consultar los eventos de todas las direcciones.
  */
-$eventos = ['eventos' => ['Eventos', 'flaticon-analytics']];
+$eventos = ['eventos' => ['Comunicado', 'flaticon-speech-bubble-1']];   // ruta interna "eventos"; se muestra como Comunicado
 
 return [
     'DIAR' => [

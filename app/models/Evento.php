@@ -73,12 +73,12 @@ class Evento
         $orden  = (int) ($d['orden'] ?? 0);
         $activo = !empty($d['activo']) ? 1 : 0;
         if ($nombre === '' || mb_strlen($nombre) > 150) {
-            return ['Escribe el nombre del tipo de evento (máximo 150 caracteres).'];
+            return ['Escribe el nombre del tipo de comunicado (máximo 150 caracteres).'];
         }
         $dup = $this->db->prepare('SELECT id FROM evento_tipos WHERE direccion_id = :d AND nombre = :n AND id <> :id');
         $dup->execute([':d' => $direccionId, ':n' => $nombre, ':id' => (int) $id]);
         if ($dup->fetchColumn()) {
-            return ['Ya existe un tipo de evento con ese nombre.'];
+            return ['Ya existe un tipo de comunicado con ese nombre.'];
         }
 
         if ($id) {
@@ -294,11 +294,11 @@ class Evento
     {
         $errores = [];
         $tipos = array_column($this->tipos($dir), 'id');
-        if (!in_array((int) ($d['evento_tipo_id'] ?? 0), array_map('intval', $tipos), true)) $errores[] = 'Elige el tipo de evento.';
-        if (trim($d['titulo'] ?? '') === '')                                         $errores[] = 'Escribe el título del evento.';
+        if (!in_array((int) ($d['evento_tipo_id'] ?? 0), array_map('intval', $tipos), true)) $errores[] = 'Elige el tipo de comunicado.';
+        if (trim($d['titulo'] ?? '') === '')                                         $errores[] = 'Escribe el título del comunicado.';
         $fecha = DateTime::createFromFormat('!Y-m-d', $d['fecha'] ?? '');
-        if (!$fecha)                                                                 $errores[] = 'Indica la fecha del evento.';
-        elseif ($fecha > new DateTime('today +1 year'))                              $errores[] = 'La fecha del evento no es válida.';
+        if (!$fecha)                                                                 $errores[] = 'Indica la fecha del comunicado.';
+        elseif ($fecha > new DateTime('today +1 year'))                              $errores[] = 'La fecha del comunicado no es válida.';
         $hora = trim($d['hora'] ?? '');
         if ($hora !== '' && !preg_match('/^\d{2}:\d{2}$/', $hora))                   $errores[] = 'La hora no es válida.';
         if (($d['lugar_tipo'] ?? '') !== '' && !isset(self::LUGARES[$d['lugar_tipo']])) $errores[] = 'El tipo de lugar no es válido.';
@@ -352,6 +352,59 @@ class Evento
     public function quitarArchivo(int $id): void
     {
         $this->db->prepare('DELETE FROM evento_archivos WHERE id = :id')->execute([':id' => $id]);
+    }
+
+    // ------------------------------------------------------------------
+    //  PORTAL PÚBLICO: sección "Comunicado"
+    // ------------------------------------------------------------------
+
+    /**
+     * Comunicados de todas las direcciones (o de una), del más reciente al más antiguo, con su imagen.
+     * Devuelve [lista, total].
+     */
+    public function comunicadosPublicos(int $pagina, int $porPagina, int $direccionId = 0): array
+    {
+        $where = 'WHERE e.eliminado = 0' . ($direccionId ? ' AND e.direccion_id = :dir' : '');
+        $p = $direccionId ? [':dir' => $direccionId] : [];
+
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM eventos e $where");
+        $stmt->execute($p);
+        $total = (int) $stmt->fetchColumn();
+
+        $offset = max(0, ($pagina - 1) * $porPagina);
+        $stmt = $this->db->prepare(
+            "SELECT e.id, e.titulo, e.fecha, e.hora, e.descripcion, d.siglas, d.nombre AS direccion, t.nombre AS tipo,
+                    (SELECT a.id FROM evento_archivos a WHERE a.evento_id = e.id AND a.tipo = 'imagen' ORDER BY a.id DESC LIMIT 1) AS imagen_id
+             FROM eventos e
+             JOIN direcciones d ON d.id = e.direccion_id
+             JOIN evento_tipos t ON t.id = e.evento_tipo_id
+             $where
+             ORDER BY e.fecha DESC, e.hora DESC, e.id DESC
+             LIMIT " . (int) $porPagina . ' OFFSET ' . (int) $offset
+        );
+        $stmt->execute($p);
+        return [$stmt->fetchAll(), $total];
+    }
+
+    /** Direcciones con al menos un comunicado (para los filtros del portal) */
+    public function direccionesConComunicados(): array
+    {
+        return $this->db->query(
+            'SELECT d.id, d.siglas, d.nombre, COUNT(e.id) AS total
+             FROM direcciones d JOIN eventos e ON e.direccion_id = d.id AND e.eliminado = 0
+             WHERE d.activo = 1 GROUP BY d.id, d.siglas, d.nombre ORDER BY d.id'
+        )->fetchAll();
+    }
+
+    /** Imagen de un comunicado vigente (para mostrarla en el portal sin iniciar sesión) */
+    public function imagenPublica(int $archivoId): ?array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT a.* FROM evento_archivos a JOIN eventos e ON e.id = a.evento_id
+             WHERE a.id = :id AND a.tipo = 'imagen' AND e.eliminado = 0"
+        );
+        $stmt->execute([':id' => $archivoId]);
+        return $stmt->fetch() ?: null;
     }
 
     /** Borrado lógico: el evento deja de verse, pero queda en la base */

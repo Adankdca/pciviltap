@@ -1,7 +1,8 @@
 <?php
 /**
- * MÓDULO DE EVENTOS (panel interno): tablero con indicadores, lista con filtros,
- * captura con texto enriquecido, fotos y PDF, y catálogo de tipos de evento.
+ * MÓDULO DE COMUNICADOS (en el código y la base se llama "eventos"): tablero con indicadores,
+ * lista con filtros, captura con texto enriquecido y UNA imagen, y catálogo de tipos.
+ * Lo que se captura aquí se publica en el portal, sección "Comunicado" (PortalController::comunicados).
  * Lo tienen TODAS las direcciones, cada una con sus propios eventos y tipos.
  *
  * Quién ve qué:
@@ -15,8 +16,6 @@
 class EventoController extends Controller
 {
     private const EXT_IMAGEN = ['jpg', 'jpeg', 'png'];
-    private const EXT_DOC    = ['pdf'];
-    private const MAX_ARCHIVOS = 10;          // por cada guardado
     private const LADO_MAX_FOTO = 1920;       // px: las fotos del celular se reducen al guardarlas
 
     private Evento $eventos;
@@ -79,7 +78,7 @@ class EventoController extends Controller
         $this->vista('eventos/tablero', $this->datosComunes($f) + [
             'activo'  => 'eventos',
             'tab'     => 'tablero',
-            'titulo'  => 'Tablero de eventos',
+            'titulo'  => 'Tablero de comunicados',
             'resumen' => $this->eventos->resumen($f),
             'porTipo' => $this->dir ? $this->eventos->porTipo($f) : $this->eventos->porDireccion($f),
             'porMes'  => $this->eventos->porMes($f),
@@ -94,7 +93,7 @@ class EventoController extends Controller
         $this->vista('eventos/lista', $this->datosComunes($f) + [
             'activo' => 'eventos',
             'tab'    => 'lista',
-            'titulo' => 'Eventos registrados',
+            'titulo' => 'Comunicados registrados',
             'lista'  => $this->eventos->listar($f),
             'ruta'   => 'eventos/lista',
         ], 'panel');
@@ -147,7 +146,7 @@ class EventoController extends Controller
             'qdir'        => $this->qdir(),
             'puedeTipos'  => $this->puedeTipos(),
             'nombreDir'   => $this->nombreDireccion($this->dir),
-            'titulo'      => $ev ? 'Editar evento' : 'Registrar evento',
+            'titulo'      => $ev ? 'Editar comunicado' : 'Registrar comunicado',
             'evento'      => $ev,
             'd'           => $datos,
             'errores'     => $errores,
@@ -190,10 +189,17 @@ class EventoController extends Controller
             $this->redirigir(...$volver);
         }
 
+        $anteriores = $lista && $id ? array_filter($this->eventos->archivos($nuevoId), fn($a) => $a['tipo'] === 'imagen') : [];
         $guardados = $this->guardarArchivos($nuevoId, $lista);
+        if ($guardados) {
+            foreach ($anteriores as $a) {                 // una sola imagen: la nueva reemplaza a la anterior
+                $this->eventos->quitarArchivo((int) $a['id']);
+                @unlink(STORAGE_PATH . '/eventos/' . $a['archivo']);
+            }
+        }
         Bitacora::registrar((int) $this->u['id'], $id ? 'evento.editar' : 'evento.crear',
             'EV-' . str_pad($nuevoId, 5, '0', STR_PAD_LEFT) . ($guardados ? " · $guardados archivo(s)" : ''));
-        flash('success', $id ? 'Evento actualizado.' : 'Evento registrado.');
+        flash('success', $id ? 'Comunicado actualizado.' : 'Comunicado registrado.');
         $this->redirigir('eventos/ver', ['id' => $nuevoId] + $this->qdir());
     }
 
@@ -260,7 +266,7 @@ class EventoController extends Controller
         $this->eventos->quitarArchivo((int) $a['id']);
         @unlink(STORAGE_PATH . '/eventos/' . $a['archivo']);
         Bitacora::registrar((int) $this->u['id'], 'evento.quitar_archivo', 'EV-' . $ev['id'] . ' · ' . $a['nombre_original']);
-        flash('success', 'Archivo quitado.');
+        flash('success', 'Imagen quitada.');
         $this->redirigir('eventos/editar', ['id' => $ev['id']] + $this->qdir());
     }
 
@@ -274,11 +280,11 @@ class EventoController extends Controller
         $ev = $this->eventoDelRequest();
         if (!$this->puedeEliminar($ev)) {
             http_response_code(403);
-            exit('Solo el director de la dirección puede eliminar sus eventos.');
+            exit('Solo el director de la dirección puede eliminar sus comunicados.');
         }
         $this->eventos->eliminar((int) $ev['id'], (int) $this->u['id']);
         Bitacora::registrar((int) $this->u['id'], 'evento.eliminar', 'EV-' . $ev['id'] . ' · ' . $ev['titulo']);
-        flash('success', 'Evento eliminado.');
+        flash('success', 'Comunicado eliminado.');
         $this->redirigir('eventos/lista', $this->qdir());
     }
 
@@ -291,7 +297,7 @@ class EventoController extends Controller
         $this->exigirTipos();
         $dir = $this->dirEscritura();
         $this->vista('eventos/tipos', [
-            'activo' => 'eventos', 'tab' => 'tipos', 'titulo' => 'Tipos de evento',
+            'activo' => 'eventos', 'tab' => 'tipos', 'titulo' => 'Tipos de comunicado',
             'tipos'  => $this->eventos->tiposAdmin($dir), 'dir' => $dir, 'qdir' => $this->qdir($dir),
             'puedeTipos' => true, 'nombreDir' => $this->nombreDireccion($dir),
             'errores' => $_SESSION['tipo_errores'] ?? [],
@@ -314,7 +320,7 @@ class EventoController extends Controller
             $_SESSION['tipo_errores'] = $errores;
         } else {
             Bitacora::registrar((int) $this->u['id'], $id ? 'evento_tipo.editar' : 'evento_tipo.crear', trim($_POST['nombre'] ?? ''));
-            flash('success', $id ? 'Tipo de evento actualizado.' : 'Tipo de evento agregado.');
+            flash('success', $id ? 'Tipo de comunicado actualizado.' : 'Tipo de comunicado agregado.');
         }
         $this->redirigir('eventos/tipos', $this->qdir($dir));
     }
@@ -327,7 +333,7 @@ class EventoController extends Controller
     private function exigirTipos(): void
     {
         if (!$this->puedeTipos()) {
-            flash('danger', 'Solo el director de la dirección administra los tipos de evento.');
+            flash('danger', 'Solo el director de la dirección administra los tipos de comunicado.');
             $this->redirigir('eventos', $this->qdir());
         }
     }
@@ -341,7 +347,8 @@ class EventoController extends Controller
     {
         $fecha = fn($v, $def) => DateTime::createFromFormat('!Y-m-d', (string) $v) ? $v : $def;
         $desde = $fecha($_GET['desde'] ?? '', date('Y-01-01'));
-        $hasta = $fecha($_GET['hasta'] ?? '', date('Y-m-d'));
+        // Por omisión, todo el año en curso: incluye los eventos ya programados con fecha futura
+        $hasta = $fecha($_GET['hasta'] ?? '', date('Y-12-31'));
         if ($desde > $hasta) {
             [$desde, $hasta] = [$hasta, $desde];
         }
@@ -381,7 +388,7 @@ class EventoController extends Controller
         $id = (int) ($_GET['id'] ?? ($_POST['id'] ?? 0));
         $ev = $id ? $this->eventos->porId($id) : null;
         if (!$ev || ((int) $ev['direccion_id'] !== $this->propia && !$this->supervisa)) {
-            flash('danger', 'El evento no existe.');
+            flash('danger', 'El comunicado no existe.');
             $this->redirigir('eventos/lista', $this->qdir());
         }
         $this->dir = (int) $ev['direccion_id'];
@@ -405,38 +412,32 @@ class EventoController extends Controller
     private function exigirEdicion(array $ev): void
     {
         if (!$this->puedeEditar($ev)) {
-            flash('danger', 'Solo quien capturó el evento o el director de su dirección pueden modificarlo.');
+            flash('danger', 'Solo quien capturó el comunicado o el director de su dirección pueden modificarlo.');
             $this->redirigir('eventos/ver', ['id' => $ev['id']] + $this->qdir());
         }
     }
 
     /** Lee $_FILES['archivos'][] (varios) y los valida. Devuelve [lista, error] */
+    /**
+     * Imagen del comunicado: UNA sola (JPG o PNG). Es la que se publica en el portal.
+     * Devuelve [lista (0 o 1 archivo), error].
+     */
     private function archivosRecibidos(): array
     {
-        $f = $_FILES['archivos'] ?? null;
-        $lista = [];
-        if ($f && is_array($f['name'])) {
-            foreach ($f['name'] as $i => $nombre) {
-                if ($f['error'][$i] === UPLOAD_ERR_NO_FILE) continue;
-                $lista[] = ['name' => $nombre, 'tmp_name' => $f['tmp_name'][$i], 'error' => $f['error'][$i], 'size' => $f['size'][$i]];
-            }
+        $f = $_FILES['imagen'] ?? null;
+        if (!$f || $f['error'] === UPLOAD_ERR_NO_FILE) {
+            return [[], null];
         }
-        if (count($lista) > self::MAX_ARCHIVOS) {
-            return [[], 'Puedes subir como máximo ' . self::MAX_ARCHIVOS . ' archivos a la vez.'];
+        if (in_array($f['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || $f['size'] > MAX_UPLOAD_MB * 1048576) {
+            return [[], 'La imagen supera los ' . MAX_UPLOAD_MB . ' MB permitidos.'];
         }
-        if (array_sum(array_column($lista, 'size')) > MAX_UPLOAD_MB * 1048576) {
-            return [[], 'Entre todos los archivos superan los ' . MAX_UPLOAD_MB . ' MB permitidos.'];
+        if ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) {
+            return [[], 'La imagen no se recibió correctamente. Intenta de nuevo.'];
         }
-        foreach ($lista as $a) {
-            $ext = strtolower(pathinfo($a['name'], PATHINFO_EXTENSION));
-            if ($a['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($a['tmp_name'])) {
-                return [[], 'Uno de los archivos no se recibió correctamente (' . basename($a['name']) . ').'];
-            }
-            if (!in_array($ext, array_merge(self::EXT_IMAGEN, self::EXT_DOC), true)) {
-                return [[], 'Formato no permitido (' . basename($a['name']) . '). Usa JPG, PNG o PDF.'];
-            }
+        if (!in_array(strtolower(pathinfo($f['name'], PATHINFO_EXTENSION)), self::EXT_IMAGEN, true)) {
+            return [[], 'La imagen debe ser JPG o PNG.'];
         }
-        return [$lista, null];
+        return [[['name' => $f['name'], 'tmp_name' => $f['tmp_name'], 'error' => $f['error'], 'size' => $f['size']]], null];
     }
 
     /** Guarda los archivos en storage/eventos/<id>/; las fotos grandes se reducen. Devuelve cuántos guardó */
@@ -447,7 +448,7 @@ class EventoController extends Controller
         }
         $carpeta = STORAGE_PATH . '/eventos/' . $eventoId;
         if (!is_dir($carpeta) && !mkdir($carpeta, 0775, true)) {
-            flash('warning', 'El evento se guardó, pero no se pudo crear la carpeta de archivos.');
+            flash('warning', 'El comunicado se guardó, pero no se pudo crear la carpeta de la imagen.');
             return 0;
         }
         $n = 0;
@@ -461,7 +462,7 @@ class EventoController extends Controller
             }
             $mime = (new finfo(FILEINFO_MIME_TYPE))->file($destino) ?: 'application/octet-stream';
             $esImagen = in_array($mime, ['image/jpeg', 'image/png'], true);
-            if (!$esImagen && $mime !== 'application/pdf') {
+            if (!$esImagen) {
                 @unlink($destino);                 // la extensión decía una cosa y el contenido otra
                 continue;
             }

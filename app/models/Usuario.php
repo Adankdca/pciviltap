@@ -52,6 +52,7 @@ class Usuario
             'rol_nombre'   => $u['rol_nombre'],
             'direccion'    => $u['direccion'],
             'ver_todas'    => $u['rol'] === 'admin' || !empty($u['ver_todas']),
+            'administra_cursos' => $u['rol'] === 'admin' || !empty($u['administra_cursos']),
             'debe_cambiar' => !empty($u['debe_cambiar']),
         ];
     }
@@ -105,6 +106,7 @@ class Usuario
         $dirId  = (int) ($d['direccion_id'] ?? 0) ?: null;
         $activo = !empty($d['activo']) ? 1 : 0;
         $todas  = !empty($d['ver_todas']) ? 1 : 0;
+        $cursos = !empty($d['administra_cursos']) ? 1 : 0;
 
         $roles = array_column($this->roles(), 'clave', 'id');
         $dirs  = array_column($this->direcciones(), 'siglas', 'id');
@@ -143,17 +145,17 @@ class Usuario
             return [null, $e];
         }
 
-        $p = [':n' => $nombre, ':c' => $correo, ':r' => $rolId, ':d' => $dirId, ':t' => $todas, ':a' => $activo];
+        $p = [':n' => $nombre, ':c' => $correo, ':r' => $rolId, ':d' => $dirId, ':t' => $todas, ':k' => $cursos, ':a' => $activo];
         if ($id) {
             $this->db->prepare(
-                'UPDATE usuarios SET nombre = :n, correo = :c, rol_id = :r, direccion_id = :d, ver_todas = :t, activo = :a,
-                        actualizado_en = NOW() WHERE id = :id'
+                'UPDATE usuarios SET nombre = :n, correo = :c, rol_id = :r, direccion_id = :d, ver_todas = :t, administra_cursos = :k,
+                        activo = :a, actualizado_en = NOW() WHERE id = :id'
             )->execute($p + [':id' => $id]);
             return [$id, []];
         }
         $this->db->prepare(
-            'INSERT INTO usuarios (nombre, correo, password, rol_id, direccion_id, ver_todas, debe_cambiar, activo)
-             VALUES (:n, :c, :h, :r, :d, :t, 1, :a)'
+            'INSERT INTO usuarios (nombre, correo, password, rol_id, direccion_id, ver_todas, administra_cursos, debe_cambiar, activo)
+             VALUES (:n, :c, :h, :r, :d, :t, :k, 1, :a)'
         )->execute($p + [':h' => $hash]);
         return [(int) $this->db->lastInsertId(), []];
     }

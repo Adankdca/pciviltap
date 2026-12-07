@@ -57,6 +57,11 @@ $v = fn($k) => e((string) ($d[$k] ?? ''));
                             <input type="checkbox" name="ver_todas" value="1" <?= !empty($d['ver_todas']) ? 'checked' : '' ?>>
                             Puede consultar los eventos de <strong>todas las direcciones</strong> (solo lectura; captura únicamente en la suya)<span></span></label>
                     </div>
+                    <div class="pc-solo-dir">
+                        <label class="m-checkbox m-checkbox--solid">
+                            <input type="checkbox" name="administra_cursos" value="1" <?= !empty($d['administra_cursos']) ? 'checked' : '' ?>>
+                            <strong>Administra cursos</strong>: crea cursos y exámenes, ve los resultados de los cursantes y sube sus certificados<span></span></label>
+                    </div>
                     <label class="m-checkbox m-checkbox--solid">
                         <input type="checkbox" name="activo" value="1" <?= !empty($d['activo']) ? 'checked' : '' ?> <?= $esYo ? 'disabled' : '' ?>>
                         Cuenta activa (si se desactiva, no puede entrar; su historial se conserva)<span></span></label>

@@ -105,16 +105,20 @@ function inicio_panel(?array $u = null): string
     return modulos()[$u['direccion'] ?? '']['inicio'] ?? 'panel';
 }
 
-/** Menú del panel: el de su dirección (el capturista, solo eventos); el administrador ve todos y Usuarios */
+/** Menú del panel: el de su dirección (el capturista, solo comunicados) + Cursos si tiene el permiso; el administrador ve todo */
 function menu_panel(?array $u = null): array
 {
     $u = $u ?? usuario_actual();
+    $cursos = ['capacitacion' => ['Cursos', 'flaticon-presentation']];
     if ($u && $u['rol'] === 'admin') {
-        return array_merge(...array_column(modulos(), 'menu')) + ['usuarios' => ['Usuarios', 'flaticon-users']];
+        return array_merge(...array_column(modulos(), 'menu')) + $cursos + ['usuarios' => ['Usuarios', 'flaticon-users']];
     }
     $menu = modulos()[$u['direccion'] ?? '']['menu'] ?? [];
     if (($u['rol'] ?? '') === 'capturista') {
         $menu = array_intersect_key($menu, ['eventos' => 1]);
+    }
+    if (!empty($u['administra_cursos'])) {
+        $menu += $cursos;                       // permiso por usuario (se marca en Usuarios)
     }
     return $menu;
 }
@@ -212,4 +216,45 @@ function reducir_imagen(string $ruta, string $mime, int $ladoMax): void
     }
     $mime === 'image/png' ? imagepng($img, $ruta, 7) : imagejpeg($img, $ruta, 82);
     imagedestroy($img);
+}
+
+/**
+ * Recibe un archivo subido y lo guarda en storage/<carpeta>/ con nombre aleatorio.
+ * $tipos = [extensión => [mimes aceptados]]. Devuelve [ruta relativa a storage, nombre original, mime] o el mensaje de error.
+ * Ejemplo: subir_archivo($_FILES['guia'], 'cursos/3', ['pdf' => ['application/pdf']]);
+ */
+function subir_archivo(?array $f, string $carpeta, array $tipos, string $prefijo = '')
+{
+    if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return 'Selecciona un archivo.';
+    if (in_array($f['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || $f['size'] > MAX_UPLOAD_MB * 1048576) {
+        return 'El archivo supera los ' . MAX_UPLOAD_MB . ' MB permitidos.';
+    }
+    if ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) return 'El archivo no se recibió correctamente. Intenta de nuevo.';
+    $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
+    if (!isset($tipos[$ext])) return 'Formato no permitido. Se aceptan: ' . strtoupper(implode(', ', array_keys($tipos))) . '.';
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
+    if (!in_array($mime, $tipos[$ext], true)) return 'El contenido del archivo no corresponde a su extensión (.' . $ext . ').';
+    $dir = STORAGE_PATH . '/' . $carpeta;
+    if (!is_dir($dir) && !mkdir($dir, 0775, true)) return 'No se pudo preparar la carpeta del archivo.';
+    $nombre = $prefijo . date('Ymd_His') . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
+    if (!move_uploaded_file($f['tmp_name'], "$dir/$nombre")) return 'No se pudo guardar el archivo.';
+    return [$carpeta . '/' . $nombre, mb_substr(basename($f['name']), 0, 250), $mime];
+}
+
+/** Envía al navegador un archivo de storage/ (con verificación de ruta). $ver = true lo muestra en el navegador */
+function servir_archivo(string $relativa, string $mime, string $nombre, bool $ver = false): void
+{
+    $base = realpath(STORAGE_PATH);
+    $ruta = realpath(STORAGE_PATH . '/' . $relativa);
+    if (!$ruta || !$base || strpos($ruta, $base) !== 0 || !is_file($ruta)) {
+        http_response_code(404);
+        exit('Archivo no disponible.');
+    }
+    $enLinea = $ver && in_array($mime, ['application/pdf', 'image/jpeg', 'image/png'], true);
+    header('Content-Type: ' . $mime);
+    header('Content-Length: ' . filesize($ruta));
+    header('Content-Disposition: ' . ($enLinea ? 'inline' : 'attachment') . '; filename="' . str_replace(['"', "\r", "\n"], '', $nombre) . '"');
+    header('X-Content-Type-Options: nosniff');
+    readfile($ruta);
+    exit;
 }
