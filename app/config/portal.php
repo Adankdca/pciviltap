@@ -22,6 +22,7 @@ return [
         ['texto' => 'Trámites en línea', 'clave' => 'tramites', 'icono' => 'flaticon-list-3', 'items' => [
             ['texto' => 'Catálogo de trámites', 'ruta' => 'tramites',         'icono' => 'flaticon-list-3'],
             ['texto' => 'Iniciar trámite',      'ruta' => 'tramite/nuevo',    'icono' => 'flaticon-add'],
+            ['texto' => 'Servicios de emergencias', 'ruta' => 'servicios',    'icono' => 'flaticon-alarm'],
             ['texto' => 'Consultar mi trámite', 'ruta' => 'tramite/consulta', 'icono' => 'flaticon-search'],
         ]],
         ['texto' => 'Comunicado',  'ruta' => 'comunicados', 'icono' => 'flaticon-speech-bubble-1'],

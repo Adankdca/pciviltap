@@ -13,7 +13,7 @@ require __DIR__ . '/../portal/_encabezado.php';
                 <div class="m-portlet__body pc-portlet-pad">
                     <div class="text-center mb-4">
                         <span class="pc-servicio__icono pc-servicio__icono--grande"><i class="flaticon-search"></i></span>
-                        <h3 class="pc-seccion__titulo mt-3 mb-1">Consulta tu trámite</h3>
+                        <h3 class="pc-seccion__titulo mt-3 mb-1">Consulta tu trámite o servicio</h3>
                         <p class="text-muted mb-0">Escribe el folio y la clave de acceso de tu acuse de registro.</p>
                     </div>
 
@@ -38,6 +38,7 @@ require __DIR__ . '/../portal/_encabezado.php';
 
                     <p class="text-center mt-4 mb-0">
                         ¿Aún no tienes folio? <a href="<?= url('tramite/nuevo') ?>">Inicia tu trámite</a>
+                        o <a href="<?= url('servicios') ?>">solicita un servicio de emergencias</a>
                     </p>
                 </div>
             </div>

@@ -117,6 +117,12 @@ function menu_panel(?array $u = null): array
     if (($u['rol'] ?? '') === 'capturista') {
         $menu = array_intersect_key($menu, ['eventos' => 1]);
     }
+    // Trámites/servicios de otras direcciones que el administrador le dio (Usuarios → "También atiende")
+    foreach ($u['atiende'] ?? [] as $sig) {
+        if ($sig === ($u['direccion'] ?? '')) continue;
+        $mod = modulos()[$sig] ?? [];
+        $menu += array_intersect_key($mod['menu'] ?? [], array_flip($mod['atencion'] ?? []));
+    }
     if (!empty($u['administra_cursos'])) {
         $menu += $cursos;                       // permiso por usuario (se marca en Usuarios)
     }
@@ -257,4 +263,41 @@ function servir_archivo(string $relativa, string $mime, string $nombre, bool $ve
     header('X-Content-Type-Options: nosniff');
     readfile($ruta);
     exit;
+}
+
+/**
+ * Convierte un <input type="file" multiple> de $_FILES (arreglos por campo) en una lista de archivos
+ * con la forma de un archivo suelto: [['name' => ..., 'tmp_name' => ..., ...], ...]. Omite los vacíos.
+ */
+function archivos_multiples(?array $f): array
+{
+    if (!$f || !isset($f['name'])) return [];
+    if (!is_array($f['name'])) return ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE ? [] : [$f];
+    $lista = [];
+    foreach (array_keys($f['name']) as $i) {
+        if (($f['error'][$i] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) continue;
+        $lista[] = ['name' => $f['name'][$i], 'type' => $f['type'][$i], 'tmp_name' => $f['tmp_name'][$i],
+                    'error' => $f['error'][$i], 'size' => $f['size'][$i]];
+    }
+    return $lista;
+}
+
+/** Direcciones que tienen trámites o servicios que atender (las que en modulos.php tienen 'atencion') */
+function direcciones_atencion(): array
+{
+    return array_keys(array_filter(modulos(), fn($m) => !empty($m['atencion'])));
+}
+
+/**
+ * ¿El usuario puede atender los trámites/servicios de esa dirección?
+ * El administrador, sí; el capturista, no; el revisor y el director, los de su dirección
+ * y los de las direcciones que el administrador le haya agregado.
+ */
+function puede_atender(string $siglas, ?array $u = null): bool
+{
+    $u = $u ?? usuario_actual();
+    if (!$u) return false;
+    if ($u['rol'] === 'admin') return true;
+    if (!in_array($u['rol'], ['revisor', 'director'], true)) return false;
+    return $u['direccion'] === $siglas || in_array($siglas, $u['atiende'] ?? [], true);
 }

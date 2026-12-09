@@ -8,8 +8,8 @@ class Usuario
     /** Roles y qué hace cada uno (se muestran en la pantalla de usuarios) */
     public const ROLES = [
         'admin'      => 'Todo el sistema, incluida la administración de usuarios.',
-        'director'   => 'Todo en su dirección: eventos, tipos de evento y eliminar; en la DIAR, también autorizar y concluir trámites.',
-        'revisor'    => 'Trámites de la DIAR (revisar, observar, autorizar) y captura de eventos.',
+        'director'   => 'Todo en su dirección: eventos, tipos de evento y eliminar; en la DIAR autoriza y concluye trámites; en la DAE atiende servicios y unidades y ajusta los tipos de servicio.',
+        'revisor'    => 'Atiende los trámites de la DIAR o los servicios y unidades de la DAE, y captura eventos.',
         'capturista' => 'Solo registrar eventos y editar los que él capturó.',
     ];
 
@@ -53,8 +53,15 @@ class Usuario
             'direccion'    => $u['direccion'],
             'ver_todas'    => $u['rol'] === 'admin' || !empty($u['ver_todas']),
             'administra_cursos' => $u['rol'] === 'admin' || !empty($u['administra_cursos']),
+            'atiende'      => self::listaAtiende($u['atiende_extra'] ?? null),   // trámites/servicios de otras direcciones
             'debe_cambiar' => !empty($u['debe_cambiar']),
         ];
+    }
+
+    /** 'DIAR,DAE' → ['DIAR', 'DAE'] (solo direcciones que tienen trámites o servicios) */
+    public static function listaAtiende(?string $csv): array
+    {
+        return array_values(array_intersect(direcciones_atencion(), array_map('trim', explode(',', (string) $csv))));
     }
 
     public function registrarAcceso(int $id): void
@@ -107,6 +114,7 @@ class Usuario
         $activo = !empty($d['activo']) ? 1 : 0;
         $todas  = !empty($d['ver_todas']) ? 1 : 0;
         $cursos = !empty($d['administra_cursos']) ? 1 : 0;
+        $extra  = array_values(array_intersect(direcciones_atencion(), (array) ($d['atiende'] ?? [])));
 
         $roles = array_column($this->roles(), 'clave', 'id');
         $dirs  = array_column($this->direcciones(), 'siglas', 'id');
@@ -120,8 +128,14 @@ class Usuario
             $todas = 1;
         } elseif ($rol) {
             if (!$dirId || !isset($dirs[$dirId])) $e[] = 'Elige la dirección a la que pertenece.';
-            elseif ($rol === 'revisor' && $dirs[$dirId] !== 'DIAR') $e[] = 'El rol de revisor es solo para la DIAR (revisa trámites).';
+            elseif ($rol === 'revisor' && !in_array($dirs[$dirId], direcciones_atencion(), true)) {
+                $e[] = 'El rol de revisor es para las direcciones que atienden trámites o servicios (' . implode(', ', direcciones_atencion()) . ').';
+            }
+            // "También atiende" solo aplica a revisor y director, y no incluye su propia dirección
+            $extra = in_array($rol, ['revisor', 'director'], true) && isset($dirs[$dirId])
+                ? array_values(array_diff($extra, [$dirs[$dirId]])) : [];
         }
+        if ($rol === 'admin') $extra = [];
         if ($correo !== '') {
             $stmt = $this->db->prepare('SELECT id FROM usuarios WHERE correo = :c AND id <> :id');
             $stmt->execute([':c' => $correo, ':id' => (int) $id]);
@@ -145,17 +159,18 @@ class Usuario
             return [null, $e];
         }
 
-        $p = [':n' => $nombre, ':c' => $correo, ':r' => $rolId, ':d' => $dirId, ':t' => $todas, ':k' => $cursos, ':a' => $activo];
+        $p = [':n' => $nombre, ':c' => $correo, ':r' => $rolId, ':d' => $dirId, ':t' => $todas, ':k' => $cursos,
+              ':x' => $extra ? implode(',', $extra) : null, ':a' => $activo];
         if ($id) {
             $this->db->prepare(
                 'UPDATE usuarios SET nombre = :n, correo = :c, rol_id = :r, direccion_id = :d, ver_todas = :t, administra_cursos = :k,
-                        activo = :a, actualizado_en = NOW() WHERE id = :id'
+                        atiende_extra = :x, activo = :a, actualizado_en = NOW() WHERE id = :id'
             )->execute($p + [':id' => $id]);
             return [$id, []];
         }
         $this->db->prepare(
-            'INSERT INTO usuarios (nombre, correo, password, rol_id, direccion_id, ver_todas, administra_cursos, debe_cambiar, activo)
-             VALUES (:n, :c, :h, :r, :d, :t, :k, 1, :a)'
+            'INSERT INTO usuarios (nombre, correo, password, rol_id, direccion_id, ver_todas, administra_cursos, atiende_extra, debe_cambiar, activo)
+             VALUES (:n, :c, :h, :r, :d, :t, :k, :x, 1, :a)'
         )->execute($p + [':h' => $hash]);
         return [(int) $this->db->lastInsertId(), []];
     }

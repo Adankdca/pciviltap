@@ -17,9 +17,9 @@ class PanelController extends Controller
     public function __construct()
     {
         $this->requiereRoles(['revisor', 'director', 'admin']);
-        // Los trámites son de la DIAR: otra dirección va a su propio módulo
+        // Los trámites son de la DIAR (o de quien el administrador le dio acceso): los demás van a su propio módulo
         $u = usuario_actual();
-        if ($u['rol'] !== 'admin' && $u['direccion'] !== 'DIAR') {
+        if (!puede_atender('DIAR', $u)) {
             $this->redirigir(inicio_panel($u));
         }
         $this->tramites = new Tramite();

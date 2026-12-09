@@ -1,15 +1,16 @@
 /**
  * Pantalla de usuarios (administrador):
  *  - El administrador no lleva dirección: se ocultan dirección y "consultar todas".
- *  - Texto de ayuda con lo que hace el rol; aviso si el revisor no es de la DIAR.
+ *  - Texto de ayuda con lo que hace el rol; aviso si el revisor no es de una dirección con trámites o servicios.
+ *  - "También atiende": solo para revisor y director, sin su propia dirección.
  *  - Botón para copiar la contraseña temporal.
  *  - Confirmación en dos pasos de "Restablecer contraseña".
  */
 document.addEventListener('DOMContentLoaded', function () {
     var ayuda = {
         admin: 'Todo el sistema, incluida la administración de usuarios. No pertenece a una dirección.',
-        director: 'Todo en su dirección: eventos, tipos de evento y eliminar; en la DIAR también autoriza y concluye trámites.',
-        revisor: 'Solo para la DIAR: revisa, observa y autoriza trámites; también captura eventos.',
+        director: 'Todo en su dirección: eventos, tipos de evento y eliminar; en la DIAR autoriza y concluye trámites; en la DAE atiende servicios y unidades.',
+        revisor: 'Para la DIAR o la DAE: atiende sus trámites o servicios y captura eventos.',
         capturista: 'Solo registra eventos y edita los que él capturó.'
     };
     var rol = document.getElementById('pc_rol');
@@ -21,10 +22,23 @@ document.addEventListener('DOMContentLoaded', function () {
         dir.required = clave !== 'admin' && clave !== '';
         var texto = ayuda[clave] || '';
         var dop = dir.options[dir.selectedIndex];
-        if (clave === 'revisor' && dop && dop.value && dop.getAttribute('data-siglas') !== 'DIAR') {
-            texto = 'El revisor es solo para la DIAR. Para otra dirección usa Director o Capturista.';
+        var siglas = dop && dop.value ? dop.getAttribute('data-siglas') : '';
+        var atiende = document.getElementById('pc_atiende');
+        var conAtencion = atiende ? Array.prototype.map.call(atiende.querySelectorAll('[data-siglas]'), function (l) { return l.getAttribute('data-siglas'); }) : [];
+        if (clave === 'revisor' && siglas && conAtencion.indexOf(siglas) < 0) {
+            texto = 'El revisor es solo para ' + conAtencion.join(' y ') + '. Para otra dirección usa Director o Capturista.';
         }
         document.getElementById('pc_rol_ayuda').textContent = texto;
+        if (atiende) {
+            var aplica = clave === 'revisor' || clave === 'director';
+            atiende.hidden = !aplica;
+            atiende.querySelectorAll('[data-siglas]').forEach(function (l) {
+                var propia = l.getAttribute('data-siglas') === siglas;
+                if (propia) l.style.setProperty('display', 'none', 'important');   // .d-block de Bootstrap usa !important
+                else l.style.removeProperty('display');
+                if (propia || !aplica) l.querySelector('input').checked = false;
+            });
+        }
     }
     if (rol && dir) {
         rol.addEventListener('change', actualizar);

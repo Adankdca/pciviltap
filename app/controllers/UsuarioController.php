@@ -28,6 +28,7 @@ class UsuarioController extends Controller
             'activo' => 'usuarios', 'titulo' => 'Usuarios',
             'lista' => $this->usuarios->listar($f), 'f' => $f,
             'roles' => $this->usuarios->roles(), 'direcciones' => $this->usuarios->direcciones(),
+            'atencion' => direcciones_atencion(),
         ], 'panel');
     }
 
@@ -52,6 +53,7 @@ class UsuarioController extends Controller
             'usr' => $usr, 'd' => $d, 'errores' => $errores,
             'temporal' => $temporal && $usr && $temporal['id'] === (int) $usr['id'] ? $temporal['clave'] : null,
             'roles' => $this->usuarios->roles(), 'direcciones' => $this->usuarios->direcciones(),
+            'atencion' => direcciones_atencion(),
             'esYo' => $usr && (int) $usr['id'] === (int) usuario_actual()['id'],
             'scripts' => ['js/usuarios.js'],
         ], 'panel');
@@ -78,7 +80,7 @@ class UsuarioController extends Controller
         $detalle = $u['correo'] . ' · ' . $u['rol'] . ($u['direccion'] ? ' · ' . $u['direccion'] : '');
         if ($id) {
             $cambios = [];
-            foreach (['nombre' => 'nombre', 'correo' => 'correo', 'rol' => 'rol', 'direccion' => 'dirección', 'ver_todas' => 'consultar todas', 'administra_cursos' => 'administra cursos', 'activo' => 'activo'] as $k => $txt) {
+            foreach (['nombre' => 'nombre', 'correo' => 'correo', 'rol' => 'rol', 'direccion' => 'dirección', 'ver_todas' => 'consultar todas', 'administra_cursos' => 'administra cursos', 'atiende_extra' => 'también atiende', 'activo' => 'activo'] as $k => $txt) {
                 if ((string) $antes[$k] !== (string) $u[$k]) $cambios[] = "$txt: " . ($antes[$k] ?? '—') . ' → ' . ($u[$k] ?? '—');
             }
             Bitacora::registrar((int) usuario_actual()['id'], 'usuario.editar', $detalle . ($cambios ? ' (' . implode('; ', $cambios) . ')' : ''));

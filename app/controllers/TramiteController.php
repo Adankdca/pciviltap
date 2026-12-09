@@ -150,6 +150,13 @@ class TramiteController extends Controller
                 $error = 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.';
             } else {
                 $clave = strtoupper(trim($_POST['clave'] ?? ''));
+                // Los folios DAE-... son servicios de la Dirección de Administración de la Emergencia
+                if (str_starts_with($folio, 'DAE-') && ($s = (new Servicio())->verificarAcceso($folio, $clave))) {
+                    unset($_SESSION['consulta_intentos']);
+                    session_regenerate_id(true);
+                    $_SESSION['servicios'][$s['folio']] = true;
+                    $this->redirigir('servicios/ver', ['folio' => $s['folio']]);
+                }
                 $t = $this->tramites->verificarAcceso($folio, $clave);
                 if ($t) {
                     unset($_SESSION['consulta_intentos']);

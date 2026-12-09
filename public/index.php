@@ -46,6 +46,14 @@ $rutas = [
     'cursos/examen'         => ['CursoPublicoController', 'examen'],
     'cursos/examen-enviar'  => ['CursoPublicoController', 'enviarExamen'],
     'cursos/certificado'    => ['CursoPublicoController', 'certificado'],
+    // Servicios de la DAE (portal)
+    'servicios'             => ['ServicioPublicoController', 'index'],
+    'servicios/solicitar'   => ['ServicioPublicoController', 'solicitar'],
+    'servicios/registrado'  => ['ServicioPublicoController', 'registrado'],
+    'servicios/ver'         => ['ServicioPublicoController', 'ver'],
+    'servicios/subir'       => ['ServicioPublicoController', 'subir'],
+    'servicios/archivo'     => ['ServicioPublicoController', 'archivo'],
+    'servicios/salir'       => ['ServicioPublicoController', 'salir'],
     'datos-personales' => ['PortalController', 'datosPersonales'],
 
     // Acceso del personal
@@ -109,6 +117,25 @@ $rutas = [
     'tramite/pago'       => ['TramiteController', 'subirPago'],
     'tramite/documento'  => ['TramiteController', 'documento'],
     'tramite/salir'      => ['TramiteController', 'salir'],
+
+    // Panel DAE: servicios y unidades
+    'dae/servicios'          => ['ServicioController', 'index'],
+    'dae/servicio'           => ['ServicioController', 'ver'],
+    'dae/accion'             => ['ServicioController', 'accion'],
+    'dae/adjuntar'           => ['ServicioController', 'adjuntar'],
+    'dae/archivo'            => ['ServicioController', 'archivo'],
+    'dae/tipos'              => ['ServicioController', 'tipos'],
+    'unidades'               => ['UnidadController', 'index'],
+    'unidades/nueva'         => ['UnidadController', 'nueva'],
+    'unidades/editar'        => ['UnidadController', 'editar'],
+    'unidades/guardar'       => ['UnidadController', 'guardar'],
+    'unidades/ver'           => ['UnidadController', 'ver'],
+    'unidades/foto'          => ['UnidadController', 'foto'],
+    'unidades/fotos'         => ['UnidadController', 'subirFotosPost'],
+    'unidades/foto-accion'   => ['UnidadController', 'fotoAccion'],
+    'unidades/mantenimiento' => ['UnidadController', 'mantenimiento'],
+    'unidades/mantenimiento-quitar' => ['UnidadController', 'quitarMantenimiento'],
+    'unidades/factura'       => ['UnidadController', 'factura'],
 ];
 
 $ruta = $_GET['r'] ?? 'inicio';
