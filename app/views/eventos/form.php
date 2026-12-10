@@ -83,7 +83,10 @@ $esAdmin = usuario_actual()['rol'] === 'admin';
             </div>
 
             <div class="col-lg-4">
-                <div class="m-portlet">
+                <?php /* Sección "¿Dónde?" oculta a petición del área. Los campos siguen en el formulario para que,
+                         al editar un comunicado que ya tenía colonia, lugar o GPS, esos datos no se borren.
+                         Para volver a mostrarla, quita el atributo hidden. */ ?>
+                <div class="m-portlet" hidden>
                     <div class="m-portlet__body pc-portlet-pad">
                         <h4 class="pc-subtitulo mt-0">¿Dónde?</h4>
                         <div class="form-group"><label>Colonia o comunidad</label>

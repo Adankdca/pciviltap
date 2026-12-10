@@ -14,26 +14,11 @@ $q = fn(array $extra) => url('eventos/lista', array_filter(['dir' => $qdir['dir'
 
     <?php require __DIR__ . '/_filtros.php'; ?>
 
-    <!-- Indicadores -->
+    <!-- Indicador: total de comunicados (personas, colonias y lugares se ocultaron a petición del área) -->
     <div class="row">
         <div class="col-sm-6 col-xl-3 mb-4">
             <div class="pc-kpi"><span class="pc-kpi__icono"><i class="flaticon-event-calendar-symbol"></i></span>
                 <span><strong><?= number_format($r['eventos']) ?></strong><small>Comunicados</small></span></div>
-        </div>
-        <div class="col-sm-6 col-xl-3 mb-4">
-            <div class="pc-kpi"><span class="pc-kpi__icono"><i class="flaticon-users"></i></span>
-                <span><strong><?= number_format($r['asistentes']) ?></strong>
-                    <small>Personas atendidas<?= $r['mujeres'] + $r['hombres'] ? ' · ' . number_format($r['mujeres']) . ' M / ' . number_format($r['hombres']) . ' H' : '' ?></small></span></div>
-        </div>
-        <div class="col-sm-6 col-xl-3 mb-4">
-            <div class="pc-kpi"><span class="pc-kpi__icono"><i class="flaticon-placeholder-2"></i></span>
-                <span><strong><?= number_format($r['colonias'] + $r['comunidades']) ?></strong>
-                    <small><?= number_format($r['colonias']) ?> colonias · <?= number_format($r['comunidades']) ?> comunidades</small></span></div>
-        </div>
-        <div class="col-sm-6 col-xl-3 mb-4">
-            <div class="pc-kpi"><span class="pc-kpi__icono"><i class="flaticon-home-2"></i></span>
-                <span><strong><?= number_format($r['escuelas'] + $r['inmuebles']) ?></strong>
-                    <small><?= number_format($r['escuelas']) ?> escuelas · <?= number_format($r['inmuebles']) ?> inmuebles</small></span></div>
         </div>
     </div>
 
