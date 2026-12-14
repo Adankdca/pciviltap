@@ -3,15 +3,16 @@
  *  - El administrador no lleva dirección: se ocultan dirección y "consultar todas".
  *  - Texto de ayuda con lo que hace el rol; aviso si el revisor no es de una dirección con trámites o servicios.
  *  - "También atiende": solo para revisor y director, sin su propia dirección.
+ *  - "Captura en la Bitácora de emergencias": solo para capturista.
  *  - Botón para copiar la contraseña temporal.
  *  - Confirmación en dos pasos de "Restablecer contraseña".
  */
 document.addEventListener('DOMContentLoaded', function () {
     var ayuda = {
         admin: 'Todo el sistema, incluida la administración de usuarios. No pertenece a una dirección.',
-        director: 'Todo en su dirección: eventos, tipos de evento y eliminar; en la DIAR autoriza y concluye trámites; en la DAE atiende servicios y unidades.',
-        revisor: 'Para la DIAR o la DAE: atiende sus trámites o servicios y captura eventos.',
-        capturista: 'Solo registra eventos y edita los que él capturó.'
+        director: 'Todo en su dirección: eventos, tipos de evento y eliminar; en la DIAR autoriza y concluye trámites; en la DAE atiende servicios y unidades; en la DDSR administra sus documentos.',
+        revisor: 'Para la DIAR, la DAE o la DDSR: atiende sus trámites, servicios o documentos y captura eventos.',
+        capturista: 'Solo registra comunicados y edita los que él capturó. Con permiso, también registra en la Bitácora de emergencias.'
     };
     var rol = document.getElementById('pc_rol');
     var dir = document.getElementById('pc_dir');
@@ -26,9 +27,15 @@ document.addEventListener('DOMContentLoaded', function () {
         var atiende = document.getElementById('pc_atiende');
         var conAtencion = atiende ? Array.prototype.map.call(atiende.querySelectorAll('[data-siglas]'), function (l) { return l.getAttribute('data-siglas'); }) : [];
         if (clave === 'revisor' && siglas && conAtencion.indexOf(siglas) < 0) {
-            texto = 'El revisor es solo para ' + conAtencion.join(' y ') + '. Para otra dirección usa Director o Capturista.';
+            var lista = conAtencion.length > 1 ? conAtencion.slice(0, -1).join(', ') + ' y ' + conAtencion[conAtencion.length - 1] : conAtencion.join('');
+            texto = 'El revisor es solo para ' + lista + '. Para otra dirección usa Director o Capturista.';
         }
         document.getElementById('pc_rol_ayuda').textContent = texto;
+        var capBit = document.getElementById('pc_cap_bitacora');
+        if (capBit) {
+            capBit.hidden = clave !== 'capturista';
+            if (clave !== 'capturista') capBit.querySelector('input').checked = false;
+        }
         if (atiende) {
             var aplica = clave === 'revisor' || clave === 'director';
             atiende.hidden = !aplica;

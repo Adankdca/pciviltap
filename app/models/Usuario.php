@@ -8,9 +8,9 @@ class Usuario
     /** Roles y qué hace cada uno (se muestran en la pantalla de usuarios) */
     public const ROLES = [
         'admin'      => 'Todo el sistema, incluida la administración de usuarios.',
-        'director'   => 'Todo en su dirección: eventos, tipos de evento y eliminar; en la DIAR autoriza y concluye trámites; en la DAE atiende servicios y unidades y ajusta los tipos de servicio.',
-        'revisor'    => 'Atiende los trámites de la DIAR o los servicios y unidades de la DAE, y captura eventos.',
-        'capturista' => 'Solo registrar eventos y editar los que él capturó.',
+        'director'   => 'Todo en su dirección: eventos, tipos de evento y eliminar; en la DIAR autoriza y concluye trámites; en la DAE atiende servicios y unidades y ajusta los tipos de servicio; en la DDSR administra sus documentos.',
+        'revisor'    => 'Atiende los trámites de la DIAR, los servicios y unidades de la DAE o los documentos de la DDSR, y captura eventos.',
+        'capturista' => 'Solo registrar comunicados y editar los que él capturó. Puede registrar en la Bitácora de emergencias si el administrador se lo permite.',
     ];
 
     private PDO $db;
@@ -54,6 +54,7 @@ class Usuario
             'ver_todas'    => $u['rol'] === 'admin' || !empty($u['ver_todas']),
             'administra_cursos' => $u['rol'] === 'admin' || !empty($u['administra_cursos']),
             'atiende'      => self::listaAtiende($u['atiende_extra'] ?? null),   // trámites/servicios de otras direcciones
+            'captura_bitacora' => ($u['rol'] ?? '') === 'capturista' && !empty($u['captura_bitacora']),
             'debe_cambiar' => !empty($u['debe_cambiar']),
         ];
     }
@@ -136,6 +137,8 @@ class Usuario
                 ? array_values(array_diff($extra, [$dirs[$dirId]])) : [];
         }
         if ($rol === 'admin') $extra = [];
+        // "Captura en la Bitácora de emergencias": permiso que el administrador da a un capturista
+        $bitacora = $rol === 'capturista' && !empty($d['captura_bitacora']) ? 1 : 0;
         if ($correo !== '') {
             $stmt = $this->db->prepare('SELECT id FROM usuarios WHERE correo = :c AND id <> :id');
             $stmt->execute([':c' => $correo, ':id' => (int) $id]);
@@ -160,17 +163,17 @@ class Usuario
         }
 
         $p = [':n' => $nombre, ':c' => $correo, ':r' => $rolId, ':d' => $dirId, ':t' => $todas, ':k' => $cursos,
-              ':x' => $extra ? implode(',', $extra) : null, ':a' => $activo];
+              ':x' => $extra ? implode(',', $extra) : null, ':b' => $bitacora, ':a' => $activo];
         if ($id) {
             $this->db->prepare(
                 'UPDATE usuarios SET nombre = :n, correo = :c, rol_id = :r, direccion_id = :d, ver_todas = :t, administra_cursos = :k,
-                        atiende_extra = :x, activo = :a, actualizado_en = NOW() WHERE id = :id'
+                        atiende_extra = :x, captura_bitacora = :b, activo = :a, actualizado_en = NOW() WHERE id = :id'
             )->execute($p + [':id' => $id]);
             return [$id, []];
         }
         $this->db->prepare(
-            'INSERT INTO usuarios (nombre, correo, password, rol_id, direccion_id, ver_todas, administra_cursos, atiende_extra, debe_cambiar, activo)
-             VALUES (:n, :c, :h, :r, :d, :t, :k, :x, 1, :a)'
+            'INSERT INTO usuarios (nombre, correo, password, rol_id, direccion_id, ver_todas, administra_cursos, atiende_extra, captura_bitacora, debe_cambiar, activo)
+             VALUES (:n, :c, :h, :r, :d, :t, :k, :x, :b, 1, :a)'
         )->execute($p + [':h' => $hash]);
         return [(int) $this->db->lastInsertId(), []];
     }

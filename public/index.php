@@ -46,6 +46,9 @@ $rutas = [
     'cursos/examen'         => ['CursoPublicoController', 'examen'],
     'cursos/examen-enviar'  => ['CursoPublicoController', 'enviarExamen'],
     'cursos/certificado'    => ['CursoPublicoController', 'certificado'],
+    // Documentos DDSR (portal)
+    'documentos'            => ['DocumentoPublicoController', 'index'],
+    'documentos/archivo'    => ['DocumentoPublicoController', 'archivo'],
     // Servicios de la DAE (portal)
     'servicios'             => ['ServicioPublicoController', 'index'],
     'servicios/solicitar'   => ['ServicioPublicoController', 'solicitar'],
@@ -117,6 +120,30 @@ $rutas = [
     'tramite/pago'       => ['TramiteController', 'subirPago'],
     'tramite/documento'  => ['TramiteController', 'documento'],
     'tramite/salir'      => ['TramiteController', 'salir'],
+
+    // Bitácora de emergencias (panel, solo interno)
+    'bitacora'               => ['BitacoraController', 'index'],
+    'bitacora/tablero'       => ['BitacoraController', 'tablero'],
+    'bitacora/nuevo'         => ['BitacoraController', 'nuevo'],
+    'bitacora/editar'        => ['BitacoraController', 'editar'],
+    'bitacora/guardar'       => ['BitacoraController', 'guardar'],
+    'bitacora/ver'           => ['BitacoraController', 'ver'],
+    'bitacora/eliminar'      => ['BitacoraController', 'eliminar'],
+    'bitacora/cronometria'   => ['BitacoraController', 'cronometria'],
+    'bitacora/fila'          => ['BitacoraController', 'fila'],
+    'bitacora/fila-quitar'   => ['BitacoraController', 'quitarFila'],
+    'bitacora/fotos'         => ['BitacoraController', 'fotos'],
+    'bitacora/foto'          => ['BitacoraController', 'foto'],
+    'bitacora/foto-accion'   => ['BitacoraController', 'fotoAccion'],
+    'bitacora/catalogos'     => ['BitacoraController', 'catalogos'],
+
+    // Panel DDSR: documentos
+    'ddsr/documentos'        => ['DocumentoController', 'index'],
+    'ddsr/carpeta-guardar'   => ['DocumentoController', 'guardarCarpeta'],
+    'ddsr/carpeta-quitar'    => ['DocumentoController', 'quitarCarpeta'],
+    'ddsr/subir'             => ['DocumentoController', 'subir'],
+    'ddsr/archivo-renombrar' => ['DocumentoController', 'renombrarArchivo'],
+    'ddsr/archivo-quitar'    => ['DocumentoController', 'quitarArchivo'],
 
     // Panel DAE: servicios y unidades
     'dae/servicios'          => ['ServicioController', 'index'],

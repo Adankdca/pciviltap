@@ -10,8 +10,10 @@ function e(?string $texto): string
 /** Genera una URL interna: url('tickets/ver', ['id' => 5]) */
 function url(string $ruta, array $params = []): string
 {
+    $ancla = $params['#'] ?? null;                  // ['#' => 'fotos'] → ...#fotos (para volver a una sección)
+    unset($params['#']);
     $params = ['r' => $ruta] + $params;
-    return BASE_URL . 'index.php?' . http_build_query($params);
+    return BASE_URL . 'index.php?' . http_build_query($params) . ($ancla ? '#' . rawurlencode($ancla) : '');
 }
 
 /** Token CSRF: evita que otro sitio envíe formularios en nombre del usuario */
@@ -116,6 +118,8 @@ function menu_panel(?array $u = null): array
     $menu = modulos()[$u['direccion'] ?? '']['menu'] ?? [];
     if (($u['rol'] ?? '') === 'capturista') {
         $menu = array_intersect_key($menu, ['eventos' => 1]);
+        // Capturista al que el administrador le permitió registrar en la Bitácora de emergencias
+        if (!empty($u['captura_bitacora'])) $menu = ['bitacora' => modulos()['DAE']['menu']['bitacora']] + $menu;
     }
     // Trámites/servicios de otras direcciones que el administrador le dio (Usuarios → "También atiende")
     foreach ($u['atiende'] ?? [] as $sig) {
@@ -229,11 +233,15 @@ function reducir_imagen(string $ruta, string $mime, int $ladoMax): void
  * $tipos = [extensión => [mimes aceptados]]. Devuelve [ruta relativa a storage, nombre original, mime] o el mensaje de error.
  * Ejemplo: subir_archivo($_FILES['guia'], 'cursos/3', ['pdf' => ['application/pdf']]);
  */
-function subir_archivo(?array $f, string $carpeta, array $tipos, string $prefijo = '')
+function subir_archivo(?array $f, string $carpeta, array $tipos, string $prefijo = '', ?int $maxMb = null)
 {
+    $maxMb = $maxMb ?? MAX_UPLOAD_MB;
     if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return 'Selecciona un archivo.';
-    if (in_array($f['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || $f['size'] > MAX_UPLOAD_MB * 1048576) {
-        return 'El archivo supera los ' . MAX_UPLOAD_MB . ' MB permitidos.';
+    if ($f['error'] === UPLOAD_ERR_INI_SIZE) {
+        return 'El archivo supera el límite del servidor (upload_max_filesize = ' . ini_get('upload_max_filesize') . ' en php.ini).';
+    }
+    if ($f['error'] === UPLOAD_ERR_FORM_SIZE || $f['size'] > $maxMb * 1048576) {
+        return 'El archivo supera los ' . $maxMb . ' MB permitidos.';
     }
     if ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) return 'El archivo no se recibió correctamente. Intenta de nuevo.';
     $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
@@ -300,4 +308,22 @@ function puede_atender(string $siglas, ?array $u = null): bool
     if ($u['rol'] === 'admin') return true;
     if (!in_array($u['rol'], ['revisor', 'director'], true)) return false;
     return $u['direccion'] === $siglas || in_array($siglas, $u['atiende'] ?? [], true);
+}
+
+/**
+ * Bitácora de emergencias: la usan la DAE (revisor y director), el administrador, quien tenga acceso
+ * extra a la DAE y el capturista al que el administrador le marcó "Captura en la bitácora".
+ */
+function puede_bitacora(?array $u = null): bool
+{
+    $u = $u ?? usuario_actual();
+    if (!$u) return false;
+    return puede_atender('DAE', $u) || ($u['rol'] === 'capturista' && !empty($u['captura_bitacora']));
+}
+
+/** Catálogos de la bitácora y eliminar eventos: el director de la DAE y el administrador */
+function administra_bitacora(?array $u = null): bool
+{
+    $u = $u ?? usuario_actual();
+    return $u && ($u['rol'] === 'admin' || ($u['rol'] === 'director' && $u['direccion'] === 'DAE'));
 }

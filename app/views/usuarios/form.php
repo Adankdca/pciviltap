@@ -58,13 +58,19 @@ $v = fn($k) => e((string) ($d[$k] ?? ''));
                             <input type="checkbox" name="ver_todas" value="1" <?= !empty($d['ver_todas']) ? 'checked' : '' ?>>
                             Puede consultar los eventos de <strong>todas las direcciones</strong> (solo lectura; captura únicamente en la suya)<span></span></label>
                     </div>
+                    <div class="pc-solo-capturista" id="pc_cap_bitacora">
+                        <label class="m-checkbox m-checkbox--solid">
+                            <input type="checkbox" name="captura_bitacora" value="1" <?= !empty($d['captura_bitacora']) ? 'checked' : '' ?>>
+                            Captura en la <strong>Bitácora de emergencias</strong> (registra eventos atendidos; no elimina ni edita catálogos)<span></span></label>
+                    </div>
                     <div class="pc-solo-atiende" id="pc_atiende">
                         <label class="d-block mb-1">También atiende <small class="text-muted">(además de su dirección; solo revisor y director)</small></label>
                         <?php $marcadas = isset($d['atiende']) ? (array) $d['atiende'] : Usuario::listaAtiende($d['atiende_extra'] ?? null); ?>
                         <?php foreach ($atencion as $sig): ?>
                             <label class="m-checkbox m-checkbox--solid d-block" data-siglas="<?= e($sig) ?>">
                                 <input type="checkbox" name="atiende[]" value="<?= e($sig) ?>" <?= in_array($sig, $marcadas, true) ? 'checked' : '' ?>>
-                                <?= $sig === 'DIAR' ? 'Los <strong>trámites de la DIAR</strong>' : ($sig === 'DAE' ? 'Los <strong>servicios y unidades de la DAE</strong>' : e($sig)) ?><span></span></label>
+                                <?= ['DIAR' => 'Los <strong>trámites de la DIAR</strong>', 'DAE' => 'Los <strong>servicios y unidades de la DAE</strong>',
+                                       'DDSR' => 'Los <strong>documentos de la DDSR</strong> (lo que se publica en el portal)'][$sig] ?? e($sig) ?><span></span></label>
                         <?php endforeach; ?>
                     </div>
                     <div class="pc-solo-dir">

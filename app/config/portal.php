@@ -17,6 +17,7 @@ return [
         ['texto' => 'Inicio',      'ruta' => 'inicio', 'icono' => 'flaticon-home-2'],
         ['texto' => 'Conócenos',   'ruta' => 'conocenos', 'icono' => 'flaticon-users'],
         ['texto' => 'Normatividad','ruta' => 'normatividad', 'icono' => 'flaticon-file-1'],
+        ['texto' => 'Documentos DDSR', 'ruta' => 'documentos', 'icono' => 'flaticon-folder-1'],
         ['texto' => 'SPCM', 'icono' => 'flaticon-security', 'items' => 'spcm'],   // toma los items de 'spcm'
         // Submenú con opciones fijas: 'items' es un arreglo y 'clave' marca la opción activa
         ['texto' => 'Trámites en línea', 'clave' => 'tramites', 'icono' => 'flaticon-list-3', 'items' => [

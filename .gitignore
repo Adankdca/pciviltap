@@ -23,6 +23,12 @@ storage/servicios/*
 !storage/servicios/.gitkeep
 storage/unidades/*
 !storage/unidades/.gitkeep
+# Documentos DDSR (PDF, presentaciones): pesan mucho; se respaldan aparte, no en el repositorio
+storage/documentos/*
+!storage/documentos/.gitkeep
+# Fotos de la Bitácora de emergencias
+storage/bitacora/*
+!storage/bitacora/.gitkeep
 
 # ---- Configuración local con contraseñas (si después se separa) ----
 app/config/config.local.php

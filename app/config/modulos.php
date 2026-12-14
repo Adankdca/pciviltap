@@ -3,7 +3,8 @@
  * MÓDULOS DEL PANEL POR DIRECCIÓN
  * Qué menú ve cada dirección y a qué página llega al iniciar sesión.
  * Todas las direcciones tienen el módulo de COMUNICADOS (en el código: eventos), cada una con los suyos;
- * la DIAR además tiene los trámites y la DAE sus servicios (poda, ambulancia) y el registro de unidades. El administrador ve los menús de todas.
+ * la DIAR además tiene los trámites, la DAE sus servicios (poda, ambulancia), la Bitácora de emergencias y el registro de unidades,
+ * y la DDSR el explorador de documentos que se publica en el portal. El administrador ve los menús de todas.
  * La Dirección General (DG) y el administrador pueden consultar los eventos de todas las direcciones.
  *
  * 'atencion' = las opciones de trámites/servicios de la dirección. Solo las ven sus usuarios
@@ -26,11 +27,16 @@ return [
         'inicio' => 'dae/servicios',
         'menu'   => [
             'dae/servicios' => ['Servicios', 'flaticon-alarm'],
+            'bitacora'      => ['Bitácora',  'flaticon-list-3'],
             'unidades'      => ['Unidades',  'flaticon-truck'],
         ] + $eventos,
-        'atencion' => ['dae/servicios', 'unidades'],
+        'atencion' => ['dae/servicios', 'bitacora', 'unidades'],
     ],
-    'DDSR' => ['inicio' => 'eventos', 'menu' => $eventos],
+    'DDSR' => [
+        'inicio'   => 'eventos',
+        'menu'     => ['ddsr/documentos' => ['Documentos', 'flaticon-folder-1']] + $eventos,
+        'atencion' => ['ddsr/documentos'],
+    ],
     'DAT'  => ['inicio' => 'eventos', 'menu' => $eventos],
     'DG'   => ['inicio' => 'eventos', 'menu' => $eventos],
 ];
