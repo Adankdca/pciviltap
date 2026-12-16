@@ -11,7 +11,7 @@ $pintar = function (array $ids, int $nivel) use (&$pintar, $arbol, $actual, $abi
         $esActual = $actual && (int) $actual['id'] === $id;
         $abierta = isset($abiertas[$id]);
         $link = '<a href="' . e($docUrl($id)) . '" class="pc-arbol__link' . ($esActual ? ' pc-arbol__link--actual' : '') . '"'
-              . ($esActual ? ' aria-current="page"' : '') . ' title="' . e($c['nombre']) . '">'
+              . ($esActual ? ' aria-current="page"' : '') . '>'
               . '<i class="fas fa-folder' . ($abierta ? '-open' : '') . '"></i><span>' . e($c['nombre']) . '</span>'
               . ($c['arch_total'] ? '<small>' . (int) $c['arch_total'] . '</small>' : '') . '</a>';
         if ($c['hijas']) {

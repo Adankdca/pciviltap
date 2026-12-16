@@ -33,7 +33,7 @@ class DocumentoController extends Controller
             'hijas' => $actual ? $actual['hijas'] : Documento::raices($arbol),
             'archivos' => $actual ? $this->docs->archivos($id) : [],
             'limite' => $this->limiteSubida(),
-            'scripts' => ['js/dae.js', 'js/documentos_panel.js'],
+            'scripts' => ['js/dae.js', 'js/documentos_panel.js', 'js/arbol_tooltip.js'],
         ], 'panel');
     }
 

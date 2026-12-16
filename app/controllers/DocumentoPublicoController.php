@@ -37,7 +37,7 @@ class DocumentoPublicoController extends Controller
             'q' => $q, 'resultados' => $resultados,
             'recientes' => !$actual && $resultados === null ? $this->docs->recientes($this->dirId) : [],
             'estilos' => ['vendors/glightbox/glightbox.min.css'],
-            'scripts' => ['vendors/glightbox/glightbox.min.js', 'js/documentos.js'],
+            'scripts' => ['vendors/glightbox/glightbox.min.js', 'js/documentos.js', 'js/arbol_tooltip.js'],
         ]);
     }
 
