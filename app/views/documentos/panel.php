@@ -31,7 +31,7 @@ $quitar = function (string $accion, int $id, string $texto) {
         <a href="<?= url('documentos', $cid ? ['c' => $cid] : []) ?>" target="_blank" rel="noopener" class="btn btn-sm btn-link pc-color ml-auto text-nowrap"><i class="la la-external-link"></i> Ver en el portal</a>
     </nav>
 
-    <div class="pc-docs">
+    <div class="pc-docs-layout">
         <aside class="pc-docs__arbol">
             <details class="pc-arbol" open>
                 <summary class="pc-arbol__titulo"><i class="la la-sitemap"></i> Todas las carpetas</summary>

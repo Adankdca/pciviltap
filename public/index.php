@@ -57,6 +57,15 @@ $rutas = [
     'servicios/subir'       => ['ServicioPublicoController', 'subir'],
     'servicios/archivo'     => ['ServicioPublicoController', 'archivo'],
     'servicios/salir'       => ['ServicioPublicoController', 'salir'],
+    // Capacitaciones y comités de la DRR (portal)
+    'reduccion'             => ['ReduccionPublicoController', 'index'],
+    'reduccion/solicitar'   => ['ReduccionPublicoController', 'solicitar'],
+    'reduccion/registrado'  => ['ReduccionPublicoController', 'registrado'],
+    'reduccion/ver'         => ['ReduccionPublicoController', 'ver'],
+    'reduccion/subir'       => ['ReduccionPublicoController', 'subir'],
+    'reduccion/archivo'     => ['ReduccionPublicoController', 'archivo'],
+    'reduccion/constancias' => ['ReduccionPublicoController', 'constancias'],
+    'reduccion/salir'       => ['ReduccionPublicoController', 'salir'],
     'datos-personales' => ['PortalController', 'datosPersonales'],
 
     // Acceso del personal
@@ -152,6 +161,18 @@ $rutas = [
     'dae/adjuntar'           => ['ServicioController', 'adjuntar'],
     'dae/archivo'            => ['ServicioController', 'archivo'],
     'dae/tipos'              => ['ServicioController', 'tipos'],
+
+    // Panel DRR: capacitaciones y comités
+    'drr/solicitudes'        => ['ReduccionController', 'index'],
+    'drr/solicitud'          => ['ReduccionController', 'ver'],
+    'drr/accion'             => ['ReduccionController', 'accion'],
+    'drr/adjuntar'           => ['ReduccionController', 'adjuntar'],
+    'drr/quitar-archivo'     => ['ReduccionController', 'quitarArchivo'],
+    'drr/archivo'            => ['ReduccionController', 'archivo'],
+    'drr/participantes'      => ['ReduccionController', 'participantes'],
+    'drr/datos-constancia'   => ['ReduccionController', 'datosConstancia'],
+    'drr/constancias'        => ['ReduccionController', 'constancias'],
+    'drr/catalogo'           => ['ReduccionController', 'catalogo'],
     'unidades'               => ['UnidadController', 'index'],
     'unidades/nueva'         => ['UnidadController', 'nueva'],
     'unidades/editar'        => ['UnidadController', 'editar'],

@@ -71,7 +71,7 @@ $filaArchivo = function (array $a, bool $conRuta) use ($docIcono, $arUrl, $fecha
         </ol>
     </nav>
 
-    <div class="pc-docs">
+    <div class="pc-docs-layout">
         <aside class="pc-docs__arbol">
             <details class="pc-arbol" open>
                 <summary class="pc-arbol__titulo"><i class="la la-sitemap"></i> Todas las carpetas</summary>

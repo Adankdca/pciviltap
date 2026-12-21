@@ -38,7 +38,8 @@ require __DIR__ . '/../portal/_encabezado.php';
 
                     <p class="text-center mt-4 mb-0">
                         ¿Aún no tienes folio? <a href="<?= url('tramite/nuevo') ?>">Inicia tu trámite</a>
-                        o <a href="<?= url('servicios') ?>">solicita un servicio de emergencias</a>
+                        , <a href="<?= url('servicios') ?>">solicita un servicio de emergencias</a>
+                        o <a href="<?= url('reduccion') ?>">una capacitación o un comité</a>
                     </p>
                 </div>
             </div>

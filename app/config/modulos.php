@@ -4,7 +4,8 @@
  * Qué menú ve cada dirección y a qué página llega al iniciar sesión.
  * Todas las direcciones tienen el módulo de COMUNICADOS (en el código: eventos), cada una con los suyos;
  * la DIAR además tiene los trámites, la DAE sus servicios (poda, ambulancia), la Bitácora de emergencias y el registro de unidades,
- * y la DDSR el explorador de documentos que se publica en el portal. El administrador ve los menús de todas.
+ * la DDSR el explorador de documentos que se publica en el portal, y la DRR las capacitaciones y los comités
+ * que el ciudadano solicita en el portal (con constancias en PDF). El administrador ve los menús de todas.
  * La Dirección General (DG) y el administrador pueden consultar los eventos de todas las direcciones.
  *
  * 'atencion' = las opciones de trámites/servicios de la dirección. Solo las ven sus usuarios
@@ -22,7 +23,11 @@ return [
         ] + $eventos,
         'atencion' => ['panel', 'panel/todos'],
     ],
-    'DRR'  => ['inicio' => 'eventos', 'menu' => $eventos],
+    'DRR'  => [
+        'inicio'   => 'drr/solicitudes',
+        'menu'     => ['drr/solicitudes' => ['Capacitaciones y comités', 'flaticon-presentation-1']] + $eventos,
+        'atencion' => ['drr/solicitudes'],
+    ],
     'DAE'  => [
         'inicio' => 'dae/servicios',
         'menu'   => [

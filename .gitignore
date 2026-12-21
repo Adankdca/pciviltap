@@ -29,6 +29,8 @@ storage/documentos/*
 # Fotos de la Bitácora de emergencias
 storage/bitacora/*
 !storage/bitacora/.gitkeep
+storage/drr/*
+!storage/drr/.gitkeep
 
 # ---- Configuración local con contraseñas (si después se separa) ----
 app/config/config.local.php
@@ -42,3 +44,8 @@ sql/respaldos/
 public/Mapas_Atlas_De_Riesgo/
 storage/logs/*
 !storage/logs/.gitkeep
+
+# ---- Caché de fuentes que tFPDF genera en cada equipo (lleva rutas absolutas) ----
+app/lib/tfpdf/font/unifont/*.mtx.php
+app/lib/tfpdf/font/unifont/*.cw.dat
+app/lib/tfpdf/font/unifont/*.cw127.php

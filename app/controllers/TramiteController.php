@@ -157,6 +157,13 @@ class TramiteController extends Controller
                     $_SESSION['servicios'][$s['folio']] = true;
                     $this->redirigir('servicios/ver', ['folio' => $s['folio']]);
                 }
+                // Los folios DRR-... son capacitaciones y comités de la Dirección de Reducción de Riesgos
+                if (str_starts_with($folio, 'DRR-') && ($s = (new Reduccion())->verificarAcceso($folio, $clave))) {
+                    unset($_SESSION['consulta_intentos']);
+                    session_regenerate_id(true);
+                    $_SESSION['drr'][$s['folio']] = true;
+                    $this->redirigir('reduccion/ver', ['folio' => $s['folio']]);
+                }
                 $t = $this->tramites->verificarAcceso($folio, $clave);
                 if ($t) {
                     unset($_SESSION['consulta_intentos']);
