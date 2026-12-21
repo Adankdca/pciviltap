@@ -40,3 +40,5 @@ sql/respaldos/
 
 # ---- Mapas originales del Atlas (860 MB): se publican solo las versiones optimizadas de public/atlas ----
 public/Mapas_Atlas_De_Riesgo/
+storage/logs/*
+!storage/logs/.gitkeep

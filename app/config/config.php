@@ -21,10 +21,16 @@ define('BASE_URL', $protocolo . '://' . $_SERVER['HTTP_HOST']
 
 date_default_timezone_set('America/Mexico_City');
 
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
-
 // Archivos que sube el solicitante (fuera de public/: no se pueden abrir por URL directa)
 define('STORAGE_PATH', __DIR__ . '/../../storage');
+
+// Errores: se muestran solo cuando se entra desde el mismo equipo (localhost).
+// Desde internet (No-IP, dominio) se ocultan y se guardan en storage/logs/php_errores.log
+$hostSinPuerto = strtolower(preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? 'localhost'));
+define('MODO_LOCAL', in_array($hostSinPuerto, ['localhost', '127.0.0.1', '[::1]'], true));
+error_reporting(E_ALL);
+ini_set('display_errors', MODO_LOCAL ? '1' : '0');
+ini_set('log_errors', '1');
+ini_set('error_log', STORAGE_PATH . '/logs/php_errores.log');
 define('MAX_UPLOAD_MB', 25);
 define('EXTENSIONES_PERMITIDAS', ['pdf', 'zip', 'rar', '7z', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png']);

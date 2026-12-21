@@ -178,5 +178,8 @@ try {
     (new $controlador())->$metodo();
 } catch (PDOException $ex) {
     http_response_code(500);
-    exit('Error de base de datos: ' . e($ex->getMessage()));
+    error_log('PDOException en ' . $ruta . ': ' . $ex->getMessage());
+    exit(MODO_LOCAL
+        ? 'Error de base de datos: ' . e($ex->getMessage())
+        : 'Ocurrió un problema al consultar la información. Intenta de nuevo en unos minutos.');
 }
