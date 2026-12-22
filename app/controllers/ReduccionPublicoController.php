@@ -40,14 +40,27 @@ class ReduccionPublicoController extends Controller
         $errores = [];
         $d = ['capacitacion_tipo_id' => (int) ($_GET['capacitacion'] ?? 0), 'municipio' => 'Tapachula', 'sol_persona' => 'moral'];
         $integrantes = [];
+        $ret = ['oficio' => null, 'ine' => [], 'errores' => []];
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             verificar_csrf();
-            [$d, $integrantes, $errores] = $this->validar($_POST, $tipo, $tipos, (int) $aj['comite_max_integrantes']);
-            $guardados = [];
+            // Primero se guardan los archivos que vienen (o los que ya se habían adjuntado), así un error
+            // de captura no obliga a volver a subirlos.
+            $ret = $this->retenerArchivos($tipo);
+            [$d, $integrantes, $errores] = $this->validar($_POST, $tipo, $tipos, (int) $aj['comite_max_integrantes'], $ret);
+            $errores = array_merge($ret['errores'], $errores);
             if (!$errores) {
-                [$guardados, $errores] = $this->recibirArchivos($tipo, $integrantes);
-            }
-            if (!$errores) {
+                $guardados = [];
+                if ($tipo === 'capacitacion') {
+                    $guardados[] = $ret['oficio'][1];
+                } else {
+                    foreach ($integrantes as $i => $it) {
+                        $g = $ret['ine'][$it['fila']][1];
+                        $g[5] = $i;
+                        $guardados[] = $g;
+                    }
+                }
+                $usados = array_merge($ret['oficio'] ? [$ret['oficio'][0]] : [], array_column(array_values($ret['ine']), 0));
+                $this->soltarRetenidos($usados);
                 $r = $this->drr->registrar($tipo, $d, $integrantes, $guardados);
                 session_regenerate_id(true);
                 $_SESSION['drr'][$r['folio']] = true;
@@ -61,12 +74,18 @@ class ReduccionPublicoController extends Controller
                     . '<p>Consulta el avance en ' . e(BASE_URL) . 'index.php?r=tramite/consulta</p>');
                 $this->redirigir('reduccion/registrado', ['folio' => $r['folio']]);
             }
-            foreach ($guardados as $g) @unlink(STORAGE_PATH . '/' . $g[1]);
+        } else {
+            $this->soltarRetenidos();      // formulario nuevo: se borran los adjuntos de un intento anterior
+        }
+        // Para la vista: qué archivo quedó adjunto en el oficio y en cada renglón de integrantes
+        $adjuntos = ['oficio' => $ret['oficio'] ? [$ret['oficio'][0], $ret['oficio'][1][2]] : null, 'ine' => []];
+        foreach ($integrantes as $i => $it) {
+            if (isset($ret['ine'][$it['fila']])) $adjuntos['ine'][$i] = [$ret['ine'][$it['fila']][0], $ret['ine'][$it['fila']][1][2]];
         }
         $this->vista('reduccion/solicitar', [
             'activo' => 'tramites', 'titulo' => $tipo === 'capacitacion' ? 'Solicitud de capacitación' : 'Solicitud para conformar un comité',
             'miga' => ['Capacitaciones y comités', url('reduccion')],
-            'tipo' => $tipo, 'tipos' => $tipos, 'aj' => $aj, 'd' => $d, 'integrantes' => $integrantes, 'errores' => $errores,
+            'tipo' => $tipo, 'tipos' => $tipos, 'aj' => $aj, 'd' => $d, 'integrantes' => $integrantes, 'errores' => $errores, 'adjuntos' => $adjuntos,
             'scripts' => ['js/reduccion.js'],
         ]);
     }
@@ -187,7 +206,7 @@ class ReduccionPublicoController extends Controller
     }
 
     /** Valida los datos. Devuelve [datos limpios, integrantes, errores] */
-    private function validar(array $p, string $tipo, array $tipos, int $maxIntegrantes): array
+    private function validar(array $p, string $tipo, array $tipos, int $maxIntegrantes, array $ret): array
     {
         $t = fn($k, $max = 250) => mb_substr(trim(preg_replace('/\s+/u', ' ', (string) ($p[$k] ?? ''))), 0, $max);
         $d = ['sol_nombre' => $t('sol_nombre', 200), 'sol_rfc' => strtoupper(str_replace([' ', '-'], '', $t('sol_rfc', 20))) ?: null,
@@ -222,7 +241,7 @@ class ReduccionPublicoController extends Controller
             elseif ($elegido && $elegido['max_personas'] && $d['personas'] > (int) $elegido['max_personas']) {
                 $e[] = 'Esta capacitación es para un máximo de ' . (int) $elegido['max_personas'] . ' personas por grupo.';
             }
-            if (empty($_FILES['oficio']['name'])) $e[] = 'Sube el oficio dirigido al titular de la Secretaría.';
+            if (!$ret['oficio'] && !$this->tieneErrorDe($ret, 'Oficio')) $e[] = 'Sube el oficio dirigido al titular de la Secretaría.';
             return [$d, $integrantes, $e];
         }
 
@@ -241,13 +260,14 @@ class ReduccionPublicoController extends Controller
         foreach ($nombres as $i => $n) {
             $n = mb_substr(trim(preg_replace('/\s+/u', ' ', (string) $n)), 0, 200);
             $tel = preg_replace('/\D/', '', (string) ($tels[$i] ?? ''));
-            $tieneIne = !empty($_FILES['int_ine']['name'][$i]);
+            $tieneIne = isset($ret['ine'][$i]);
+            $ineConError = !empty($_FILES['int_ine']['name'][$i]) && !$tieneIne;
             if ($n === '' && $tel === '' && !$tieneIne) continue;          // renglón vacío
             $integrantes[] = ['nombre' => $n, 'telefono' => $tel, 'fila' => $i];
             $num = count($integrantes);
             if (mb_strlen($n) < 5) $e[] = "Integrante $num: escribe su nombre completo.";
             if ($tel !== '' && strlen($tel) !== 10) $e[] = "Integrante $num: el teléfono debe tener 10 dígitos.";
-            if (!$tieneIne) $e[] = "Integrante $num: sube su INE.";
+            if (!$tieneIne && !$ineConError) $e[] = "Integrante $num: sube su INE.";
         }
         if (!$integrantes) $e[] = 'Agrega a los integrantes del comité con su INE.';
         if (count($integrantes) > $maxIntegrantes) $e[] = "El comité puede tener como máximo $maxIntegrantes integrantes.";
@@ -255,29 +275,62 @@ class ReduccionPublicoController extends Controller
     }
 
     /** Guarda los archivos del formulario. Devuelve [guardados, errores]; cada guardado lleva al final el índice del integrante */
-    private function recibirArchivos(string $tipo, array $integrantes): array
+    /**
+     * Guarda en storage los archivos del formulario y los "retiene" en la sesión con una ficha (token).
+     * Si el formulario regresa con errores, cada ficha viaja en un campo oculto y el archivo no se vuelve a subir.
+     * Devuelve ['oficio' => [token, archivo]|null, 'ine' => [fila => [token, archivo]], 'errores' => [...]]
+     */
+    private function retenerArchivos(string $tipo): array
     {
-        $guardados = [];
-        $deshacer = function (string $error) use (&$guardados) {
-            foreach ($guardados as $g) @unlink(STORAGE_PATH . '/' . $g[1]);
-            return [[], [$error]];
+        $_SESSION['drr_retenidos'] ??= [];
+        $res = ['oficio' => null, 'ine' => [], 'errores' => []];
+        $tomar = function (?array $f, string $previo, string $tipoArchivo, string $etiqueta) use (&$res) {
+            if ($f && ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $g = $this->guardar($f, $tipoArchivo);
+                if (is_string($g)) {
+                    $res['errores'][] = $etiqueta . ': ' . $g;
+                    return null;
+                }
+                if ($previo !== '' && isset($_SESSION['drr_retenidos'][$previo])) $this->soltarRetenidos([], [$previo]);
+                $token = bin2hex(random_bytes(12));
+                $_SESSION['drr_retenidos'][$token] = $g;
+                return [$token, $g];
+            }
+            return ($previo !== '' && isset($_SESSION['drr_retenidos'][$previo])) ? [$previo, $_SESSION['drr_retenidos'][$previo]] : null;
         };
         if ($tipo === 'capacitacion') {
-            $r = $this->guardar($_FILES['oficio'], 'oficio');
-            if (is_string($r)) return $deshacer('Oficio: ' . $r);
-            $guardados[] = $r;
-            return [$guardados, []];
+            $res['oficio'] = $tomar($_FILES['oficio'] ?? null, (string) ($_POST['oficio_tmp'] ?? ''), 'oficio', 'Oficio');
+            return $res;
         }
-        foreach ($integrantes as $i => $it) {
-            $f = ['name' => $_FILES['int_ine']['name'][$it['fila']], 'type' => $_FILES['int_ine']['type'][$it['fila']],
-                  'tmp_name' => $_FILES['int_ine']['tmp_name'][$it['fila']], 'error' => $_FILES['int_ine']['error'][$it['fila']],
-                  'size' => $_FILES['int_ine']['size'][$it['fila']]];
-            $r = $this->guardar($f, 'ine');
-            if (is_string($r)) return $deshacer('INE de ' . $it['nombre'] . ': ' . $r);
-            $r[5] = $i;
-            $guardados[] = $r;
+        $previos = (array) ($_POST['int_ine_tmp'] ?? []);
+        foreach ((array) ($_POST['int_nombre'] ?? []) as $i => $nombre) {
+            $f = isset($_FILES['int_ine']['name'][$i]) ? [
+                'name' => $_FILES['int_ine']['name'][$i], 'type' => $_FILES['int_ine']['type'][$i], 'tmp_name' => $_FILES['int_ine']['tmp_name'][$i],
+                'error' => $_FILES['int_ine']['error'][$i], 'size' => $_FILES['int_ine']['size'][$i]] : null;
+            $etiqueta = 'INE' . (trim((string) $nombre) !== '' ? ' de ' . trim((string) $nombre) : ' del integrante ' . ($i + 1));
+            $t = $tomar($f, (string) ($previos[$i] ?? ''), 'ine', $etiqueta);
+            if ($t) $res['ine'][$i] = $t;
         }
-        return [$guardados, []];
+        return $res;
+    }
+
+    /**
+     * Libera archivos retenidos en la sesión. Sin $soloEstos: borra del disco todos los que no estén en $conservar
+     * (los conservados ya pasaron a la solicitud). Con $soloEstos: borra solo esos.
+     */
+    private function soltarRetenidos(array $conservar = [], ?array $soloEstos = null): void
+    {
+        foreach ($soloEstos ?? array_keys($_SESSION['drr_retenidos'] ?? []) as $token) {
+            $g = $_SESSION['drr_retenidos'][$token] ?? null;
+            if ($g && !in_array($token, $conservar, true)) @unlink(STORAGE_PATH . '/' . $g[1]);
+            unset($_SESSION['drr_retenidos'][$token]);
+        }
+    }
+
+    private function tieneErrorDe(array $ret, string $etiqueta): bool
+    {
+        foreach ($ret['errores'] as $e) if (str_starts_with($e, $etiqueta . ':')) return true;
+        return false;
     }
 
     /** Guarda un archivo en storage/drr/AAAA. Devuelve [tipo, rel, nombre, mime, tamaño] o el error */

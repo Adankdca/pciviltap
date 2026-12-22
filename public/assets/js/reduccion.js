@@ -48,6 +48,8 @@ document.addEventListener('DOMContentLoaded', function () {
         agregar.addEventListener('click', function () {
             var nueva = lista.querySelector('.pc-drr-int').cloneNode(true);
             nueva.querySelectorAll('input').forEach(function (i) { i.value = ''; });
+            nueva.querySelectorAll('.pc-drr-adjunto').forEach(function (x) { x.remove(); });
+            nueva.querySelector('input[type=file]').required = true;
             lista.appendChild(nueva);
             renumerar();
             nueva.querySelector('input').focus();
@@ -60,6 +62,13 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         renumerar();
     }
+
+    // Si se elige un archivo nuevo donde ya había uno adjunto, el aviso cambia
+    form.addEventListener('change', function (e) {
+        if (e.target.type !== 'file' || !e.target.files.length) return;
+        var aviso = e.target.parentNode.querySelector('.pc-drr-adjunto');
+        if (aviso) aviso.innerHTML = '<i class="la la-refresh"></i> Se cambiará por el archivo que elegiste';
+    });
 
     // Evitar doble envío (los archivos pueden tardar en subir)
     form.addEventListener('submit', function () {

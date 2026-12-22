@@ -18,7 +18,7 @@ $n = 1;
         <div class="col-lg-8">
             <?php if ($errores): ?>
                 <div class="alert alert-danger"><?php foreach ($errores as $er): ?><div><?= e($er) ?></div><?php endforeach; ?>
-                    <div class="mt-1 small">Por seguridad, vuelve a seleccionar los archivos.</div></div>
+                    <div class="mt-1 small">Los archivos que ya adjuntaste se conservan (marcados en verde).</div></div>
             <?php endif; ?>
 
             <?php if ($esCap): ?>
@@ -94,7 +94,12 @@ $n = 1;
                     <h4 class="pc-subtitulo mt-0"><?= $n++ ?>. Oficio de solicitud</h4>
                     <div class="row">
                         <div class="col-md-12 form-group"><label>Oficio dirigido al titular de la Secretaría *</label>
-                            <input type="file" name="oficio" accept=".pdf,.jpg,.jpeg,.png" class="form-control m-input" required>
+                            <?php $adj = $adjuntos['oficio'] ?? null; ?>
+                            <?php if ($adj): ?>
+                                <input type="hidden" name="oficio_tmp" value="<?= e($adj[0]) ?>">
+                                <div class="pc-drr-adjunto"><i class="la la-check-circle"></i> Ya adjuntaste <b><?= e($adj[1]) ?></b>. Si quieres cambiarlo, elige otro archivo.</div>
+                            <?php endif; ?>
+                            <input type="file" name="oficio" accept=".pdf,.jpg,.jpeg,.png" class="form-control m-input" <?= $adj ? '' : 'required' ?>>
                             <small class="text-muted">PDF o imagen, máximo <?= MAX_UPLOAD_MB ?> MB.</small></div>
                         <div class="col-md-12 form-group mb-0"><label>Comentarios</label>
                             <textarea name="descripcion" rows="2" class="form-control m-input" maxlength="3000"
@@ -117,7 +122,12 @@ $n = 1;
                                 <span class="pc-drr-int__num"><?= $i + 1 ?></span>
                                 <input name="int_nombre[]" value="<?= e($it['nombre']) ?>" class="form-control m-input" maxlength="200" placeholder="Nombre completo" required>
                                 <input name="int_telefono[]" value="<?= e($it['telefono']) ?>" class="form-control m-input" maxlength="15" inputmode="tel" placeholder="Teléfono">
-                                <input type="file" name="int_ine[]" accept=".pdf,.jpg,.jpeg,.png" class="form-control m-input" required title="INE (PDF o foto)">
+                                <?php $adj = $adjuntos['ine'][$i] ?? null; ?>
+                                <div class="pc-drr-int__ine">
+                                    <input type="hidden" name="int_ine_tmp[]" value="<?= e($adj[0] ?? '') ?>" class="pc-drr-int__tmp">
+                                    <input type="file" name="int_ine[]" accept=".pdf,.jpg,.jpeg,.png" class="form-control m-input" <?= $adj ? '' : 'required' ?> title="INE (PDF o foto)">
+                                    <?php if ($adj): ?><small class="pc-drr-adjunto pc-drr-adjunto--mini"><i class="la la-check-circle"></i> <?= e($adj[1]) ?> ya adjunta</small><?php endif; ?>
+                                </div>
                                 <button type="button" class="btn btn-sm btn-link text-danger pc-drr-int__quitar" title="Quitar"><i class="la la-close"></i></button>
                             </div>
                         <?php endforeach; ?>

@@ -1130,7 +1130,7 @@ details[open] > summary > .pc-arbol__flecha { transform: rotate(90deg); }
     display: inline-flex; align-items: center; justify-content: center; }
 @media (max-width: 767px) {
     .pc-drr-int { grid-template-columns: 28px 1fr 34px; }
-    .pc-drr-int > input:nth-of-type(2), .pc-drr-int > input[type=file] { grid-column: 2 / 3; }
+    .pc-drr-int > input:nth-of-type(2), .pc-drr-int > .pc-drr-int__ine { grid-column: 2 / 3; }
 }
 .pc-drr-lista { padding-left: 20px; margin-bottom: 0; }
 .pc-drr-lista li { padding: 2px 0; }
@@ -1176,3 +1176,12 @@ details[open] > summary > .pc-arbol__flecha { transform: rotate(90deg); }
 .pc-drr-firmadas li { padding: 6px 0; border-bottom: 1px solid #f1eeea; }
 .pc-drr-firmadas li > * { vertical-align: middle; }
 .pc-drr-firmadas li span { display: inline-block; min-width: 60%; margin-right: 8px; }
+
+/* DRR: archivo que ya se había adjuntado (cuando el formulario regresa con errores) */
+.pc-drr-int__ine { min-width: 0; }
+.pc-drr-adjunto { display: block; background: #e8f5ee; border: 1px solid #bfe3cf; color: #1b6a43; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; font-size: .88rem; }
+.pc-drr-adjunto i { color: #1b7a4c; }
+.pc-drr-adjunto--mini { padding: 2px 8px; margin: 4px 0 0; font-size: .76rem; border-radius: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Aviso gris del panel con buen contraste */
+.pc-aviso-gris { background: #5f6378; border: 0; color: #fff; border-radius: 8px; padding: 10px 14px; }
+.pc-aviso-gris strong { color: #fff; }

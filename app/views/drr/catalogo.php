@@ -9,7 +9,7 @@ $ro = $puede ? '' : 'disabled';
 <div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
     <a href="<?= url('drr/solicitudes') ?>" class="pc-volver"><i class="la la-arrow-left"></i> Volver a la bandeja</a>
     <?php if ($errores): ?><div class="alert alert-danger"><?php foreach ($errores as $er): ?><div><?= e($er) ?></div><?php endforeach; ?></div><?php endif; ?>
-    <?php if (!$puede): ?><div class="alert alert-metal">Solo el director de la DRR modifica el catálogo. Puedes consultarlo.</div><?php endif; ?>
+    <?php if (!$puede): ?><div class="pc-aviso-gris mb-3">Solo el director de la DRR modifica el catálogo. Puedes consultarlo.</div><?php endif; ?>
 
     <div class="row">
         <div class="col-xl-7" id="tipos">

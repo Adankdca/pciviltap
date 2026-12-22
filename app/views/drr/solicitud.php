@@ -56,7 +56,7 @@ $quitable = fn($a) => in_array($a['tipo'], ['evidencia', 'documento_area'], true
                     </dl>
                 <?php endif; ?>
                 <?php if ($s['entrega_aviso']): ?>
-                    <div class="alert alert-metal small mb-3"><strong>Aviso de entrega física:</strong> <?= e($s['entrega_aviso']) ?></div>
+                    <div class="pc-aviso-gris small mb-3"><strong>Aviso de entrega física:</strong> <?= e($s['entrega_aviso']) ?></div>
                 <?php endif; ?>
 
                 <?php require __DIR__ . '/../reduccion/_datos.php'; ?>
