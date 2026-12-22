@@ -19,7 +19,9 @@ $limite = Servicio::fechaLimite($s['creado_en'], (int) $aj['dias_respuesta']);
 $hora = fn($t) => date('H:i', strtotime($t));
 $verConstancias = $esCap && in_array($f, ['impartida', 'constancias_emitidas', 'concluido'], true);
 $editarConstancias = $f === 'impartida';
-$listo = (int) $s['num_participantes'] > 0 && Reduccion::constanciaCompleta($s);
+$listo = (int) $s['num_participantes'] > 0;
+$numFirmadas = count(array_filter($participantes, fn($p) => $p['firmada_archivo']));
+$editarFirmadas = Reduccion::firmadasEditables($s);
 $quitable = fn($a) => in_array($a['tipo'], ['evidencia', 'documento_area'], true) && !in_array($f, $finales, true);
 ?>
 <div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
@@ -62,7 +64,8 @@ $quitable = fn($a) => in_array($a['tipo'], ['evidencia', 'documento_area'], true
                 <h5 class="pc-subtitulo" id="archivos">Documentos del solicitante</h5>
                 <?php if (!$delSolicitante): ?><p class="text-muted small">Sin documentos.</p><?php endif; ?>
                 <?php foreach ($delSolicitante as $a): ?>
-                    <a href="<?= $src($a) ?>" target="_blank" rel="noopener" class="pc-guia">
+                    <a href="<?= $src($a) ?>" <?= $esImg($a) ? 'class="pc-guia glightbox" data-gallery="solicitante" data-type="image" data-title="' . e((Reduccion::TIPOS_ARCHIVO[$a['tipo']] ?? $a['tipo']) . ($a['integrante'] ? ' · ' . $a['integrante'] : '')) . '"'
+                                                    : 'class="pc-guia" target="_blank" rel="noopener"' ?>>
                         <i class="la la-<?= $esImg($a) ? 'image' : 'file-text' ?>"></i><span><?= e(Reduccion::TIPOS_ARCHIVO[$a['tipo']] ?? $a['tipo']) ?><?= $a['integrante'] ? ' · ' . e($a['integrante']) : '' ?>
                             <small><?= e($a['nombre']) ?> · <?= date('d/m/Y H:i', strtotime($a['creado_en'])) ?></small></span></a>
                 <?php endforeach; ?>
@@ -123,36 +126,70 @@ $quitable = fn($a) => in_array($a['tipo'], ['evidencia', 'documento_area'], true
                     <div class="d-flex flex-wrap align-items-center mb-2">
                         <h4 class="pc-subtitulo m-0">Constancias</h4>
                         <?php if ($s['cons_emitidas_en']): ?>
-                            <span class="m-badge m-badge--success m-badge--wide ml-2">Emitidas el <?= date('d/m/Y', strtotime($s['cons_emitidas_en'])) ?></span>
+                            <span class="m-badge m-badge--success m-badge--wide ml-2">Entregadas el <?= date('d/m/Y', strtotime($s['cons_emitidas_en'])) ?>
+                                · <?= trim(((int) $s['cons_digital'] ? 'en digital' : '') . ((int) $s['cons_digital'] && $s['cons_recoger'] ? ' y ' : '') . ($s['cons_recoger'] ? 'para recoger' : '')) ?></span>
                         <?php endif; ?>
                         <?php if ($participantes): ?>
-                            <a href="<?= url('drr/constancias', ['id' => $s['id']]) ?>" class="btn btn-sm btn-pc m-btn m-btn--pill ml-auto"><i class="la la-download"></i> PDF (<?= count($participantes) ?>)</a>
+                            <a href="<?= url('drr/constancias', ['id' => $s['id']]) ?>" class="btn btn-sm btn-pc m-btn m-btn--pill ml-auto" title="Para imprimir y pasar a firma"><i class="la la-download"></i> Generar PDF (<?= count($participantes) ?>)</a>
                             <a href="<?= url('drr/constancias', ['id' => $s['id'], 'p' => $participantes[0]['id'], 'vista' => 1]) ?>" target="_blank" rel="noopener" class="btn btn-sm btn-outline-pc m-btn m-btn--pill ml-2"><i class="la la-eye"></i> Vista previa</a>
                         <?php endif; ?>
                     </div>
-                    <?php if ($editarConstancias): ?>
-                        <p class="text-muted small">Captura a las personas capacitadas y los datos de la constancia. Revisa la vista previa y después usa <b>Emitir constancias</b>: el solicitante podrá descargarlas.</p>
-                    <?php endif; ?>
+                    <p class="text-muted small">
+                        <?php if ($editarConstancias): ?>1. Captura a las personas capacitadas y los datos de la constancia. <?php endif; ?>
+                        Genera el PDF, imprímelo y pásalo a firma. Después sube la constancia <b>firmada</b> de cada persona con <i class="la la-upload"></i>.
+                        El solicitante <b>nunca</b> recibe las constancias generadas sin firma: solo las firmadas, si eliges entregarlas en digital.</p>
 
                     <div class="row">
+                        <?php if ($editarConstancias): ?>
                         <div class="col-md-5">
                             <h6 class="pc-docs-sec mt-2">Personas capacitadas <span><?= count($participantes) ?></span></h6>
                             <?php if ($editarConstancias): ?>
-                                <form method="post" action="<?= url('drr/participantes') ?>">
-                                    <?= csrf_campo() ?><input type="hidden" name="id" value="<?= (int) $s['id'] ?>">
-                                    <textarea name="nombres" rows="10" class="form-control m-input mb-2" placeholder="Un nombre completo por renglón (puedes pegarlos desde Excel)"><?= e(implode("\n", array_column($participantes, 'nombre'))) ?></textarea>
-                                    <button class="btn btn-sm btn-outline-pc m-btn m-btn--pill"><i class="la la-save"></i> Guardar lista</button>
-                                    <small class="text-muted d-block mt-1">Solicitó <?= (int) $s['personas'] ?> persona(s).</small>
-                                </form>
-                            <?php else: ?>
-                                <ol class="pc-drr-lista">
+                                <details <?= $participantes ? '' : 'open' ?>>
+                                    <summary class="pc-color small mb-2"><?= $participantes ? 'Editar la lista' : 'Capturar la lista' ?></summary>
+                                    <form method="post" action="<?= url('drr/participantes') ?>">
+                                        <?= csrf_campo() ?><input type="hidden" name="id" value="<?= (int) $s['id'] ?>">
+                                        <textarea name="nombres" rows="10" class="form-control m-input mb-2" placeholder="Un nombre completo por renglón (puedes pegarlos desde Excel)"><?= e(implode("\n", array_column($participantes, 'nombre'))) ?></textarea>
+                                        <button class="btn btn-sm btn-outline-pc m-btn m-btn--pill"><i class="la la-save"></i> Guardar lista</button>
+                                        <small class="text-muted d-block mt-1">Solicitó <?= (int) $s['personas'] ?> persona(s). Las constancias firmadas de quienes sigan en la lista se conservan.</small>
+                                    </form>
+                                </details>
+                            <?php endif; ?>
+                        </div>
+                        <?php endif; ?>
+                        <div class="col-12 order-md-last">
+                            <?php if ($participantes): ?>
+                                <h6 class="pc-docs-sec mt-3">Constancias firmadas <span><?= $numFirmadas ?> de <?= count($participantes) ?></span></h6>
+                                <ol class="pc-drr-personas">
                                     <?php foreach ($participantes as $p): ?>
-                                        <li><a href="<?= url('drr/constancias', ['id' => $s['id'], 'p' => $p['id']]) ?>" class="pc-color" title="Descargar su constancia"><?= e($p['nombre']) ?></a></li>
+                                        <li class="<?= $p['firmada_archivo'] ? 'pc-drr-personas--ok' : '' ?>">
+                                            <span class="pc-drr-personas__nombre"><?= e($p['nombre']) ?>
+                                                <?php if ($p['firmada_archivo']): ?><small>Firmada · <?= date('d/m/Y H:i', strtotime($p['firmada_en'])) ?></small><?php endif; ?></span>
+                                            <a href="<?= url('drr/constancias', ['id' => $s['id'], 'p' => $p['id']]) ?>" class="pc-drr-ico" title="Descargar la constancia generada (sin firma)"><i class="la la-download"></i></a>
+                                            <?php if ($p['firmada_archivo']):
+                                                $esFoto = str_starts_with((string) $p['firmada_mime'], 'image/');
+                                                $urlF = url('drr/ver-firmada', ['id' => $s['id'], 'p' => $p['id'], 'ver' => 1]); ?>
+                                                <a href="<?= $urlF ?>" class="pc-drr-ico pc-drr-ico--ok <?= $esFoto ? 'glightbox' : '' ?>" title="Ver la constancia firmada"
+                                                   <?= $esFoto ? 'data-gallery="firmadas" data-type="image" data-title="' . e($p['nombre']) . '"' : 'target="_blank" rel="noopener"' ?>><i class="la la-file-pdf-o"></i></a>
+                                            <?php endif; ?>
+                                            <?php if ($editarFirmadas): ?>
+                                                <form method="post" action="<?= url('drr/firmada') ?>" enctype="multipart/form-data" class="pc-drr-subir">
+                                                    <?= csrf_campo() ?><input type="hidden" name="id" value="<?= (int) $s['id'] ?>"><input type="hidden" name="p" value="<?= (int) $p['id'] ?>">
+                                                    <label class="pc-drr-ico" title="<?= $p['firmada_archivo'] ? 'Sustituir la constancia firmada' : 'Subir la constancia firmada' ?>">
+                                                        <i class="la la-<?= $p['firmada_archivo'] ? 'refresh' : 'upload' ?>"></i>
+                                                        <input type="file" name="firmada" accept=".pdf,.jpg,.jpeg,.png" class="pc-drr-subir__input"></label>
+                                                </form>
+                                                <?php if ($p['firmada_archivo']): ?>
+                                                    <form method="post" action="<?= url('drr/quitar-firmada') ?>" onsubmit="return confirm('¿Quitar la constancia firmada de <?= e(addslashes($p['nombre'])) ?>?')">
+                                                        <?= csrf_campo() ?><input type="hidden" name="id" value="<?= (int) $s['id'] ?>"><input type="hidden" name="p" value="<?= (int) $p['id'] ?>">
+                                                        <button class="pc-drr-ico pc-drr-ico--quitar" title="Quitar la constancia firmada"><i class="la la-trash"></i></button></form>
+                                                <?php endif; ?>
+                                            <?php endif; ?>
+                                        </li>
                                     <?php endforeach; ?>
                                 </ol>
                             <?php endif; ?>
                         </div>
-                        <div class="col-md-7">
+                        <div class="<?= $editarConstancias ? 'col-md-7' : 'col-12' ?>">
                             <h6 class="pc-docs-sec mt-2">Datos de la constancia</h6>
                             <form method="post" action="<?= url('drr/datos-constancia') ?>">
                                 <?= csrf_campo() ?><input type="hidden" name="id" value="<?= (int) $s['id'] ?>">
@@ -176,7 +213,7 @@ $quitable = fn($a) => in_array($a['tipo'], ['evidencia', 'documento_area'], true
                                     </div>
                                     <?php if ($editarConstancias): ?>
                                         <button class="btn btn-sm btn-outline-pc m-btn m-btn--pill"><i class="la la-save"></i> Guardar datos</button>
-                                        <?php if (!Reduccion::constanciaCompleta($s)): ?><small class="text-warning d-block mt-1">Aún no se guardan: guárdalos antes de emitir.</small><?php endif; ?>
+                                        <?php if (!Reduccion::constanciaCompleta($s)): ?><small class="text-warning d-block mt-1">Aún no se guardan: revisa y guárdalos antes de generar el PDF.</small><?php endif; ?>
                                     <?php endif; ?>
                                 </fieldset>
                             </form>
@@ -213,6 +250,8 @@ $quitable = fn($a) => in_array($a['tipo'], ['evidencia', 'documento_area'], true
                                     <input name="pago_concepto" value="<?= e($aj['pago_concepto'] . ($s['capacitacion_nombre'] ? ': ' . $s['capacitacion_nombre'] : '')) ?>" maxlength="250" class="form-control m-input"></div>
                                 <div class="col-7 form-group"><label>Referencia / línea de captura</label><input name="pago_referencia" maxlength="60" class="form-control m-input"></div>
                                 <div class="col-5 form-group"><label>Fecha límite</label><input type="date" name="pago_limite" min="<?= date('Y-m-d') ?>" class="form-control m-input"></div>
+                                <div class="col-12 form-group"><label>Formato de pago <small class="text-muted">(opcional · el solicitante lo descarga)</small></label>
+                                    <input type="file" name="formato[]" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx" class="form-control m-input"></div>
                             </div>
                         <?php endif; ?>
 
@@ -236,12 +275,20 @@ $quitable = fn($a) => in_array($a['tipo'], ['evidencia', 'documento_area'], true
                             <p class="text-muted small">Después captura a las personas capacitadas y los datos de la constancia.</p>
                         <?php endif; ?>
 
-                        <?php if ($clave === 'emitir_constancias'): ?>
+                        <?php if ($clave === 'emitir_constancias'): $todas = $listo && $numFirmadas === count($participantes); ?>
                             <ul class="pc-drr-check">
-                                <li class="<?= (int) $s['num_participantes'] > 0 ? 'ok' : '' ?>"><?= (int) $s['num_participantes'] ?> persona(s) capacitada(s) capturada(s)</li>
-                                <li class="<?= Reduccion::constanciaCompleta($s) ? 'ok' : '' ?>">Datos de la constancia guardados</li>
+                                <li class="<?= $listo ? 'ok' : '' ?>"><?= count($participantes) ?> persona(s) capacitada(s) capturada(s)</li>
+                                <li class="<?= $todas ? 'ok' : '' ?>"><?= $numFirmadas ?> de <?= count($participantes) ?> constancias firmadas subidas</li>
                             </ul>
-                            <?php if (!$listo): ?><p class="text-warning small">Completa lo pendiente en la sección <a href="#constancias" class="pc-color">Constancias</a>.</p><?php endif; ?>
+                            <p class="text-muted small mb-2">Elige cómo se entregan (puede ser ambas):</p>
+                            <label class="m-checkbox d-block <?= $todas ? '' : 'text-muted' ?>"><input type="checkbox" name="cons_digital" value="1" <?= $todas ? '' : 'disabled' ?>>
+                                Enviar en digital las constancias firmadas<span></span></label>
+                            <?php if (!$todas): ?><small class="text-warning d-block mb-2" style="margin-top:-6px">Para enviarlas en digital sube primero la firmada de cada persona.</small><?php endif; ?>
+                            <label class="m-checkbox d-block"><input type="checkbox" name="cons_avisar" value="1" class="pc-drr-avisar">
+                                Avisar que pasen a recoger las constancias físicas<span></span></label>
+                            <div class="form-group pc-drr-recoger" style="display:none"><label>Dónde y cuándo *</label>
+                                <textarea name="cons_recoger" rows="3" maxlength="2000" class="form-control m-input"
+                                          placeholder="Ej. Oficinas de la Secretaría, 6ª Sur esquina 2ª Poniente, de lunes a viernes de 9 a 15 h. Traer identificación."></textarea></div>
                         <?php endif; ?>
 
                         <?php if ($clave === 'programar_visita' || $clave === 'reprogramar_visita'): ?>

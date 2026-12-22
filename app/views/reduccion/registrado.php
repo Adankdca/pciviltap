@@ -1,7 +1,6 @@
 <?php
 /** Acuse de la solicitud DRR: folio y clave (la clave solo se ve aquí). Variables: $s, $clave, $aj, $integrantes */
 require __DIR__ . '/../portal/_encabezado.php';
-$limite = Servicio::fechaLimite($s['creado_en'], (int) $aj['dias_respuesta']);
 ?>
 <div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
     <div class="m-portlet pc-acuse">
@@ -22,8 +21,7 @@ $limite = Servicio::fechaLimite($s['creado_en'], (int) $aj['dias_respuesta']);
                     La clave solo se muestra esta vez (también te la enviamos a <?= e($s['contacto_correo']) ?>).</div>
             <?php endif; ?>
             <?php require __DIR__ . '/_datos.php'; ?>
-            <div class="alert alert-metal"><i class="la la-clock-o"></i> Te daremos respuesta a más tardar el
-                <strong><?= e(fecha_larga($limite)) ?></strong><?= $s['tipo'] === 'capacitacion' ? ' con el costo de la capacitación.' : '.' ?></div>
+            <div class="pc-aviso-proceso"><i class="la la-hourglass-half"></i><span><?= e(Reduccion::avisoEnProceso($s)) ?></span></div>
             <p class="pc-acuse__consulta">Consulta el avance en <strong><?= e(BASE_URL) ?>index.php?r=tramite/consulta</strong></p>
             <div class="pc-form-botones pc-no-imprimir">
                 <button type="button" class="btn btn-outline-pc m-btn m-btn--pill" onclick="window.print()"><i class="la la-print"></i> Imprimir acuse</button>

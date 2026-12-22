@@ -61,7 +61,8 @@ class ReduccionController extends Controller
         $accion = (string) ($_POST['accion'] ?? '');
         $archivos = [];
         $error = null;
-        $porAccion = ['registrar_imparticion' => ['evidencias', 'evidencia'], 'enviar_validacion' => ['acta', 'acta'],
+        $porAccion = ['autorizar' => ['formato', 'formato_pago'],
+                      'registrar_imparticion' => ['evidencias', 'evidencia'], 'enviar_validacion' => ['acta', 'acta'],
                       'registrar_validacion' => ['validacion', 'validacion']];
         if (isset($porAccion[$accion])) {
             [$campo, $tipoArchivo] = $porAccion[$accion];
@@ -83,7 +84,8 @@ class ReduccionController extends Controller
             Reduccion::notificar($nuevo, $this->drr->seguimiento((int) $s['id'], true)[0]['comentario'] ?? '');
         }
         if ($accion === 'emitir_constancias') {
-            Bitacora::registrar((int) $this->u['id'], 'drr.constancias', $s['folio'] . ' · ' . (int) $s['num_participantes'] . ' constancia(s)');
+            Bitacora::registrar((int) $this->u['id'], 'drr.constancias', $s['folio'] . ' · ' . (int) $s['num_participantes'] . ' constancia(s) · '
+                . ($nuevo['cons_digital'] ? 'digital' : '') . ($nuevo['cons_digital'] && $nuevo['cons_recoger'] ? ' y ' : '') . ($nuevo['cons_recoger'] ? 'para recoger' : ''));
         }
         flash('success', $accion === 'nota' ? 'Nota agregada.' : 'Listo: ' . Reduccion::CORTO[$nuevo['estatus']] . '.');
         $this->redirigir('drr/solicitud', ['id' => $s['id']]);
@@ -172,6 +174,56 @@ class ReduccionController extends Controller
         ReduccionPublicoController::enviarConstancias($this->drr, $s, (int) ($_GET['p'] ?? 0), empty($_GET['vista']));
     }
 
+    /** POST: sube o sustituye la constancia ya firmada de un participante (PDF o imagen) */
+    public function firmada(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') $this->redirigir('drr/solicitudes');
+        verificar_csrf();
+        $s = $this->solicitudDelRequest();
+        $p = $this->participanteDe($s);
+        if (!Reduccion::firmadasEditables($s)) {
+            flash('warning', 'Las constancias firmadas se suben cuando la capacitación está impartida o con constancias entregadas.');
+        } else {
+            $r = subir_archivo($_FILES['firmada'] ?? null, 'drr/' . date('Y'), ReduccionPublicoController::DOCUMENTOS, 'constancia_');
+            if (is_string($r)) {
+                flash('danger', $p['nombre'] . ': ' . $r);
+            } else {
+                if (in_array($r[2], ['image/jpeg', 'image/png'], true)) reducir_imagen(STORAGE_PATH . '/' . $r[0], $r[2], 2400);
+                $this->drr->guardarFirmada($s, $p, $r, (int) $this->u['id']);
+                flash('success', 'Constancia firmada de ' . $p['nombre'] . ($p['firmada_archivo'] ? ' sustituida.' : ' guardada.'));
+            }
+        }
+        $this->redirigir('drr/solicitud', ['id' => $s['id'], '#' => 'constancias']);
+    }
+
+    /** POST: quita la constancia firmada de un participante (por si tenía un error) */
+    public function quitarFirmada(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') $this->redirigir('drr/solicitudes');
+        verificar_csrf();
+        $s = $this->solicitudDelRequest();
+        $p = $this->participanteDe($s);
+        if (!Reduccion::firmadasEditables($s) || !$p['firmada_archivo']) {
+            flash('warning', 'Esa constancia no se puede quitar.');
+        } else {
+            $this->drr->quitarFirmada($s, $p, (int) $this->u['id']);
+            flash('success', 'Se quitó la constancia firmada de ' . $p['nombre'] . '.');
+        }
+        $this->redirigir('drr/solicitud', ['id' => $s['id'], '#' => 'constancias']);
+    }
+
+    /** GET: ver o descargar la constancia firmada (?id=solicitud&p=participante&ver=1) */
+    public function verFirmada(): void
+    {
+        $s = $this->solicitudDelRequest();
+        $p = $this->participanteDe($s);
+        if (!$p['firmada_archivo']) {
+            http_response_code(404);
+            exit('Aún no se sube la constancia firmada.');
+        }
+        servir_archivo($p['firmada_archivo'], $p['firmada_mime'], $p['firmada_nombre'], !empty($_GET['ver']));
+    }
+
     /** Catálogo: tipos de capacitación y ajustes de la dirección */
     public function catalogo(): void
     {
@@ -202,9 +254,19 @@ class ReduccionController extends Controller
         return $this->u['rol'] === 'admin' || ($this->u['rol'] === 'director' && $this->u['direccion'] === 'DRR');
     }
 
+    private function participanteDe(array $s): array
+    {
+        $p = $this->drr->participante((int) ($_POST['p'] ?? ($_GET['p'] ?? 0)));
+        if (!$p || (int) $p['solicitud_id'] !== (int) $s['id']) {
+            flash('warning', 'No se encontró a esa persona en la lista.');
+            $this->redirigir('drr/solicitud', ['id' => $s['id'], '#' => 'constancias']);
+        }
+        return $p;
+    }
+
     private function guardar(?array $f, string $tipo)
     {
-        $tipos = in_array($tipo, ['evidencia', 'documento_area'], true) ? Documento::TIPOS : ReduccionPublicoController::DOCUMENTOS;
+        $tipos = in_array($tipo, ['evidencia', 'documento_area', 'formato_pago'], true) ? Documento::TIPOS : ReduccionPublicoController::DOCUMENTOS;
         $r = subir_archivo($f, 'drr/' . date('Y'), $tipos, $tipo . '_');
         if (is_string($r)) return $r;
         $ruta = STORAGE_PATH . '/' . $r[0];

@@ -21,7 +21,7 @@ class Reduccion
         'por_agendar'          => 'Pago validado: en espera de fecha',
         'agendado'             => 'Capacitación agendada',
         'impartida'            => 'Capacitación impartida: constancias en preparación',
-        'constancias_emitidas' => 'Constancias listas para descargar',
+        'constancias_emitidas' => 'Constancias entregadas',
         'visita_programada'    => 'Visita programada',
         'en_validacion'        => 'Acta en validación',
         'validado'             => 'Documento validado: descárgalo',
@@ -34,7 +34,7 @@ class Reduccion
     public const CORTO = [
         'recibido' => 'Recibida', 'con_observaciones' => 'Con observaciones', 'pago_pendiente' => 'Pago pendiente',
         'pago_enviado' => 'Pago por validar', 'por_agendar' => 'Por agendar', 'agendado' => 'Agendada',
-        'impartida' => 'Impartida', 'constancias_emitidas' => 'Constancias emitidas', 'visita_programada' => 'Visita programada',
+        'impartida' => 'Impartida', 'constancias_emitidas' => 'Constancias entregadas', 'visita_programada' => 'Visita programada',
         'en_validacion' => 'En validación', 'validado' => 'Validado', 'concluido' => 'Concluido',
         'no_procede' => 'No procede', 'cancelado' => 'Cancelado',
     ];
@@ -64,11 +64,11 @@ class Reduccion
     public const TIPOS_ARCHIVO = [
         'oficio' => 'Oficio de solicitud', 'ine' => 'INE', 'documento' => 'Documento del solicitante',
         'comprobante_pago' => 'Comprobante de pago', 'evidencia' => 'Evidencia', 'acta' => 'Acta del comité',
-        'validacion' => 'Documento validado', 'documento_area' => 'Documento de la DRR',
+        'validacion' => 'Documento validado', 'documento_area' => 'Documento de la DRR', 'formato_pago' => 'Formato de pago',
     ];
 
     /** Archivos que el área sube y el solicitante también puede descargar */
-    public const ARCHIVOS_PUBLICOS_AREA = ['validacion', 'documento_area'];
+    public const ARCHIVOS_PUBLICOS_AREA = ['validacion', 'documento_area', 'formato_pago'];
 
     /**
      * ACCIONES DEL PERSONAL
@@ -90,7 +90,7 @@ class Reduccion
                                     'tipos' => ['capacitacion'], 'comentario' => 'obligatorio'],
         'registrar_imparticion' => ['etiqueta' => 'Capacitación impartida: subir evidencias', 'desde' => ['agendado'], 'hacia' => 'impartida',
                                     'tipos' => ['capacitacion'], 'comentario' => 'opcional'],
-        'emitir_constancias'    => ['etiqueta' => 'Emitir constancias', 'desde' => ['impartida'], 'hacia' => 'constancias_emitidas',
+        'emitir_constancias'    => ['etiqueta' => 'Entregar constancias', 'desde' => ['impartida'], 'hacia' => 'constancias_emitidas',
                                     'tipos' => ['capacitacion'], 'comentario' => 'opcional'],
         'corregir_constancias'  => ['etiqueta' => 'Corregir constancias', 'desde' => ['constancias_emitidas'], 'hacia' => 'impartida',
                                     'tipos' => ['capacitacion'], 'comentario' => 'obligatorio'],
@@ -299,6 +299,14 @@ class Reduccion
     }
 
     /** Nombre del trámite para mostrar: "Capacitación · Primeros auxilios" o "Comité de Protección Civil en la colonia" */
+    /** Mensaje que ve el solicitante mientras su solicitud está recibida (acuse, consulta y correo) */
+    public static function avisoEnProceso(array $s): string
+    {
+        return 'Tu solicitud se encuentra en proceso de atención. ' . ($s['tipo'] === 'capacitacion'
+            ? 'Posteriormente te proporcionaremos el costo de la capacitación.'
+            : 'Posteriormente nos comunicaremos contigo para programar la visita.');
+    }
+
     public static function titulo(array $s): string
     {
         return $s['tipo'] === 'capacitacion' ? 'Capacitación · ' . ($s['capacitacion_nombre'] ?? '') : self::TIPOS['comite']['nombre'];
@@ -373,18 +381,77 @@ class Reduccion
             if ($n !== '' && !in_array(mb_strtolower($n), array_map('mb_strtolower', $limpios), true)) $limpios[] = $n;
         }
         if (count($limpios) > 500) return ['Son demasiados nombres (máximo 500).'];
+        // Se conservan los renglones (y su constancia firmada) de los nombres que siguen en la lista
+        $actuales = [];
+        foreach ($this->participantes((int) $s['id']) as $p) $actuales[mb_strtolower($p['nombre'])] = $p;
+        $borrarArchivos = [];
         $this->db->beginTransaction();
         try {
-            $this->db->prepare('DELETE FROM drr_participantes WHERE solicitud_id = :id')->execute([':id' => $s['id']]);
+            $upd = $this->db->prepare('UPDATE drr_participantes SET nombre = :n, orden = :o WHERE id = :id');
             $ins = $this->db->prepare('INSERT INTO drr_participantes (solicitud_id, nombre, orden) VALUES (:s, :n, :o)');
-            foreach ($limpios as $i => $n) $ins->execute([':s' => $s['id'], ':n' => $n, ':o' => $i]);
+            foreach ($limpios as $i => $n) {
+                $k = mb_strtolower($n);
+                if (isset($actuales[$k])) {
+                    $upd->execute([':n' => $n, ':o' => $i, ':id' => $actuales[$k]['id']]);
+                    unset($actuales[$k]);
+                } else {
+                    $ins->execute([':s' => $s['id'], ':n' => $n, ':o' => $i]);
+                }
+            }
+            $del = $this->db->prepare('DELETE FROM drr_participantes WHERE id = :id');
+            foreach ($actuales as $p) {
+                $del->execute([':id' => $p['id']]);
+                if ($p['firmada_archivo']) $borrarArchivos[] = $p['firmada_archivo'];
+            }
             $this->agregarSeguimiento((int) $s['id'], $uid, $s['estatus'], $s['estatus'], 'Lista de participantes actualizada: ' . count($limpios) . ' persona(s).', 0);
             $this->db->commit();
         } catch (Throwable $ex) {
             $this->db->rollBack();
             throw $ex;
         }
+        foreach ($borrarArchivos as $rel) @unlink(STORAGE_PATH . '/' . $rel);
         return [];
+    }
+
+    public function participante(int $id): ?array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM drr_participantes WHERE id = :id');
+        $stmt->execute([':id' => $id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    /** ¿Se pueden subir / cambiar / quitar constancias firmadas en este estatus? */
+    public static function firmadasEditables(array $s): bool
+    {
+        return in_array($s['estatus'], ['impartida', 'constancias_emitidas'], true);
+    }
+
+    /** Guarda (o sustituye) la constancia firmada de un participante. $archivo = [rel, nombre, mime] */
+    public function guardarFirmada(array $s, array $p, array $archivo, int $uid): void
+    {
+        $this->db->prepare(
+            'UPDATE drr_participantes SET firmada_archivo = :a, firmada_nombre = :n, firmada_mime = :m, firmada_en = NOW(), firmada_por = :u WHERE id = :id'
+        )->execute([':a' => $archivo[0], ':n' => $archivo[1], ':m' => $archivo[2], ':u' => $uid, ':id' => $p['id']]);
+        if ($p['firmada_archivo'] && $p['firmada_archivo'] !== $archivo[0]) @unlink(STORAGE_PATH . '/' . $p['firmada_archivo']);
+        $this->agregarSeguimiento((int) $s['id'], $uid, $s['estatus'], $s['estatus'],
+            ($p['firmada_archivo'] ? 'Se sustituyó' : 'Se subió') . ' la constancia firmada de ' . $p['nombre'] . '.', 0);
+    }
+
+    public function quitarFirmada(array $s, array $p, int $uid): void
+    {
+        $this->db->prepare(
+            'UPDATE drr_participantes SET firmada_archivo = NULL, firmada_nombre = NULL, firmada_mime = NULL, firmada_en = NULL, firmada_por = NULL WHERE id = :id'
+        )->execute([':id' => $p['id']]);
+        if ($p['firmada_archivo']) @unlink(STORAGE_PATH . '/' . $p['firmada_archivo']);
+        $this->agregarSeguimiento((int) $s['id'], $uid, $s['estatus'], $s['estatus'], 'Se quitó la constancia firmada de ' . $p['nombre'] . '.', 0);
+    }
+
+    /** Cuántos participantes ya tienen su constancia firmada */
+    public function numFirmadas(int $id): int
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM drr_participantes WHERE solicitud_id = :id AND firmada_archivo IS NOT NULL');
+        $stmt->execute([':id' => $id]);
+        return (int) $stmt->fetchColumn();
     }
 
     /** Datos que llevan las constancias. Devuelve los errores */
@@ -575,7 +642,8 @@ class Reduccion
                 $aviso = $sinCosto
                     ? 'Tu solicitud fue autorizada sin costo. En breve se te asignará la fecha de la capacitación.'
                     : 'Tu solicitud fue autorizada. Total a pagar: $' . number_format((float) $monto, 2) . ' (' . (int) $s['personas'] . ' persona(s) × $'
-                      . number_format((float) $precio, 2) . '). Realiza el pago en Tesorería con los datos de la ficha y sube aquí el comprobante.';
+                      . number_format((float) $precio, 2) . '). Realiza el pago en Tesorería con los datos de la ficha'
+                      . ($archivos ? ' y el formato de pago (descárgalo en tu consulta)' : '') . ' y sube aquí el comprobante.';
                 $comentario = $comentario === '' ? $aviso : $aviso . "\n" . $comentario;
                 break;
 
@@ -610,16 +678,24 @@ class Reduccion
                 break;
 
             case 'emitir_constancias':
-                if ((int) $s['num_participantes'] < 1) $errores[] = 'Captura la lista de personas capacitadas.';
-                if (!self::constanciaCompleta($s)) $errores[] = 'Completa y guarda los datos de la constancia (capacitación, texto, instructor, fecha y Secretario).';
-                $campos = ['cons_emitidas_en' => date('Y-m-d H:i:s')];
-                if ($comentario === '') {
-                    $comentario = 'Se emitieron ' . (int) $s['num_participantes'] . ' constancia(s) de participación. Ya puedes descargarlas en PDF.';
+                $n = (int) $s['num_participantes'];
+                $digital = !empty($d['cons_digital']);
+                $recoger = !empty($d['cons_avisar']) ? mb_substr(trim((string) ($d['cons_recoger'] ?? '')), 0, 2000) : '';
+                if ($n < 1) $errores[] = 'Captura la lista de personas capacitadas.';
+                if (!$digital && empty($d['cons_avisar'])) $errores[] = 'Elige cómo se entregan: en digital, aviso para recogerlas, o ambas.';
+                if (!empty($d['cons_avisar']) && $recoger === '') $errores[] = 'Escribe dónde y cuándo pueden recoger las constancias.';
+                if ($digital && $n > 0 && ($firmadas = $this->numFirmadas((int) $s['id'])) < $n) {
+                    $errores[] = 'Para enviarlas en digital sube la constancia firmada de cada persona (van ' . $firmadas . ' de ' . $n . ').';
                 }
+                $campos = ['cons_emitidas_en' => date('Y-m-d H:i:s'), 'cons_digital' => $digital ? 1 : 0, 'cons_recoger' => $recoger ?: null];
+                $partes = [];
+                if ($digital) $partes[] = 'Tus ' . $n . ' constancia(s) de participación firmadas ya están disponibles: descárgalas por persona en tu consulta.';
+                if ($recoger !== '') $partes[] = 'Puedes recoger las constancias físicas: ' . $recoger;
+                $comentario = implode("\n", $partes) . ($comentario === '' ? '' : "\n" . $comentario);
                 break;
 
             case 'corregir_constancias':
-                $campos = ['cons_emitidas_en' => null];
+                $campos = ['cons_emitidas_en' => null, 'cons_digital' => 0, 'cons_recoger' => null];
                 break;
 
             case 'programar_visita':

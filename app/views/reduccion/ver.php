@@ -8,7 +8,11 @@ $f = $s['estatus'];
 $color = Reduccion::COLOR[$f] ?? 'metal';
 $src = fn($a, $ver = 1) => url('reduccion/archivo', ['folio' => $s['folio'], 'id' => $a['id'], 'ver' => $ver]);
 $validados = array_values(array_filter($archivos, fn($a) => $a['tipo'] === 'validacion'));
-$otros = array_values(array_filter($archivos, fn($a) => $a['tipo'] !== 'validacion'));
+$formatos = array_values(array_filter($archivos, fn($a) => $a['tipo'] === 'formato_pago'));
+$enPago = in_array($f, ['pago_pendiente', 'pago_enviado'], true) && $s['pago_monto'] !== null;
+$otros = array_values(array_filter($archivos, fn($a) => $a['tipo'] !== 'validacion' && !($enPago && $a['tipo'] === 'formato_pago')));
+$entregadas = in_array($f, ['constancias_emitidas', 'concluido'], true) && $s['cons_emitidas_en'];
+$firmadas = $entregadas && (int) $s['cons_digital'] ? array_values(array_filter($participantes, fn($p) => $p['firmada_archivo'])) : [];
 $textosCarga = [
     'documento' => ['Completa tu información', 'Sube lo que se te pidió o escribe la aclaración. Puedes enviar solo el comentario.'],
     'comprobante_pago' => ['Sube tu comprobante de pago', 'Foto o PDF del recibo de pago de Tesorería.'],
@@ -29,11 +33,10 @@ $hora = fn($t) => date('H:i', strtotime($t));
                 <?php endif; ?>
 
                 <?php if ($f === 'recibido'): ?>
-                    <div class="alert alert-metal">Tu solicitud está en revisión. Te responderemos a más tardar el
-                        <strong><?= e(fecha_larga(Servicio::fechaLimite($s['creado_en'], (int) $aj['dias_respuesta']))) ?></strong>.</div>
+                    <div class="pc-aviso-proceso"><i class="la la-hourglass-half"></i><span><?= e(Reduccion::avisoEnProceso($s)) ?></span></div>
                 <?php endif; ?>
 
-                <?php if (in_array($f, ['pago_pendiente', 'pago_enviado'], true) && $s['pago_monto'] !== null): ?>
+                <?php if ($enPago): ?>
                     <h5 class="pc-subtitulo">Orden de pago</h5>
                     <dl class="pc-datos pc-datos--fila">
                         <dt>Total</dt><dd><strong>$<?= number_format((float) $s['pago_monto'], 2) ?></strong>
@@ -43,6 +46,13 @@ $hora = fn($t) => date('H:i', strtotime($t));
                         <?php if ($s['pago_limite']): ?><dt>Fecha límite</dt><dd><?= date('d/m/Y', strtotime($s['pago_limite'])) ?></dd><?php endif; ?>
                         <dt>Dónde pagar</dt><dd>Tesorería Municipal</dd>
                     </dl>
+                    <?php foreach ($formatos as $a): ?>
+                        <div class="pc-opinion">
+                            <i class="la la-file-text"></i>
+                            <div><strong>Formato de pago</strong><span><?= e($a['descripcion'] ?: 'Descárgalo e imprímelo para realizar tu pago en Tesorería.') ?></span></div>
+                            <a href="<?= $src($a, 0) ?>" class="btn btn-pc m-btn m-btn--pill"><i class="la la-download"></i> Descargar</a>
+                        </div>
+                    <?php endforeach; ?>
                 <?php endif; ?>
 
                 <?php if ($s['agenda_inicio'] && in_array($f, ['agendado', 'impartida', 'constancias_emitidas', 'concluido'], true)): ?>
@@ -58,19 +68,21 @@ $hora = fn($t) => date('H:i', strtotime($t));
                         <span>Personal de la DRR acudirá a <?= e($s['domicilio']) ?><?= $s['colonia'] ? ', col. ' . e($s['colonia']) : '' ?>.</span></div></div>
                 <?php endif; ?>
 
-                <?php if ($participantes): ?>
+                <?php if ($entregadas && $s['cons_recoger']): ?>
                     <div class="pc-opinion">
                         <i class="la la-certificate"></i>
-                        <div><strong>Constancias de participación (<?= count($participantes) ?>)</strong>
-                            <span>Descárgalas todas en un solo PDF o cada una por separado.</span></div>
-                        <a href="<?= url('reduccion/constancias', ['folio' => $s['folio']]) ?>" class="btn btn-pc m-btn m-btn--pill"><i class="la la-download"></i> Todas</a>
+                        <div><strong>Recoge tus constancias físicas</strong><span style="white-space:pre-line"><?= e($s['cons_recoger']) ?></span></div>
                     </div>
-                    <details class="pc-serv__req mb-3">
-                        <summary><i class="la la-user"></i> Una por persona</summary>
-                        <ol><?php foreach ($participantes as $p): ?>
-                            <li><a href="<?= url('reduccion/constancias', ['folio' => $s['folio'], 'p' => $p['id']]) ?>" class="pc-color"><?= e($p['nombre']) ?></a></li>
-                        <?php endforeach; ?></ol>
-                    </details>
+                <?php endif; ?>
+                <?php if ($firmadas): ?>
+                    <h5 class="pc-subtitulo">Constancias de participación <small class="text-muted">(<?= count($firmadas) ?>)</small></h5>
+                    <p class="text-muted small mb-2">Constancias firmadas. Descarga la de cada persona.</p>
+                    <ol class="pc-drr-firmadas">
+                        <?php foreach ($firmadas as $p): ?>
+                            <li><span><?= e($p['nombre']) ?></span>
+                                <a href="<?= url('reduccion/constancias', ['folio' => $s['folio'], 'p' => $p['id']]) ?>" class="btn btn-sm btn-outline-pc m-btn m-btn--pill"><i class="la la-download"></i> Descargar</a></li>
+                        <?php endforeach; ?>
+                    </ol>
                 <?php endif; ?>
 
                 <?php foreach ($validados as $a): ?>

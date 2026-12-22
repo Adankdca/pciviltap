@@ -1147,3 +1147,32 @@ details[open] > summary > .pc-arbol__flecha { transform: rotate(90deg); }
 .pc-drr-cat > summary::-webkit-details-marker { display: none; }
 .pc-drr-cat[open] { border-color: var(--pc-guinda); }
 .pc-drr-cat--inactivo > summary strong { color: #a0a2ae; text-decoration: line-through; }
+
+/* DRR: aviso "en proceso de atención" (acuse, consulta e impresión) */
+.pc-aviso-proceso { display: flex; align-items: center; gap: 12px; background: #fcf5e6; border: 1px solid #ecd9ab; border-left: 4px solid #c9a03f;
+    border-radius: 10px; padding: 14px 18px; margin: 16px 0; color: #5b4a20; font-size: .95rem; line-height: 1.45;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pc-aviso-proceso > i { flex: none; font-size: 1.6rem; color: #b8892f; }
+/* DRR: constancias firmadas por persona (panel) */
+.pc-drr-personas { list-style: none; counter-reset: drrp; padding: 0; margin: 0; columns: 2 360px; column-gap: 24px; }
+.pc-drr-personas li { counter-increment: drrp; display: flex; align-items: center; gap: 4px; padding: 6px 4px; border-bottom: 1px solid #f1eeea; break-inside: avoid; }
+.pc-drr-personas li::before { content: counter(drrp); flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--pc-gris); color: #8b8d9a;
+    font-size: .72rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; margin-right: 6px; }
+.pc-drr-personas--ok::before { background: #e3f4ea !important; color: #1b7a4c !important; }
+.pc-drr-personas__nombre { flex: 1; min-width: 0; font-size: .9rem; color: var(--pc-texto); line-height: 1.25; }
+.pc-drr-personas__nombre small { display: block; color: #1b7a4c; font-size: .74rem; }
+.pc-drr-personas form { margin: 0; display: inline-flex; }
+.pc-drr-ico { position: relative; flex: none; width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; margin: 0;
+    color: #6b6d7a; background: transparent; border: 0; cursor: pointer; font-size: 1.15rem; transition: background .15s, color .15s; }
+.pc-drr-ico:hover { background: var(--pc-gris); color: var(--pc-guinda); text-decoration: none; }
+.pc-drr-ico--ok { color: #1b7a4c; }
+.pc-drr-ico--quitar:hover { color: #c0392b; background: #fbeceb; }
+.pc-drr-ico--subiendo { pointer-events: none; color: var(--pc-guinda); }
+.pc-drr-ico--subiendo i { animation: pc-giro 1s linear infinite; }
+@keyframes pc-giro { to { transform: rotate(360deg); } }
+.pc-drr-subir__input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+/* DRR: constancias firmadas (portal) */
+.pc-drr-firmadas { padding-left: 22px; margin-bottom: 16px; }
+.pc-drr-firmadas li { padding: 6px 0; border-bottom: 1px solid #f1eeea; }
+.pc-drr-firmadas li > * { vertical-align: middle; }
+.pc-drr-firmadas li span { display: inline-block; min-width: 60%; margin-right: 8px; }

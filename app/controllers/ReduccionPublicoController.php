@@ -57,8 +57,8 @@ class ReduccionPublicoController extends Controller
                     '<p>Hola ' . e($s['contacto_nombre']) . ':</p><p>Registramos tu solicitud de <b>' . e(Reduccion::titulo($s)) . '</b>.</p>'
                     . '<table cellpadding="6"><tr><td>Folio</td><td><b style="font-size:17px">' . e($s['folio']) . '</b></td></tr>'
                     . '<tr><td>Clave de acceso</td><td><b style="font-size:17px;letter-spacing:1px">' . e($r['clave']) . '</b></td></tr></table>'
-                    . '<p>Te daremos respuesta a más tardar el <b>' . date('d/m/Y', strtotime(Servicio::fechaLimite($s['creado_en'], (int) $aj['dias_respuesta']))) . '</b>. '
-                    . 'Consulta el avance en ' . e(BASE_URL) . 'index.php?r=tramite/consulta</p>');
+                    . '<p>' . e(Reduccion::avisoEnProceso($s)) . '</p>'
+                    . '<p>Consulta el avance en ' . e(BASE_URL) . 'index.php?r=tramite/consulta</p>');
                 $this->redirigir('reduccion/registrado', ['folio' => $r['folio']]);
             }
             foreach ($guardados as $g) @unlink(STORAGE_PATH . '/' . $g[1]);
@@ -144,12 +144,17 @@ class ReduccionPublicoController extends Controller
     /** GET: constancias en PDF (?folio=, &p=participante para una sola) — solo ya emitidas */
     public function constancias(): void
     {
+        // Solo las constancias YA FIRMADAS que el área subió y decidió entregar en digital, una por persona.
         $s = $this->conAcceso();
-        if (!$s['cons_emitidas_en'] || !in_array($s['estatus'], ['constancias_emitidas', 'concluido'], true)) {
-            flash('warning', 'Las constancias aún no están listas.');
+        $p = $this->drr->participante((int) ($_GET['p'] ?? 0));
+        if (!$s['cons_emitidas_en'] || !(int) $s['cons_digital'] || !in_array($s['estatus'], ['constancias_emitidas', 'concluido'], true)
+            || !$p || (int) $p['solicitud_id'] !== (int) $s['id'] || !$p['firmada_archivo']) {
+            flash('warning', 'Esa constancia no está disponible.');
             $this->redirigir('reduccion/ver', ['folio' => $s['folio']]);
         }
-        self::enviarConstancias($this->drr, $s, (int) ($_GET['p'] ?? 0));
+        $ext = pathinfo($p['firmada_nombre'], PATHINFO_EXTENSION) ?: 'pdf';
+        $nombre = preg_replace('/[^\p{L}\p{N} ._-]/u', '', 'Constancia ' . $s['folio'] . ' - ' . $p['nombre']) . '.' . $ext;
+        servir_archivo($p['firmada_archivo'], $p['firmada_mime'], $nombre, false);
     }
 
     public function salir(): void
