@@ -270,7 +270,7 @@ class Documento
         'evaluacion' => 'evaluación', 'poblacion' => 'población', 'situacion' => 'situación', 'reunion' => 'reunión',
         'dia' => 'día', 'dias' => 'días', 'ciclon' => 'ciclón', 'region' => 'región', 'operacion' => 'operación',
         'planeacion' => 'planeación', 'capacitacion' => 'capacitación', 'resiliencia' => 'resiliencia', 'tecnico' => 'técnico',
-        'tecnica' => 'técnica', 'publico' => 'público', 'publica' => 'pública', 'numero' => 'número', 'anexo' => 'anexo',
+        'tecnica' => 'técnica', 'comision' => 'comisión', 'tecnologico' => 'tecnológico', 'mexico' => 'méxico', 'publico' => 'público', 'publica' => 'pública', 'numero' => 'número', 'anexo' => 'anexo',
     ];
 
     /**
@@ -278,11 +278,13 @@ class Documento
      *   "05_V_Sesion_Fiestas_Patrias" → "V Sesión Fiestas Patrias"
      *   "Acta de la VII Sesi#U00f3n Ordinaria" → "Acta de la VII Sesión Ordinaria" (así codifica Google Drive los acentos)
      *   "06_VI_Sesion_DiaMuertos_Invernal" → "VI Sesión Día Muertos Invernal"
+     *   "03_Programas Especiales-20261211T173427Z-1-001" → "Programas Especiales"
      */
     public static function nombreLegible(string $nombre): string
     {
         $n = preg_replace_callback('/#U([0-9a-fA-F]{4})/', fn($m) => mb_chr(hexdec($m[1]), 'UTF-8'), $nombre);
-        $n = preg_replace('/^\d{1,3}_+/', '', $n);                       // prefijo de orden "05_" (no toca "1.3.1.4 ...")
+        $n = preg_replace('/-\d{8}T\d{6}Z(-\d+)*$/', '', $n);         // sufijo de descarga de Google Drive "-20261211T173419Z-1-001"
+        $n = preg_replace('/^(\d{4}_\d{1,2}_|\d{1,3}_)\s*_*/', '', $n);  // prefijo de orden "05_" o "2026_09_" (no toca "1.3.1.4 ...")                       // prefijo de orden "05_" (no toca "1.3.1.4 ...")
         $n = str_replace(['_', '+'], ' ', $n);
         $n = preg_replace('/(?<=\p{Ll})(?=\p{Lu}\p{Ll})/u', ' ', $n);   // "DiaMuertos" → "Dia Muertos"
         $n = trim(preg_replace('/\s+/u', ' ', $n));
@@ -300,6 +302,7 @@ class Documento
     /** Orden tomado del prefijo numérico ("05_..." → 5), o null */
     public static function ordenDe(string $nombre): ?int
     {
+        if (preg_match('/^(\d{4})_(\d{1,2})_/', $nombre, $m)) return (int) $m[1] * 100 + (int) $m[2];   // "2026_09_" → 202609
         return preg_match('/^(\d{1,3})_/', $nombre, $m) ? (int) $m[1] : null;
     }
 
