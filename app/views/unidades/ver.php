@@ -1,7 +1,8 @@
 <?php
 /**
  * Ficha de una unidad: galería, documentos y mantenimientos.
- * Variables: $un, $fotos, $mttos, $puedeBorrar, $errores (del formulario de mantenimiento), $mf (lo capturado)
+ * Variables: $un, $fotos, $mttos, $puedeBorrar, $errores (del formulario de mantenimiento), $mf (lo capturado),
+ *            $cargas (últimas cargas de combustible)
  */
 require __DIR__ . '/_vigencia.php';
 $mv = fn($k, $def = '') => e((string) ($mf[$k] ?? $def));
@@ -96,7 +97,32 @@ $total = array_sum(array_column($mttos, 'costo'));
                     <dt>Vigencia de la póliza</dt><dd><?= $vig($un['poliza_vigencia']) ?></dd>
                     <dt>Costo del seguro</dt><dd><?= $un['seguro_costo'] !== null ? '$' . number_format((float) $un['seguro_costo'], 2) : '<span class="text-muted">—</span>' ?></dd>
                     <?php if ($un['observaciones']): ?><dt>Observaciones</dt><dd style="white-space:pre-line"><?= e($un['observaciones']) ?></dd><?php endif; ?>
+                    <dt>No. de serie</dt><dd><?= $un['numero_serie'] ? e($un['numero_serie']) : '<span class="text-muted">—</span>' ?></dd>
+                    <dt>Tanque</dt><dd><?= $un['capacidad_tanque'] ? (int) $un['capacidad_tanque'] . ' litros' : '<span class="text-muted">—</span>' ?><?= $un['combustible'] ? ' · ' . e(Combustible::TIPOS[$un['combustible']]) : '' ?></dd>
                 </dl>
+            </div></div>
+
+            <div class="m-portlet" id="combustible"><div class="m-portlet__body pc-portlet-pad">
+                <div class="d-flex align-items-center mb-2"><h4 class="pc-subtitulo m-0">Combustible</h4>
+                    <a href="<?= url('combustible/nuevo', ['unidad' => $un['id']]) ?>" class="btn btn-sm btn-outline-pc m-btn m-btn--pill ml-auto"><i class="la la-plus"></i> Nuevo formato</a></div>
+                <?php if (!$cargas): ?>
+                    <p class="text-muted mb-0">Sin cargas registradas.</p>
+                <?php else: ?>
+                    <table class="table table-sm pc-tabla mb-0">
+                        <thead><tr><th>Fecha</th><th class="text-right">Litros</th><th class="text-right">Importe</th><th class="text-right">Km</th><th></th></tr></thead>
+                        <tbody>
+                        <?php foreach ($cargas as $c): ?>
+                            <tr title="<?= e((string) $c['recorrido']) ?>">
+                                <td class="text-nowrap"><?= date('d/m/Y', strtotime($c['fecha'])) ?></td>
+                                <td class="text-right"><?= $c['litros_autorizados'] !== null ? number_format((float) $c['litros_autorizados'], 2) : '<span class="text-muted">' . number_format((float) $c['litros_solicitados'], 2) . ' sol.</span>' ?></td>
+                                <td class="text-right"><?= $c['importe'] !== null ? '$' . number_format((float) $c['importe'], 2) : '—' ?></td>
+                                <td class="text-right"><?= $c['km_final'] !== null ? number_format((int) $c['km_final']) : '—' ?></td>
+                                <td class="text-right"><a href="<?= url('combustible/pdf', ['id' => $c['formato_id']]) ?>" target="_blank" rel="noopener" class="pc-color" title="Ver el formato"><i class="la la-file-pdf-o"></i></a></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                <?php endif; ?>
             </div></div>
         </div>
     </div>

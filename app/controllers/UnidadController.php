@@ -76,6 +76,7 @@ class UnidadController extends Controller
             'activo' => 'unidades', 'titulo' => 'Unidad ' . $un['numero_economico'], 'un' => $un,
             'fotos' => $this->unidades->fotos((int) $un['id']), 'mttos' => $this->unidades->mantenimientos((int) $un['id']),
             'puedeBorrar' => $this->esDirectorDae(), 'errores' => [], 'mf' => [],
+            'cargas' => (new Combustible())->cargasDeUnidad((int) $un['id'], 15),
             'estilos' => ['vendors/glightbox/glightbox.min.css'],
             'scripts' => ['vendors/glightbox/glightbox.min.js', 'js/dae.js'],
         ], 'panel');

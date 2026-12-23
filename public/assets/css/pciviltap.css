@@ -1185,3 +1185,16 @@ details[open] > summary > .pc-arbol__flecha { transform: rotate(90deg); }
 /* Aviso gris del panel con buen contraste */
 .pc-aviso-gris { background: #5f6378; border: 0; color: #fff; border-radius: 8px; padding: 10px 14px; }
 .pc-aviso-gris strong { color: #fff; }
+
+/* Unidades · Formato de combustible */
+.pc-comb-renglon { border: 1px solid #ece9e5; border-radius: 12px; padding: 12px 16px 14px; margin-bottom: 12px; background: #fff; }
+.pc-comb-renglon__cab { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.pc-comb-renglon__cab select { max-width: 420px; flex: 1 1 260px; }
+.pc-comb-renglon .form-group { margin-bottom: 10px; }
+.pc-comb-renglon label { font-size: .8rem; margin-bottom: 3px; }
+.pc-comb-carga { background: #faf8f6; border-radius: 10px; padding: 10px 4px 6px; margin: 2px 0 0; }
+.pc-comb-num { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--pc-guinda); color: #fff; font-weight: 600; font-size: .85rem;
+    display: inline-flex; align-items: center; justify-content: center; }
+.pc-comb-totales { background: #fdf8f8; border: 1px solid #f0dcdc; border-radius: 20px; padding: 5px 14px; color: #6b6d7a; }
+.pc-comb-totales b { color: var(--pc-guinda); }
+.pc-comb-firma { border-bottom: 1px solid #f1eeea; margin-bottom: 8px; }

@@ -34,7 +34,8 @@ $kpis = [
                 <label class="m-checkbox m-checkbox--solid mr-3 mb-2"><input type="checkbox" name="amb" value="1" <?= $f['amb'] ? 'checked' : '' ?> onchange="this.form.submit()"> Solo ambulancias<span></span></label>
                 <button class="btn btn-outline-pc m-btn m-btn--pill mb-2"><i class="la la-search"></i> Buscar</button>
                 <?php if ($f['q'] !== '' || $f['estado'] !== '' || $f['amb'] || $f['docs']): ?><a href="<?= url('unidades') ?>" class="btn btn-link mb-2">Quitar filtros</a><?php endif; ?>
-                <a href="<?= url('unidades/nueva') ?>" class="btn btn-pc m-btn m-btn--pill ml-auto mb-2"><i class="la la-plus"></i> Nueva unidad</a>
+                <a href="<?= url('combustible') ?>" class="btn btn-outline-pc m-btn m-btn--pill ml-auto mb-2 mr-2"><i class="la la-tint"></i> Formatos de combustible</a>
+                <a href="<?= url('unidades/nueva') ?>" class="btn btn-pc m-btn m-btn--pill mb-2"><i class="la la-plus"></i> Nueva unidad</a>
             </form>
             <div class="table-responsive">
                 <table class="table table-hover pc-tabla mb-0 pc-tabla-unidades">

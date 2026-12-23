@@ -7,7 +7,7 @@ class TramiteTipo
     private PDO $db;
 
     /** Rango de empleados que acepta cada tipo (los demás tipos de empresa: 1 o más) */
-    public const RANGO_EMPLEADOS = ['E13' => [1, 3], 'E4A' => [4, null]];
+    public const RANGO_EMPLEADOS = ['E13' => [1, 4], 'E4A' => [5, null]];
 
     /**
      * Qué datos pide el registro según el tipo de trámite:
@@ -36,7 +36,7 @@ class TramiteTipo
         ][$modo];
     }
 
-    /** Texto de ayuda del rango de empleados, p. ej. "De 1 a 3 empleados" */
+    /** Texto de ayuda del rango de empleados, p. ej. "De 1 a 4 empleados" */
     public static function textoRangoEmpleados(string $clave): string
     {
         [$min, $max] = self::RANGO_EMPLEADOS[$clave] ?? [1, null];

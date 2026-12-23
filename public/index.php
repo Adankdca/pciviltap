@@ -187,6 +187,13 @@ $rutas = [
     'unidades/mantenimiento' => ['UnidadController', 'mantenimiento'],
     'unidades/mantenimiento-quitar' => ['UnidadController', 'quitarMantenimiento'],
     'unidades/factura'       => ['UnidadController', 'factura'],
+    'combustible'            => ['CombustibleController', 'index'],
+    'combustible/nuevo'      => ['CombustibleController', 'nuevo'],
+    'combustible/editar'     => ['CombustibleController', 'editar'],
+    'combustible/guardar'    => ['CombustibleController', 'guardar'],
+    'combustible/pdf'        => ['CombustibleController', 'pdf'],
+    'combustible/quitar'     => ['CombustibleController', 'quitar'],
+    'combustible/ajustes'    => ['CombustibleController', 'ajustes'],
 ];
 
 $ruta = $_GET['r'] ?? 'inicio';

@@ -58,7 +58,7 @@ class ServicioPublicoController extends Controller
                         '<p>Hola ' . e($s['sol_nombre']) . ':</p><p>Registramos tu solicitud de <b>' . e($s['tipo_nombre']) . '</b>.</p>'
                         . '<table cellpadding="6"><tr><td>Folio</td><td><b style="font-size:17px">' . e($s['folio']) . '</b></td></tr>'
                         . '<tr><td>Clave de acceso</td><td><b style="font-size:17px;letter-spacing:1px">' . e($r['clave']) . '</b></td></tr></table>'
-                        . '<p>Te daremos respuesta a más tardar el <b>' . date('d/m/Y', strtotime(Servicio::fechaLimite($s['creado_en'], (int) $s['dias_respuesta']))) . '</b>. '
+                        . '<p>Te daremos respuesta en <b>' . (int) $s['dias_respuesta'] . ' días hábiles</b>. '
                         . 'Consulta el avance en ' . e(BASE_URL) . 'index.php?r=tramite/consulta</p>');
                 }
                 $this->redirigir('servicios/registrado', ['folio' => $r['folio']]);

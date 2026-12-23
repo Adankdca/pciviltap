@@ -102,6 +102,10 @@ class Unidad
             if ($v !== '' && !DateTime::createFromFormat('Y-m-d', $v)) $errores[] = "La vigencia de la $txt no es válida.";
             $fechas[$k] = $v ?: null;
         }
+        $tanque = trim((string) ($d['capacidad_tanque'] ?? ''));
+        if ($tanque !== '' && (!ctype_digit($tanque) || (int) $tanque < 1 || (int) $tanque > 2000)) $errores[] = 'La capacidad del tanque debe ser un número de litros.';
+        $comb = (string) ($d['combustible'] ?? '');
+        if ($comb !== '' && !isset(Combustible::TIPOS[$comb])) $errores[] = 'El tipo de combustible no es válido.';
         $costo = str_replace([',', '$', ' '], '', (string) ($d['seguro_costo'] ?? ''));
         if ($costo !== '' && (!is_numeric($costo) || (float) $costo < 0)) $errores[] = 'El costo del seguro no es válido.';
         if (!$errores) {
@@ -117,6 +121,8 @@ class Unidad
             ':marca' => mb_substr(mb_strtoupper(trim((string) ($d['marca'] ?? ''))), 0, 100) ?: null,
             ':anio' => $anio !== '' ? (int) $anio : null,
             ':placas' => in_array($placas, ['', 'S/P', 'N/A'], true) ? null : mb_substr($placas, 0, 20),
+            ':serie' => mb_substr(mb_strtoupper(trim((string) ($d['numero_serie'] ?? ''))), 0, 40) ?: null,
+            ':tanque' => $tanque !== '' ? (int) $tanque : null, ':comb' => $comb ?: null,
             ':amb' => !empty($d['es_ambulancia']) ? 1 : 0, ':estado' => $estado ?: null,
             ':tc' => $fechas['tc_vigencia'], ':pn' => mb_substr(trim((string) ($d['poliza_numero'] ?? '')), 0, 60) ?: null,
             ':pa' => mb_substr(trim((string) ($d['poliza_aseguradora'] ?? '')), 0, 100) ?: null,
@@ -127,15 +133,16 @@ class Unidad
             $p[':id'] = $id;
             $this->db->prepare(
                 'UPDATE unidades SET numero_economico = :econ, descripcion = :desc, marca = :marca, anio = :anio, placas = :placas,
+                        numero_serie = :serie, capacidad_tanque = :tanque, combustible = :comb,
                         es_ambulancia = :amb, estado = :estado, tc_vigencia = :tc, poliza_numero = :pn, poliza_aseguradora = :pa,
                         poliza_vigencia = :pv, seguro_costo = :sc, observaciones = :obs, actualizado_en = NOW() WHERE id = :id'
             )->execute($p);
             return [$id, []];
         }
         $this->db->prepare(
-            'INSERT INTO unidades (numero_economico, descripcion, marca, anio, placas, es_ambulancia, estado, tc_vigencia,
-                                   poliza_numero, poliza_aseguradora, poliza_vigencia, seguro_costo, observaciones)
-             VALUES (:econ, :desc, :marca, :anio, :placas, :amb, :estado, :tc, :pn, :pa, :pv, :sc, :obs)'
+            'INSERT INTO unidades (numero_economico, descripcion, marca, anio, placas, numero_serie, capacidad_tanque, combustible,
+                                   es_ambulancia, estado, tc_vigencia, poliza_numero, poliza_aseguradora, poliza_vigencia, seguro_costo, observaciones)
+             VALUES (:econ, :desc, :marca, :anio, :placas, :serie, :tanque, :comb, :amb, :estado, :tc, :pn, :pa, :pv, :sc, :obs)'
         )->execute($p);
         return [(int) $this->db->lastInsertId(), []];
     }

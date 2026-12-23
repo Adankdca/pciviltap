@@ -102,7 +102,7 @@ class TramiteController extends Controller
             }
         }
 
-        // Dictamen de cumplimiento: empleados obligatorios y dentro del rango del tipo (E13: 1 a 3, E4A: 4 o más)
+        // Dictamen de cumplimiento: empleados obligatorios y dentro del rango del tipo (E13: 1 a 4, E4A: 5 o más)
         if ($modo === 'empresa') {
             [$min, $max] = TramiteTipo::RANGO_EMPLEADOS[$tipo['clave']] ?? [1, null];
             $n = ctype_digit($d['num_empleados']) ? (int) $d['num_empleados'] : 0;

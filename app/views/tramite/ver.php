@@ -160,8 +160,8 @@ $extensiones = '.' . implode(',.', EXTENSIONES_PERMITIDAS);
                             <?php endif; ?>
                         </div>
                         <?php if ((int) $v['realizada'] === 0): ?>
-                            <p class="text-muted small mb-0 mt-3">El personal de la DIAR acudirá al domicilio registrado. Procura que alguien
-                                pueda recibirlo y mostrar las instalaciones. Las indicaciones adicionales aparecen en el historial.</p>
+                            <p class="text-muted small mb-0 mt-3">El personal de la DIAR se comunicará con usted al número de contacto registrado
+                                en su solicitud para indicarle el día exacto de la inspección.</p>
                         <?php endif; ?>
                     </div>
                 </div>

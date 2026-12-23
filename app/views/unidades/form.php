@@ -25,6 +25,15 @@ $v = fn($k) => e((string) ($d[$k] ?? ''));
                         <option value="">Sin capturar</option>
                         <?php foreach (Unidad::ESTADOS as $k => $txt): ?><option value="<?= $k ?>" <?= ($d['estado'] ?? '') === $k ? 'selected' : '' ?>><?= $txt ?></option><?php endforeach; ?>
                     </select></div>
+                <div class="col-md-5 form-group"><label>No. de serie</label>
+                    <input name="numero_serie" value="<?= $v('numero_serie') ?>" class="form-control m-input text-uppercase" maxlength="40"></div>
+                <div class="col-md-3 form-group"><label>Capacidad del tanque (litros)</label>
+                    <input type="number" name="capacidad_tanque" value="<?= $v('capacidad_tanque') ?>" min="1" max="2000" class="form-control m-input"></div>
+                <div class="col-md-4 form-group"><label>Combustible</label>
+                    <select name="combustible" class="form-control m-input">
+                        <option value="">Sin capturar</option>
+                        <?php foreach (Combustible::TIPOS as $k => $txt): ?><option value="<?= $k ?>" <?= ($d['combustible'] ?? '') === $k ? 'selected' : '' ?>><?= $txt ?></option><?php endforeach; ?>
+                    </select></div>
                 <div class="col-12 form-group">
                     <label class="m-checkbox m-checkbox--solid mb-0"><input type="checkbox" name="es_ambulancia" value="1" <?= !empty($d['es_ambulancia']) ? 'checked' : '' ?>>
                         Es ambulancia: se puede asignar a traslados y coberturas de eventos<span></span></label></div>
