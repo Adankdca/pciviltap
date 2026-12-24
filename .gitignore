@@ -34,6 +34,9 @@ storage/drr/*
 # Constancias de situación fiscal para facturas: datos fiscales, nunca al repositorio
 storage/facturacion/*
 !storage/facturacion/.gitkeep
+# Inventario DAT: fotos de instalaciones y servicios, resguardos firmados
+storage/dat/*
+!storage/dat/.gitkeep
 
 # ---- Configuración local con contraseñas (si después se separa) ----
 app/config/config.local.php

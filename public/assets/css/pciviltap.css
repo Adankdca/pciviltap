@@ -1213,3 +1213,44 @@ details[open] > summary > .pc-arbol__flecha { transform: rotate(90deg); }
 .pc-factura, #orden-pago { scroll-margin-top: 110px; }
 .pc-factura-panel { align-items: center; }
 .pc-factura-panel--sin { background: #f7f6f4; border-color: #ebe8e4; }
+
+/* ---------- DAT · Inventario tecnológico ---------- */
+.pc-dat-tabs { margin-bottom: 20px; flex-wrap: wrap; }
+.pc-dat-tabs .nav-link { font-weight: 500; }
+.pc-dat-tabs .nav-link.active, .pc-dat-tabs .nav-link:hover { color: var(--pc-guinda) !important; border-bottom-color: var(--pc-guinda) !important; }
+.pc-dat-tabs .nav-link i { margin-right: 4px; }
+.pc-kpi--success .pc-kpi__icono { background: #e6f7f1; color: #1fa67a; }
+.pc-kpi--info .pc-kpi__icono { background: #e8f1fd; color: #3474d4; }
+.pc-kpi--danger .pc-kpi__icono { background: #fdeaea; color: #d33a3a; }
+.pc-kpi--warning .pc-kpi__icono { background: #fff5e0; color: #c98a00; }
+.pc-kpi--metal .pc-kpi__icono { background: #f0f0f4; color: #6f727d; }
+.pc-dat-baja td { color: #9a9ca6; }
+.pc-dat-proximos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.pc-dat-chip { background: #fff; border: 1px solid #e6c97a; border-radius: 20px; padding: 2px 12px; color: var(--pc-texto); font-size: .85rem; }
+.pc-dat-chip--vencido { border-color: #d33a3a; color: #b02a2a; }
+.pc-dat-ficha { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 24px; margin-top: 14px; }
+.pc-dat-ficha dt { color: #8b8d9a; font-weight: 500; font-size: .82rem; }
+.pc-dat-ficha dd { color: var(--pc-texto); margin-bottom: 10px; word-break: break-word; }
+.pc-dat-ficha__ancho { grid-column: 1 / -1; }
+.pc-dat-sub { font-weight: 600; color: var(--pc-guinda); margin: 4px 0 8px; }
+.pc-dat-sitio-nuevo { background: var(--pc-gris); border-radius: 6px; margin: 0 0 14px; padding-top: 8px; }
+.pc-dat-foto img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 6px; display: block; margin-bottom: 4px; }
+.pc-dat-miniaturas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pc-dat-miniaturas img { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; }
+.pc-dat-reservada__icono { font-size: 3rem; color: var(--pc-oro); }
+/* Línea de tiempo del historial */
+.pc-linea { list-style: none; margin: 0; padding: 0 0 0 6px; }
+.pc-linea__item { position: relative; display: flex; gap: 14px; padding-bottom: 18px; }
+.pc-linea__item::before { content: ''; position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: #e8e9ef; }
+.pc-linea__item:last-child::before { display: none; }
+.pc-linea__punto { flex: 0 0 32px; height: 32px; border-radius: 50%; background: #f0f0f4; color: #6f727d; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+.pc-linea__item--compra .pc-linea__punto { background: #f6efe2; color: var(--pc-oro); }
+.pc-linea__item--alta_inicial .pc-linea__punto, .pc-linea__item--reactivacion .pc-linea__punto { background: #e6f7f1; color: #1fa67a; }
+.pc-linea__item--reubicacion .pc-linea__punto { background: #e8f1fd; color: #3474d4; }
+.pc-linea__item--mantenimiento .pc-linea__punto { background: #fff5e0; color: #c98a00; }
+.pc-linea__item--baja_definitiva .pc-linea__punto { background: #fdeaea; color: #d33a3a; }
+.pc-linea__cuerpo { padding-top: 4px; }
+.pc-linea__fecha { display: inline-block; min-width: 82px; color: #8b8d9a; font-size: .85rem; margin-right: 6px; }
+.pc-linea__detalle { color: var(--pc-texto); font-size: .9rem; }
+.pc-dat-tabs-caja .pc-dat-tabs { border-bottom: 0; }
+.pc-dat-tabs-caja .nav-link { padding: 18px 0 16px; }

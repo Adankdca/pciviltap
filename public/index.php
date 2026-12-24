@@ -202,6 +202,19 @@ $rutas = [
     'combustible/pdf'        => ['CombustibleController', 'pdf'],
     'combustible/quitar'     => ['CombustibleController', 'quitar'],
     'combustible/ajustes'    => ['CombustibleController', 'ajustes'],
+
+    // Panel DAT: inventario tecnológico (PCIVILTAP, VHF, Multi-alerta, Eventos)
+    'dat'                    => ['DatController', 'index'],
+    'dat/nuevo'              => ['DatController', 'nuevo'],
+    'dat/editar'             => ['DatController', 'editar'],
+    'dat/guardar'            => ['DatController', 'guardar'],
+    'dat/estacion'           => ['DatController', 'estacion'],
+    'dat/estatus'            => ['DatController', 'estatus'],
+    'dat/historial'          => ['DatController', 'historial'],
+    'dat/resguardo'          => ['DatController', 'resguardo'],
+    'dat/mantenimiento'      => ['DatController', 'mantenimiento'],
+    'dat/archivo'            => ['DatController', 'archivo'],
+    'dat/ficha'              => ['DatController', 'ficha'],
 ];
 
 $ruta = $_GET['r'] ?? 'inicio';
