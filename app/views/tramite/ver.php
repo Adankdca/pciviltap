@@ -93,7 +93,7 @@ $extensiones = '.' . implode(',.', EXTENSIONES_PERMITIDAS);
 
             <?php if ((int) $tramite['requiere_pago'] === 1 && $tramite['pago_monto'] !== null): ?>
                 <!-- Orden de pago -->
-                <div class="m-portlet">
+                <div class="m-portlet" id="orden-pago">
                     <div class="m-portlet__body pc-portlet-pad">
                         <h4 class="pc-subtitulo mt-0"><i class="la la-money"></i> Orden de pago</h4>
                         <div class="pc-orden-pago">
@@ -105,6 +105,10 @@ $extensiones = '.' . implode(',.', EXTENSIONES_PERMITIDAS);
                                 <dt>Dónde pagar</dt><dd><?= e($tramite['instancia_pago'] ?: 'Tesorería Municipal') ?></dd>
                             </dl>
                         </div>
+                        <?php if ($tramite['estatus'] !== 'pago_validado' && $tramite['estatus'] !== 'concluido'):
+                            $facAccion = 'tramite/factura'; $facImprimir = 'tramite/orden-pago'; $facFolio = $tramite['folio'];
+                            require __DIR__ . '/../pago/_factura.php';
+                        endif; ?>
 
                         <?php if ($tramite['estatus'] === 'pago_validado' && (int) $tramite['requiere_voucher_fisico'] === 1): ?>
                             <div class="alert alert-warning mt-4 mb-0"><i class="la la-warning"></i>

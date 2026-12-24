@@ -54,6 +54,7 @@ $quitable = fn($a) => in_array($a['tipo'], ['evidencia', 'documento_area'], true
                             <?= $s['pago_concepto'] ? ' · ' . e($s['pago_concepto']) : '' ?><?= $s['pago_referencia'] ? ' · Ref. ' . e($s['pago_referencia']) : '' ?>
                             <?= $s['pago_validado_en'] ? ' · <span class="text-success">validado ' . date('d/m/Y', strtotime($s['pago_validado_en'])) . '</span>' : '' ?></dd>
                     </dl>
+                    <?php $facModulo = 'drr'; $facId = $s['id']; require __DIR__ . '/../pago/_factura_panel.php'; ?>
                 <?php endif; ?>
                 <?php if ($s['entrega_aviso']): ?>
                     <div class="pc-aviso-gris small mb-3"><strong>Aviso de entrega física:</strong> <?= e($s['entrega_aviso']) ?></div>

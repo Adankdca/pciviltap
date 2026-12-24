@@ -1198,3 +1198,18 @@ details[open] > summary > .pc-arbol__flecha { transform: rotate(90deg); }
 .pc-comb-totales { background: #fdf8f8; border: 1px solid #f0dcdc; border-radius: 20px; padding: 5px 14px; color: #6b6d7a; }
 .pc-comb-totales b { color: var(--pc-guinda); }
 .pc-comb-firma { border-bottom: 1px solid #f1eeea; margin-bottom: 8px; }
+
+/* Orden de pago: imprimir y "Requiere factura" (portal) */
+.pc-factura { border-top: 1px dashed #e3d9d0; margin-top: 18px; padding-top: 16px; }
+.pc-factura__check { font-size: .95rem; margin-bottom: 12px; }
+.pc-factura__campos { background: #faf8f6; border: 1px solid #ece6e0; border-radius: 10px; padding: 14px 16px 6px; margin-bottom: 14px; }
+.pc-factura__campos label { font-size: .85rem; margin-bottom: 4px; }
+/* Panel: datos de factura que capturó el solicitante */
+.pc-factura-panel { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; background: #fcf5e6; border: 1px solid #ecd9ab;
+    border-radius: 8px; padding: 8px 12px; margin: 8px 0 12px; font-size: .88rem; }
+.pc-factura-panel strong { color: #7a5a14; }
+/* Documentos: al abrir una carpeta la página baja al explorador (#explorador) sin quedar tapada por el menú fijo */
+#explorador { scroll-margin-top: 110px; }
+.pc-factura, #orden-pago { scroll-margin-top: 110px; }
+.pc-factura-panel { align-items: center; }
+.pc-factura-panel--sin { background: #f7f6f4; border-color: #ebe8e4; }

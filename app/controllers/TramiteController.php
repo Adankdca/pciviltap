@@ -213,6 +213,10 @@ class TramiteController extends Controller
             'visitas'     => (int) $tramite['requiere_visita'] === 1 ? $this->tramites->visitas((int) $tramite['id']) : [],
             'evidencias'  => $this->tramites->evidenciasVigentes((int) $tramite['id']),
             'puedeEvidencias' => in_array($tramite['estatus'], Tramite::PUEDE_SUBIR_EVIDENCIAS, true),
+            'facValores'  => Facturacion::valoresFormulario((new Facturacion())->obtener('tramite', (int) $tramite['id']), [
+                                 'persona' => $tramite['sol_tipo_persona'] === 'moral' ? 'moral' : ($tramite['sol_tipo_persona'] === 'fisica' ? 'fisica' : ''),
+                                 'rfc' => (string) $tramite['sol_rfc'], 'razon_social' => (string) ($tramite['sol_razon_social'] ?: $tramite['sol_nombre'])]),
+            'facEditable' => $this->facturaEditable($tramite),
             'documento'   => $tramite['estatus'] === 'concluido'
                                ? $this->tramites->archivoVigente((int) $tramite['id'], 'documento_emitido') : null,
         ]);
@@ -397,6 +401,32 @@ class TramiteController extends Controller
         unset($_SESSION['tramites']);
         flash('success', 'Cerraste la consulta de tu trámite.');
         $this->redirigir('tramite/consulta');
+    }
+
+    /** Estatus en los que el solicitante todavía puede cambiar sus datos de factura (antes de que se valide el pago) */
+    private function facturaEditable(array $t): bool
+    {
+        return (int) $t['requiere_pago'] === 1 && $t['pago_monto'] !== null
+            && in_array($t['estatus'], array_merge(Tramite::PUEDE_SUBIR_PAGO, ['pago_enviado']), true);
+    }
+
+    /** POST: guarda "Requiere factura" y lleva a la orden de pago para imprimir */
+    public function factura(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') $this->redirigir('tramite/consulta');
+        verificar_csrf();
+        $t = $this->tramiteConAcceso();
+        header('Location: ' . (new Facturacion())->recibir('tramite', $t, $this->facturaEditable($t), 'tramite/ver', 'tramite/orden-pago'));
+        exit;
+    }
+
+    /** GET: orden de pago para imprimir (con datos de factura si los pidió) */
+    public function ordenPago(): void
+    {
+        $t = $this->tramiteConAcceso();
+        if ((int) $t['requiere_pago'] !== 1 || $t['pago_monto'] === null) $this->redirigir('tramite/ver', ['folio' => $t['folio']]);
+        Facturacion::imprimir(Facturacion::datosPago('tramite', $t, url('tramite/ver', ['folio' => $t['folio'], '#' => 'orden-pago'])),
+            (new Facturacion())->obtener('tramite', (int) $t['id']));
     }
 
     /** Trámite del ?folio= si esta sesión tiene acceso; si no, manda a la consulta */

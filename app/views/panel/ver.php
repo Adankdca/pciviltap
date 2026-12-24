@@ -149,6 +149,7 @@ $conVisita = (int) $t['requiere_visita'] === 1;
                             <?php if ((int) $t['requiere_voucher_fisico'] === 1): ?><dt>Voucher físico</dt>
                                 <dd><?= $t['voucher_recibido_en'] ? 'Recibido el ' . date('d/m/Y', strtotime($t['voucher_recibido_en'])) : 'Pendiente de entregar' ?></dd><?php endif; ?>
                         </dl>
+                        <?php $facModulo = 'tramite'; $facId = $t['id']; require __DIR__ . '/../pago/_factura_panel.php'; ?>
                     <?php endif; ?>
                     <?php if ($t['estatus'] === 'concluido'): ?>
                         <h5 class="pc-subtitulo">Cierre</h5>

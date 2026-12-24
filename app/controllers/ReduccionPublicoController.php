@@ -345,6 +345,28 @@ class ReduccionPublicoController extends Controller
     }
 
     /** Solicitud del ?folio= si esta sesión tiene acceso; si no, a la consulta */
+    /** POST: guarda "Requiere factura" y lleva a la orden de pago para imprimir */
+    public function factura(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') $this->redirigir('tramite/consulta');
+        verificar_csrf();
+        $s = $this->conAcceso();
+        $editable = in_array($s['estatus'], ['pago_pendiente', 'pago_enviado'], true) && $s['pago_monto'] !== null;
+        header('Location: ' . (new Facturacion())->recibir('drr', $s, $editable, 'reduccion/ver', 'reduccion/orden-pago'));
+        exit;
+    }
+
+    /** GET: orden de pago para imprimir */
+    public function ordenPago(): void
+    {
+        $s = $this->conAcceso();
+        if ($s['pago_monto'] === null || !in_array($s['estatus'], ['pago_pendiente', 'pago_enviado'], true)) {
+            $this->redirigir('reduccion/ver', ['folio' => $s['folio']]);
+        }
+        Facturacion::imprimir(Facturacion::datosPago('drr', $s, url('reduccion/ver', ['folio' => $s['folio'], '#' => 'orden-pago'])),
+            (new Facturacion())->obtener('drr', (int) $s['id']));
+    }
+
     private function conAcceso(): array
     {
         $folio = strtoupper(trim((string) ($_GET['folio'] ?? ($_POST['folio'] ?? ''))));

@@ -44,13 +44,15 @@ $textosCarga = [
                 <?php endif; ?>
 
                 <?php if (in_array($f, ['pago_pendiente', 'pago_enviado'], true) && $s['pago_monto'] !== null): ?>
-                    <h5 class="pc-subtitulo">Orden de pago</h5>
+                    <h5 class="pc-subtitulo" id="orden-pago">Orden de pago</h5>
                     <dl class="pc-datos pc-datos--fila">
                         <dt>Monto</dt><dd><strong>$<?= number_format((float) $s['pago_monto'], 2) ?></strong></dd>
                         <dt>Concepto</dt><dd><?= e($s['pago_concepto']) ?></dd>
                         <?php if ($s['pago_referencia']): ?><dt>Referencia</dt><dd><?= e($s['pago_referencia']) ?></dd><?php endif; ?>
                         <?php if ($s['pago_limite']): ?><dt>Fecha límite</dt><dd><?= date('d/m/Y', strtotime($s['pago_limite'])) ?></dd><?php endif; ?>
                     </dl>
+                    <?php $facAccion = 'servicios/factura'; $facImprimir = 'servicios/orden-pago'; $facFolio = $s['folio']; $facEditable = true;
+                    require __DIR__ . '/../pago/_factura.php'; ?>
                 <?php endif; ?>
 
                 <?php if ($opinion): ?>

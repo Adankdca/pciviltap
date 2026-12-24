@@ -93,6 +93,8 @@ class ServicioPublicoController extends Controller
             'aviso' => in_array($s['estatus'], ['con_observaciones', 'opinion_emitida', 'pago_pendiente', 'no_procede', 'cancelado'], true)
                          ? $this->servicios->ultimoAviso($s) : null,
             'carga' => Servicio::CARGAS_SOLICITANTE[$s['estatus']] ?? null,
+            'facValores' => Facturacion::valoresFormulario((new Facturacion())->obtener('servicio', (int) $s['id']),
+                                ['razon_social' => (string) $s['sol_nombre'], 'domicilio' => (string) $s['domicilio']]),
             'estilos' => ['vendors/glightbox/glightbox.min.css'],
             'scripts' => ['vendors/glightbox/glightbox.min.js', 'js/servicios.js'],
         ]);
@@ -272,6 +274,28 @@ class ServicioPublicoController extends Controller
         if (in_array($r[2], ['image/jpeg', 'image/png'], true)) reducir_imagen($ruta, $r[2], self::LADO_MAX_FOTO);
         clearstatcache(true, $ruta);
         return [$tipo, $r[0], $r[1], $r[2], (int) filesize($ruta)];
+    }
+
+    /** POST: guarda "Requiere factura" y lleva a la orden de pago para imprimir */
+    public function factura(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') $this->redirigir('tramite/consulta');
+        verificar_csrf();
+        $s = $this->servicioConAcceso();
+        $editable = in_array($s['estatus'], ['pago_pendiente', 'pago_enviado'], true) && $s['pago_monto'] !== null;
+        header('Location: ' . (new Facturacion())->recibir('servicio', $s, $editable, 'servicios/ver', 'servicios/orden-pago'));
+        exit;
+    }
+
+    /** GET: orden de pago para imprimir */
+    public function ordenPago(): void
+    {
+        $s = $this->servicioConAcceso();
+        if ($s['pago_monto'] === null || !in_array($s['estatus'], ['pago_pendiente', 'pago_enviado'], true)) {
+            $this->redirigir('servicios/ver', ['folio' => $s['folio']]);
+        }
+        Facturacion::imprimir(Facturacion::datosPago('servicio', $s, url('servicios/ver', ['folio' => $s['folio'], '#' => 'orden-pago'])),
+            (new Facturacion())->obtener('servicio', (int) $s['id']));
     }
 
     /** Servicio del ?folio= si esta sesión tiene acceso; si no, a la consulta */

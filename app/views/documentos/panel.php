@@ -4,7 +4,7 @@
  * Variables: $arbol, $actual (o null = carpetas principales), $migas, $hijas, $archivos, $limite (MB por archivo/envío)
  */
 require __DIR__ . '/_comun.php';
-$docUrl = fn(int $id) => url('ddsr/documentos', ['c' => $id]);
+$docUrl = fn(int $id) => url('ddsr/documentos', ['c' => $id, '#' => 'explorador']);   // el ancla evita que la página suba al encabezado
 $arUrl = fn(array $a, bool $ver = false) => url('documentos/archivo', ['id' => $a['id']] + ($ver ? ['ver' => 1] : []));
 $padre = $actual && $actual['padre_id'] !== null ? (int) $actual['padre_id'] : null;
 $cid = $actual ? (int) $actual['id'] : 0;
@@ -19,10 +19,10 @@ $quitar = function (string $accion, int $id, string $texto) {
 };
 ?>
 <div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
-    <nav class="pc-migas" aria-label="Ubicación">
-        <?php if ($actual): ?><a href="<?= $padre ? $docUrl($padre) : url('ddsr/documentos') ?>" class="pc-migas__subir" title="Subir un nivel"><i class="la la-arrow-left"></i></a><?php endif; ?>
+    <nav class="pc-migas" id="explorador" aria-label="Ubicación">
+        <?php if ($actual): ?><a href="<?= $padre ? $docUrl($padre) : url('ddsr/documentos', ['#' => 'explorador']) ?>" class="pc-migas__subir" title="Subir un nivel"><i class="la la-arrow-left"></i></a><?php endif; ?>
         <ol>
-            <li><a href="<?= url('ddsr/documentos') ?>"><i class="la la-home"></i> Documentos DDSR</a></li>
+            <li><a href="<?= url('ddsr/documentos', ['#' => 'explorador']) ?>"><i class="la la-home"></i> Documentos DDSR</a></li>
             <?php foreach ($migas as $i => $c): ?>
                 <li><?php if ($i === count($migas) - 1): ?><strong><i class="fas fa-folder-open"></i> <?= e($c['nombre']) ?></strong>
                     <?php else: ?><a href="<?= $docUrl((int) $c['id']) ?>"><?= e($c['nombre']) ?></a><?php endif; ?></li>

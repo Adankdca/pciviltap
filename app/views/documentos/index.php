@@ -6,7 +6,7 @@
  */
 require __DIR__ . '/../portal/_encabezado.php';
 require __DIR__ . '/_comun.php';
-$docUrl = fn(int $id) => url('documentos', ['c' => $id]);
+$docUrl = fn(int $id) => url('documentos', ['c' => $id, '#' => 'explorador']);   // el ancla evita que la página suba al encabezado
 $arUrl = fn(array $a, bool $ver = false) => url('documentos/archivo', ['id' => $a['id']] + ($ver ? ['ver' => 1] : []));
 $padre = $actual && $actual['padre_id'] !== null ? (int) $actual['padre_id'] : null;
 $fecha = fn($f) => $f ? date('d/m/Y', strtotime($f)) : '';
@@ -57,12 +57,12 @@ $filaArchivo = function (array $a, bool $conRuta) use ($docIcono, $arUrl, $fecha
     </div>
 
     <!-- Dónde estoy -->
-    <nav class="pc-migas" aria-label="Ubicación">
+    <nav class="pc-migas" id="explorador" aria-label="Ubicación">
         <?php if ($actual || $resultados !== null): ?>
-            <a href="<?= $padre ? $docUrl($padre) : url('documentos') ?>" class="pc-migas__subir" title="Subir un nivel"><i class="la la-arrow-left"></i></a>
+            <a href="<?= $padre ? $docUrl($padre) : url('documentos', ['#' => 'explorador']) ?>" class="pc-migas__subir" title="Subir un nivel"><i class="la la-arrow-left"></i></a>
         <?php endif; ?>
         <ol>
-            <li><a href="<?= url('documentos') ?>"><i class="la la-home"></i> Documentos DDSR</a></li>
+            <li><a href="<?= url('documentos', ['#' => 'explorador']) ?>"><i class="la la-home"></i> Documentos DDSR</a></li>
             <?php foreach ($migas as $i => $c): ?>
                 <li><?php if ($i === count($migas) - 1 && $resultados === null): ?><strong aria-current="page"><i class="fas fa-folder-open"></i> <?= e($c['nombre']) ?></strong>
                     <?php else: ?><a href="<?= $docUrl((int) $c['id']) ?>"><?= e($c['nombre']) ?></a><?php endif; ?></li>

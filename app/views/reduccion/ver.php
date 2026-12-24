@@ -37,7 +37,7 @@ $hora = fn($t) => date('H:i', strtotime($t));
                 <?php endif; ?>
 
                 <?php if ($enPago): ?>
-                    <h5 class="pc-subtitulo">Orden de pago</h5>
+                    <h5 class="pc-subtitulo" id="orden-pago">Orden de pago</h5>
                     <dl class="pc-datos pc-datos--fila">
                         <dt>Total</dt><dd><strong>$<?= number_format((float) $s['pago_monto'], 2) ?></strong>
                             <small class="text-muted"><?= (int) $s['personas'] ?> persona(s) × $<?= number_format((float) $s['pago_precio'], 2) ?></small></dd>
@@ -53,6 +53,12 @@ $hora = fn($t) => date('H:i', strtotime($t));
                             <a href="<?= $src($a, 0) ?>" class="btn btn-pc m-btn m-btn--pill"><i class="la la-download"></i> Descargar</a>
                         </div>
                     <?php endforeach; ?>
+                    <?php $facAccion = 'reduccion/factura'; $facImprimir = 'reduccion/orden-pago'; $facFolio = $s['folio']; $facEditable = true;
+                    $facValores = Facturacion::valoresFormulario((new Facturacion())->obtener('drr', (int) $s['id']), [
+                        'persona' => $s['sol_persona'] === 'moral' ? 'moral' : ($s['sol_persona'] === 'fisica' ? 'fisica' : ''), 'rfc' => (string) $s['sol_rfc'],
+                        'razon_social' => (string) $s['sol_nombre'],
+                        'domicilio' => trim($s['domicilio'] . ($s['colonia'] ? ', col. ' . $s['colonia'] : '') . ($s['localidad'] ? ', ' . $s['localidad'] : ''))]);
+                    require __DIR__ . '/../pago/_factura.php'; ?>
                 <?php endif; ?>
 
                 <?php if ($s['agenda_inicio'] && in_array($f, ['agendado', 'impartida', 'constancias_emitidas', 'concluido'], true)): ?>

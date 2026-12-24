@@ -53,10 +53,10 @@ class DocumentoController extends Controller
                                                          (string) ($_POST['descripcion'] ?? ''), (int) $this->u['id'], $id ?: null);
         if ($errores) {
             flash('danger', implode(' ', $errores));
-            $this->redirigir('ddsr/documentos', array_filter(['c' => $id ?: $padre]));
+            $this->redirigir('ddsr/documentos', array_filter(['c' => $id ?: $padre]) + ['#' => 'explorador']);
         }
         flash('success', $id ? 'Carpeta actualizada.' : 'Carpeta creada.');
-        $this->redirigir('ddsr/documentos', ['c' => $nuevo]);
+        $this->redirigir('ddsr/documentos', ['c' => $nuevo, '#' => 'explorador']);
     }
 
     /** POST: quita una carpeta vacía */
@@ -66,7 +66,7 @@ class DocumentoController extends Controller
         $c = $this->carpetaPropia((int) ($_POST['id'] ?? 0));
         $error = $this->docs->quitarCarpeta((int) $c['id']);
         flash($error ? 'danger' : 'success', $error ?? 'Carpeta quitada.');
-        $this->redirigir('ddsr/documentos', $error ? ['c' => $c['id']] : array_filter(['c' => $c['padre_id']]));
+        $this->redirigir('ddsr/documentos', ($error ? ['c' => $c['id']] : array_filter(['c' => $c['padre_id']])) + ['#' => 'explorador']);
     }
 
     /** POST: sube uno o varios archivos a la carpeta 'c' */
@@ -105,7 +105,7 @@ class DocumentoController extends Controller
         $a = $this->archivoPropio((int) ($_POST['id'] ?? 0));
         $error = $this->docs->renombrarArchivo((int) $a['id'], (string) ($_POST['nombre'] ?? ''));
         flash($error ? 'danger' : 'success', $error ?? 'Nombre actualizado.');
-        $this->redirigir('ddsr/documentos', ['c' => $a['carpeta_id']]);
+        $this->redirigir('ddsr/documentos', ['c' => $a['carpeta_id'], '#' => 'explorador']);
     }
 
     /** POST: quita un archivo (y lo borra del servidor) */
@@ -115,7 +115,7 @@ class DocumentoController extends Controller
         $a = $this->archivoPropio((int) ($_POST['id'] ?? 0));
         $this->docs->quitarArchivo($a);
         flash('success', 'Archivo quitado: ' . $a['nombre'] . '.');
-        $this->redirigir('ddsr/documentos', ['c' => $a['carpeta_id']]);
+        $this->redirigir('ddsr/documentos', ['c' => $a['carpeta_id'], '#' => 'explorador']);
     }
 
     // ------------------------------------------------------------------
@@ -126,6 +126,7 @@ class DocumentoController extends Controller
      */
     private function volver(array $params): void
     {
+        $params += ['#' => 'explorador'];
         if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest') {
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['url' => url('ddsr/documentos', $params)]);

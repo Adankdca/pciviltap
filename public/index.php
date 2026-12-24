@@ -57,6 +57,8 @@ $rutas = [
     'servicios/subir'       => ['ServicioPublicoController', 'subir'],
     'servicios/archivo'     => ['ServicioPublicoController', 'archivo'],
     'servicios/salir'       => ['ServicioPublicoController', 'salir'],
+    'servicios/factura'     => ['ServicioPublicoController', 'factura'],
+    'servicios/orden-pago'  => ['ServicioPublicoController', 'ordenPago'],
     // Capacitaciones y comités de la DRR (portal)
     'reduccion'             => ['ReduccionPublicoController', 'index'],
     'reduccion/solicitar'   => ['ReduccionPublicoController', 'solicitar'],
@@ -66,6 +68,8 @@ $rutas = [
     'reduccion/archivo'     => ['ReduccionPublicoController', 'archivo'],
     'reduccion/constancias' => ['ReduccionPublicoController', 'constancias'],
     'reduccion/salir'       => ['ReduccionPublicoController', 'salir'],
+    'reduccion/factura'     => ['ReduccionPublicoController', 'factura'],
+    'reduccion/orden-pago'  => ['ReduccionPublicoController', 'ordenPago'],
     'datos-personales' => ['PortalController', 'datosPersonales'],
 
     // Acceso del personal
@@ -129,6 +133,10 @@ $rutas = [
     'tramite/pago'       => ['TramiteController', 'subirPago'],
     'tramite/documento'  => ['TramiteController', 'documento'],
     'tramite/salir'      => ['TramiteController', 'salir'],
+    'tramite/factura'    => ['TramiteController', 'factura'],
+    'tramite/orden-pago' => ['TramiteController', 'ordenPago'],
+    'factura/constancia' => ['FacturaController', 'constancia'],
+    'factura/orden-pago' => ['FacturaController', 'ordenPago'],
 
     // Bitácora de emergencias (panel, solo interno)
     'bitacora'               => ['BitacoraController', 'index'],

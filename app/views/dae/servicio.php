@@ -43,6 +43,7 @@ $horaDef = $s['agenda_fecha'] ? substr($s['agenda_fecha'], 11, 5) : ($s['hora_in
                             <?= $s['pago_referencia'] ? ' · Ref. ' . e($s['pago_referencia']) : '' ?>
                             <?= $s['pago_validado_en'] ? ' · <span class="text-success">validado ' . date('d/m/Y', strtotime($s['pago_validado_en'])) . '</span>' : '' ?></dd>
                     </dl>
+                    <?php $facModulo = 'servicio'; $facId = $s['id']; require __DIR__ . '/../pago/_factura_panel.php'; ?>
                 <?php endif; ?>
 
                 <?php require __DIR__ . '/../servicios/_datos.php'; ?>
