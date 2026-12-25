@@ -176,7 +176,7 @@ $secciones = [
                 <summary class="d-none">Editar datos</summary>
                 <div class="pc-dat-caja">
                     <div class="d-flex align-items-center mb-2"><p class="pc-dat-sub m-0">Editar datos del resguardo actual</p>
-                        <button type="button" class="btn btn-sm btn-link text-muted ml-auto pc-dat-cerrar">Cancelar</button></div>
+                        <button type="button" class="btn btn-sm btn-outline-pc m-btn m-btn--pill ml-auto pc-dat-cerrar"><i class="la la-close"></i> Cancelar</button></div>
                     <p class="text-muted small">Para corregir o completar datos del mismo responsable (teléfono, cargo, coordenadas…). Si cambia la persona o el lugar, usa "Cambiar resguardo / Reubicar" para que quede en el historial.</p>
                     <?php if ($form === 'corregir' && $errores): ?><div class="alert alert-danger"><?php foreach ($errores as $er): ?><div><?= e($er) ?></div><?php endforeach; ?></div><?php endif; ?>
                     <form method="post" action="<?= url('dat/corregir') ?>#form-corregir" enctype="multipart/form-data" novalidate>
@@ -214,7 +214,7 @@ $secciones = [
                 <summary class="d-none">Cambiar resguardo</summary>
                 <div class="pc-dat-caja">
                     <div class="d-flex align-items-center mb-2"><p class="pc-dat-sub m-0"><?= $vigente ? 'Cambiar resguardo / Reubicar' : 'Asignar resguardo' ?></p>
-                        <button type="button" class="btn btn-sm btn-link text-muted ml-auto pc-dat-cerrar">Cancelar</button></div>
+                        <button type="button" class="btn btn-sm btn-outline-pc m-btn m-btn--pill ml-auto pc-dat-cerrar"><i class="la la-close"></i> Cancelar</button></div>
                 <?php if ($form === 'resguardo' && $errores): ?><div class="alert alert-danger"><?php foreach ($errores as $er): ?><div><?= e($er) ?></div><?php endforeach; ?></div><?php endif; ?>
                 <form method="post" action="<?= url('dat/resguardo') ?>#form-resguardo" enctype="multipart/form-data" class="pc-dat-resguardo" novalidate>
                     <?= csrf_campo() ?><input type="hidden" name="id" value="<?= (int) $eq['id'] ?>">
@@ -315,7 +315,7 @@ $secciones = [
                 <summary class="d-none">Nuevo reporte de servicio</summary>
                 <div class="pc-dat-caja">
                     <div class="d-flex align-items-center mb-2"><p class="pc-dat-sub m-0 pc-dat-mtto-titulo"><?= $vhf ? 'Nueva inspección o mantenimiento' : 'Nuevo reporte de servicio' ?></p>
-                        <button type="button" class="btn btn-sm btn-link text-muted ml-auto pc-dat-cerrar">Cancelar</button></div>
+                        <button type="button" class="btn btn-sm btn-outline-pc m-btn m-btn--pill ml-auto pc-dat-cerrar"><i class="la la-close"></i> Cancelar</button></div>
                 <?php if ($form === 'mantenimiento' && $errores): ?><div class="alert alert-danger"><?php foreach ($errores as $er): ?><div><?= e($er) ?></div><?php endforeach; ?></div><?php endif; ?>
                 <form method="post" action="<?= url('dat/mantenimiento') ?>#form-mantenimiento" enctype="multipart/form-data" novalidate class="<?= $vhf ? 'pc-dat-mtto-vhf' : '' ?>">
                     <?= csrf_campo() ?><input type="hidden" name="id" value="<?= (int) $eq['id'] ?>">

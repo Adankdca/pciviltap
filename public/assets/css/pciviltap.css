@@ -1405,3 +1405,5 @@ details[open] > summary > .pc-arbol__flecha { transform: rotate(90deg); }
 .pc-dat-tab.is-tab-activa .pc-dat-tab__txt-abierto { display: inline; }
 .pc-dat-tab.is-tab-activa .la-angle-down { transform: rotate(180deg); }
 .pc-dat-tab:not(.is-ok).is-tab-activa { border: 2px solid #c9b8b8; padding: 15px 17px; }
+.pc-dat-cerrar { background: #fff; font-weight: 500; }
+.pc-dat-cerrar:hover { background: var(--pc-guinda) !important; color: #fff !important; }
