@@ -4,8 +4,9 @@ $v = fn($k, $def = '') => e((string) ($d[$k] ?? $def));
 ?>
 <div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
     <a href="<?= $eq ? url('dat/estacion', ['id' => $eq['id']]) : url('dat', ['tab' => 'pciviltap']) ?>" class="pc-volver"><i class="la la-arrow-left"></i> <?= $eq ? 'Volver al expediente' : 'Volver a PCIVILTAP' ?></a>
-    <div class="m-portlet" style="max-width:900px"><div class="m-portlet__body pc-portlet-pad">
-        <h4 class="pc-subtitulo"><?= $eq ? 'Editar estación ' . e($eq['no_inventario']) : 'Registrar nueva estación' ?></h4>
+    <div class="pc-bit-card pc-bit-card--marca" style="max-width:960px">
+        <h4 class="pc-bit-card__tit"><?= $eq ? 'Editar estación ' . e($eq['no_inventario']) : 'Registrar nueva estación' ?></h4>
+        <p class="pc-bit-ayuda"><?= $eq ? 'Datos de identificación del equipo. El estatus y el resguardo se cambian desde el expediente.' : 'Después del registro asignas su resguardo (responsable y ubicación) desde el expediente.' ?></p>
         <?php if ($errores): ?><div class="alert alert-danger"><?php foreach ($errores as $er): ?><div><?= e($er) ?></div><?php endforeach; ?></div><?php endif; ?>
         <form method="post" action="<?= url('dat/guardar') ?>" novalidate>
             <?= csrf_campo() ?>
@@ -36,7 +37,10 @@ $v = fn($k, $def = '') => e((string) ($d[$k] ?? $def));
                 <div class="col-12 form-group"><label>Observaciones</label>
                     <textarea name="observaciones" rows="3" maxlength="2000" class="form-control m-input"><?= $v('observaciones') ?></textarea></div>
             </div>
-            <button class="btn btn-pc m-btn m-btn--pill"><i class="la la-check"></i> <?= $eq ? 'Guardar cambios' : 'Registrar estación' ?></button>
+            <div class="d-flex justify-content-between">
+                <a href="<?= $eq ? url('dat/estacion', ['id' => $eq['id']]) : url('dat', ['tab' => 'pciviltap']) ?>" class="btn btn-secondary m-btn m-btn--pill">Cancelar</a>
+                <button class="btn btn-pc m-btn m-btn--pill"><i class="la la-check"></i> <?= $eq ? 'Guardar cambios' : 'Registrar estación' ?></button>
+            </div>
         </form>
-    </div></div>
+    </div>
 </div>

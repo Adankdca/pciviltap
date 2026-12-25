@@ -3,8 +3,8 @@
  * PANEL DAT · Inventario tecnológico en 4 pestañas: PCIVILTAP, Infraestructura VHF, Multi-alerta y Eventos.
  * Primera entrega: PCIVILTAP (estaciones hidrometeorológicas)
  *   - Altas y bajas: lista con filtro por estatus, registrar estación, dar de baja, reactivar, ver historial.
- *   - Expediente por estación: Resguardo (ficha vigente, historial de resguardantes, cambiar / reubicar)
- *     y Bitácora de mantenimiento (nuevo reporte de servicio, lista cronológica, ficha técnica en PDF).
+ *   - Expediente por estación: Resguardo actual (editar datos, cambiar / reubicar), resguardantes anteriores
+ *     y bitácora de mantenimiento (nuevo reporte de servicio, lista cronológica, ficha técnica en PDF).
  * Lo usan los usuarios de la DAT (revisor y director) y el administrador.
  */
 class DatController extends Controller
@@ -73,11 +73,11 @@ class DatController extends Controller
         $this->redirigir('dat/estacion', ['id' => $nuevo]);
     }
 
-    /** Expediente de la estación: ?id=&pest=resguardo|mantenimiento */
+    /** Expediente de la estación: ?id= (las secciones se alcanzan con #sec-resguardo, #sec-anteriores, #sec-mantenimiento) */
     public function estacion(): void
     {
         $eq = $this->equipoDelRequest();
-        $this->expediente($eq, ($_GET['pest'] ?? '') === 'mantenimiento' ? 'mantenimiento' : 'resguardo', [], [], '');
+        $this->expediente($eq, '', [], [], '');
     }
 
     /** POST: cambia el estatus (dar de baja, reactivar, en mantenimiento...) con su motivo y documento */
@@ -150,7 +150,42 @@ class DatController extends Controller
         $this->dat->cambiarResguardo($eq, $v, $foto, $doc, (int) $this->u['id']);
         Bitacora::registrar((int) $this->u['id'], 'DAT: cambio de resguardo', $eq['no_inventario']);
         flash('success', 'Resguardo actualizado. El anterior quedó en el historial.');
-        $this->redirigir('dat/estacion', ['id' => $eq['id']]);
+        $this->redirigir('dat/estacion', ['id' => $eq['id'], '#' => 'sec-resguardo']);
+    }
+
+    /** POST: corrige los datos del resguardo vigente (y de su sitio) sin cambiar de responsable */
+    public function corregir(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') $this->redirigir('dat');
+        verificar_csrf();
+        $eq = $this->equipoDelRequest();
+        $res = $this->dat->resguardos((int) $eq['id']);
+        $vig = ($res && $res[0]['fecha_retiro'] === null) ? $res[0] : null;
+        if (!$vig) {
+            flash('warning', 'La estación no tiene un resguardo vigente que corregir.');
+            $this->redirigir('dat/estacion', ['id' => $eq['id']]);
+        }
+        [$v, $errores] = $this->dat->validarCorreccion($vig, $_POST);
+        $foto = $doc = null;
+        if (!$errores && !empty($_FILES['foto']['name'])) {
+            $r = subir_archivo($_FILES['foto'], 'dat/' . $eq['id'], ServicioPublicoController::IMAGENES, 'instalacion_');
+            if (is_string($r)) $errores[] = 'Foto: ' . $r;
+            else { reducir_imagen(STORAGE_PATH . '/' . $r[0], $r[2], 1920); $foto = $r; }
+        }
+        if (!$errores && !empty($_FILES['documento']['name'])) {
+            $r = subir_archivo($_FILES['documento'], 'dat/' . $eq['id'], Dat::DOCUMENTOS, 'resguardo_');
+            if (is_string($r)) $errores[] = 'Documento: ' . $r;
+            else $doc = $r;
+        }
+        if ($errores) {
+            foreach (array_filter([$foto, $doc]) as $a) @unlink(STORAGE_PATH . '/' . $a[0]);
+            $this->expediente($eq, 'resguardo', $errores, $_POST, 'corregir');
+            return;
+        }
+        foreach ($this->dat->corregirResguardo($vig, $v, $foto, $doc) as $viejo) @unlink(STORAGE_PATH . '/' . $viejo);
+        Bitacora::registrar((int) $this->u['id'], 'DAT: corrigió datos del resguardo', $eq['no_inventario']);
+        flash('success', 'Datos del resguardo actualizados.');
+        $this->redirigir('dat/estacion', ['id' => $eq['id'], '#' => 'sec-resguardo']);
     }
 
     /** POST: nuevo reporte de servicio, con fotos de evidencia */
@@ -180,7 +215,7 @@ class DatController extends Controller
         foreach ($subidas as $a) $this->dat->agregarFoto($id, $a);
         Bitacora::registrar((int) $this->u['id'], 'DAT: reporte de servicio', $eq['no_inventario'] . ' · ' . $v['tipo']);
         flash('success', 'Reporte de servicio guardado.');
-        $this->redirigir('dat/estacion', ['id' => $eq['id'], 'pest' => 'mantenimiento']);
+        $this->redirigir('dat/estacion', ['id' => $eq['id'], '#' => 'sec-mantenimiento']);
     }
 
     /** GET: archivos del expediente. ?tipo=foto|instalacion|resguardo|movimiento&id= */
@@ -226,7 +261,7 @@ class DatController extends Controller
         ], 'panel');
     }
 
-    /** $form = 'resguardo' | 'mantenimiento' abre ese formulario con lo capturado y sus errores */
+    /** $form = 'resguardo' | 'corregir' | 'mantenimiento' abre ese formulario con lo capturado y sus errores */
     private function expediente(array $eq, string $pest, array $errores, array $capturado, string $form): void
     {
         $resguardos = $this->dat->resguardos((int) $eq['id']);
@@ -237,8 +272,10 @@ class DatController extends Controller
             'mttos' => $this->dat->mantenimientos((int) $eq['id']),
             'sitios' => $this->dat->sitios(), 'unidades' => $this->dat->unidades(),
             'errores' => $errores, 'c' => $capturado, 'form' => $form,
-            'estilos' => ['vendors/glightbox/glightbox.min.css'],
-            'scripts' => ['vendors/glightbox/glightbox.min.js', 'js/dat.js'],
+            'otros_en_sitio' => ($resguardos && $resguardos[0]['fecha_retiro'] === null && $resguardos[0]['sitio_id'])
+                ? $this->dat->otrosEnSitio((int) $resguardos[0]['sitio_id'], (int) $eq['id']) : 0,
+            'estilos' => ['vendors/glightbox/glightbox.min.css', 'vendors/leaflet/leaflet.css'],
+            'scripts' => ['vendors/glightbox/glightbox.min.js', 'vendors/leaflet/leaflet.js', 'js/dat.js'],
         ], 'panel');
     }
 

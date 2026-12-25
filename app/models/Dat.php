@@ -42,10 +42,11 @@ class Dat
         $this->db = Database::conectar();
     }
 
+    /** Pastilla de color del estatus (mismo estilo que el nivel de impacto en Eventos) */
     public static function estatus(?string $e): string
     {
         [$txt, $color] = self::ESTATUS[$e] ?? [$e ?: '—', 'metal'];
-        return '<span class="m-badge m-badge--' . $color . ' m-badge--wide">' . e($txt) . '</span>';
+        return '<span class="pc-dat-est pc-dat-est--' . $color . '">' . e($txt) . '</span>';
     }
 
     // ------------------------------------------------------------------ consultas
@@ -65,8 +66,10 @@ class Dat
             foreach (['t1', 't2', 't3', 't4', 't5', 't6'] as $k) $p[":$k"] = "%$texto%";
         }
         $stmt = $this->db->prepare(
-            'SELECT e.*, r.tipo_asignacion, s.nombre AS sitio, u.numero_economico,
-                    (SELECT MAX(m.fecha_realizada) FROM dat_mantenimientos m WHERE m.equipo_id = e.id AND m.estado = \'realizado\') AS ultimo_mtto
+            'SELECT e.*, r.tipo_asignacion, r.resguardante, s.nombre AS sitio, s.zona, u.numero_economico,
+                    (SELECT MAX(m.fecha_realizada) FROM dat_mantenimientos m WHERE m.equipo_id = e.id AND m.estado = \'realizado\') AS ultimo_mtto,
+                    (SELECT m.proxima_fecha FROM dat_mantenimientos m WHERE m.equipo_id = e.id AND m.estado = \'realizado\'
+                      ORDER BY m.fecha_realizada DESC, m.id DESC LIMIT 1) AS proximo_mtto
              FROM dat_equipos e
              LEFT JOIN dat_resguardos r ON r.equipo_id = e.id AND r.fecha_retiro IS NULL
              LEFT JOIN dat_sitios s ON s.id = r.sitio_id
@@ -390,14 +393,14 @@ class Dat
         return (bool) $s->fetchColumn();
     }
 
-    /** Sitio nuevo capturado en el formulario de resguardo: arreglo listo para insertar o mensaje de error */
-    private function validarSitio(array $d)
+    /** Sitio capturado (nuevo, o corrección del sitio $excluir): arreglo listo para guardar o mensaje de error */
+    private function validarSitio(array $d, int $excluir = 0)
     {
         $nombre = mb_substr(trim((string) ($d['sitio_nombre'] ?? '')), 0, 150);
-        if ($nombre === '') return 'Captura el nombre del sitio nuevo.';
-        $s = $this->db->prepare('SELECT 1 FROM dat_sitios WHERE nombre = ?');
-        $s->execute([$nombre]);
-        if ($s->fetchColumn()) return 'Ya existe un sitio con ese nombre: elígelo de la lista.';
+        if ($nombre === '') return $excluir ? 'Captura el nombre del sitio.' : 'Captura el nombre del sitio nuevo.';
+        $s = $this->db->prepare('SELECT 1 FROM dat_sitios WHERE nombre = ? AND id <> ?');
+        $s->execute([$nombre, $excluir]);
+        if ($s->fetchColumn()) return $excluir ? 'Ya existe otro sitio con ese nombre.' : 'Ya existe un sitio con ese nombre: elígelo de la lista.';
         $num = function ($k, $min, $max) use ($d) {
             $x = trim((string) ($d[$k] ?? ''));
             if ($x === '') return null;
@@ -444,6 +447,69 @@ class Dat
             $this->db->rollBack();
             throw $ex;
         }
+    }
+
+    /**
+     * Corrección de los datos del resguardo vigente (sin cambiar de responsable): nombre, cargo, teléfono,
+     * observaciones y, si tiene sitio, los datos del sitio (nombre, zona, dirección, coordenadas, altitud).
+     * Devuelve [datos, errores]
+     */
+    public function validarCorreccion(array $vig, array $d): array
+    {
+        $t = fn($k, $max) => mb_substr(trim((string) ($d[$k] ?? '')), 0, $max);
+        $v = [
+            'resguardante'  => $t('resguardante', 150) ?: null,
+            'cargo'         => $t('cargo', 150) ?: null,
+            'telefono'      => preg_replace('/[^0-9+ ]/', '', $t('telefono', 20)) ?: null,
+            'observaciones' => $t('observaciones', 500) ?: null,
+            'sitio'         => null,
+        ];
+        $err = [];
+        if ($vig['tipo_asignacion'] !== 'bodega' && !$v['resguardante']) $err[] = 'Captura el nombre del resguardante.';
+        if ($vig['sitio_id']) {
+            $s = $this->validarSitio($d, (int) $vig['sitio_id']);
+            if (is_string($s)) $err[] = $s;
+            else $v['sitio'] = $s;
+        }
+        return [$v, $err];
+    }
+
+    /** Guarda la corrección; $foto / $doc reemplazan a los anteriores si vienen. Devuelve las rutas reemplazadas (para borrarlas) */
+    public function corregirResguardo(array $vig, array $v, ?array $foto, ?array $doc): array
+    {
+        $viejos = [];
+        $this->db->beginTransaction();
+        try {
+            $this->db->prepare('UPDATE dat_resguardos SET resguardante = ?, cargo = ?, telefono = ?, observaciones = ? WHERE id = ?')
+                     ->execute([$v['resguardante'], $v['cargo'], $v['telefono'], $v['observaciones'], (int) $vig['id']]);
+            if ($foto) {
+                $this->db->prepare('UPDATE dat_resguardos SET foto = ?, foto_mime = ? WHERE id = ?')->execute([$foto[0], $foto[2], (int) $vig['id']]);
+                if ($vig['foto']) $viejos[] = $vig['foto'];
+            }
+            if ($doc) {
+                $this->db->prepare('UPDATE dat_resguardos SET documento = ?, documento_nombre = ?, documento_mime = ? WHERE id = ?')
+                         ->execute([$doc[0], $doc[1], $doc[2], (int) $vig['id']]);
+                if ($vig['documento']) $viejos[] = $vig['documento'];
+            }
+            if ($v['sitio']) {
+                $s = $v['sitio'];
+                $this->db->prepare('UPDATE dat_sitios SET nombre = ?, zona = ?, direccion = ?, latitud = ?, longitud = ?, altitud = ? WHERE id = ?')
+                         ->execute([$s['nombre'], $s['zona'], $s['direccion'], $s['latitud'], $s['longitud'], $s['altitud'], (int) $vig['sitio_id']]);
+            }
+            $this->db->commit();
+        } catch (Throwable $ex) {
+            $this->db->rollBack();
+            throw $ex;
+        }
+        return $viejos;
+    }
+
+    /** Cuántos equipos (además de este) tienen hoy resguardo vigente en el sitio */
+    public function otrosEnSitio(int $sitioId, int $equipoId): int
+    {
+        $s = $this->db->prepare('SELECT COUNT(*) FROM dat_resguardos WHERE sitio_id = ? AND fecha_retiro IS NULL AND equipo_id <> ?');
+        $s->execute([$sitioId, $equipoId]);
+        return (int) $s->fetchColumn();
     }
 
     private function describirAsignacion(array $v): string

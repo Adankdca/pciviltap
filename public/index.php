@@ -212,6 +212,7 @@ $rutas = [
     'dat/estatus'            => ['DatController', 'estatus'],
     'dat/historial'          => ['DatController', 'historial'],
     'dat/resguardo'          => ['DatController', 'resguardo'],
+    'dat/corregir'           => ['DatController', 'corregir'],
     'dat/mantenimiento'      => ['DatController', 'mantenimiento'],
     'dat/archivo'            => ['DatController', 'archivo'],
     'dat/ficha'              => ['DatController', 'ficha'],
