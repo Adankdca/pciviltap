@@ -5,16 +5,17 @@ $params = array_filter(['dir' => $qdir['dir'] ?? null, 'desde' => $f['desde'], '
 ?>
 <div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
     <?php require __DIR__ . '/_filtros.php'; ?>
-    <div class="m-portlet">
-        <div class="m-portlet__body pc-portlet-pad">
-            <div class="d-flex align-items-center mb-3">
-                <h4 class="pc-subtitulo m-0"><?= count($lista) ?> comunicado(s)</h4>
-                <a href="<?= url('eventos/exportar', $params) ?>" class="ml-auto btn btn-outline-pc m-btn m-btn--pill btn-sm"><i class="la la-file-excel-o"></i> Exportar a Excel</a>
-                <?php if ($puedeCapturar): ?>
-                <a href="<?= url('eventos/nuevo', $qdir) ?>" class="btn btn-pc m-btn m-btn--pill btn-sm ml-2"><i class="la la-plus"></i> Registrar comunicado</a>
-                <?php endif; ?>
-            </div>
-            <?php require __DIR__ . '/_tabla.php'; ?>
+    <div class="pc-bit-card pc-bit-card--tabla">
+        <div class="pc-bit-tabla__cab">
+            <h4 class="pc-bit-card__tit m-0">Comunicados registrados <span class="pc-bit-total"><?= count($lista) ?> comunicado<?= count($lista) === 1 ? '' : 's' ?></span></h4>
+            <small class="text-muted">del <?= date('d/m/Y', strtotime($f['desde'])) ?> al <?= date('d/m/Y', strtotime($f['hasta'])) ?></small>
+            <span class="ml-auto"></span>
+            <a href="<?= url('eventos/exportar', $params) ?>" class="btn btn-outline-pc m-btn m-btn--pill btn-sm"><i class="la la-file-excel-o"></i> Exportar a Excel</a>
+            <?php if ($puedeCapturar): ?>
+            <a href="<?= url('eventos/nuevo', $qdir) ?>" class="btn btn-pc m-btn m-btn--pill btn-sm"><i class="la la-plus"></i> Registrar comunicado</a>
+            <?php endif; ?>
         </div>
+        <?php require __DIR__ . '/_tabla.php'; ?>
+        <div class="pc-bit-tabla__pie">Mostrando <?= count($lista) ?> comunicado<?= count($lista) === 1 ? '' : 's' ?></div>
     </div>
 </div>

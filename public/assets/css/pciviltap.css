@@ -1311,3 +1311,44 @@ details[open] > summary > .pc-arbol__flecha { transform: rotate(90deg); }
 @media (max-width: 1199px) { .pc-dat-resumen { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 991px) { .pc-dat-secciones { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pc-dat-partes { grid-template-columns: 1fr; } }
 @media (max-width: 575px) { .pc-dat-secciones { grid-template-columns: 1fr; } .pc-dat-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* =====================================================================
+   PANEL · diseño unificado (mismo estilo que Eventos y Tecnologías)
+   Aplica a todos los módulos del panel (body.pc-panel) sin tocar el portal.
+   ===================================================================== */
+.pc-panel .pc-contenido .m-portlet { background: #fff; border: 1px solid #e9e6e2; border-radius: 12px; box-shadow: 0 1px 3px rgba(60, 40, 30, .05); margin-bottom: 20px; }
+.pc-panel .pc-contenido .m-portlet .m-portlet__head { border-bottom: 1px solid #efebe7; padding: 0 22px; min-height: 0; height: auto; }
+.pc-panel .pc-contenido .m-portlet .m-portlet__head-caption { padding: 16px 0; }
+.pc-panel .pc-contenido .m-portlet .m-portlet__head-text { font-size: 1.12rem; font-weight: 600; color: var(--pc-texto); }
+.pc-panel .pc-contenido .m-portlet .m-portlet__body { padding: 20px 22px; }
+.pc-panel .pc-portlet-pad { padding: 22px 24px !important; }
+.pc-panel .pc-subtitulo { color: var(--pc-texto); font-size: 1.12rem; }
+.pc-panel .pc-subtitulo > i { color: var(--pc-guinda); }
+/* Tarjetas de conteo */
+.pc-panel .pc-kpi { border: 1px solid #e9e6e2; border-radius: 12px; box-shadow: 0 1px 3px rgba(60, 40, 30, .05); padding: 16px 18px; transition: border-color .15s, box-shadow .15s; }
+.pc-panel .pc-kpi:hover { transform: none; border-color: #d9c9c9; box-shadow: 0 3px 10px rgba(60, 40, 30, .08); }
+.pc-panel .pc-kpi strong { font-size: 1.5rem; }
+/* Filtros */
+.pc-panel .pc-filtros { background: #fcfaf8; border: 1px solid #efebe7; border-radius: 10px; padding: 12px 14px; align-items: center; }
+/* Tablas */
+.pc-panel .pc-tabla { font-size: .92rem; }
+.pc-panel .pc-tabla thead th { background: #fcfaf8; color: #6b6d7a; font-weight: 500; font-size: .82rem; border-top: 0; border-bottom: 1px solid #efebe7; padding: 12px 14px; }
+.pc-panel .pc-tabla td { padding: 13px 14px; border-top: 1px solid #f3f0ed; }
+.pc-panel .pc-tabla tbody tr:hover { background: #fdf9f9; }
+.pc-panel .pc-tabla__folio { color: var(--pc-texto); }
+.pc-panel .pc-tabla__folio a, a.pc-tabla__folio { color: var(--pc-guinda); }
+.pc-panel .pc-contenido .m-badge { border-radius: 12px; font-weight: 500; }
+.pc-panel .pc-contenido .m-badge.m-badge--wide { padding: 2px 11px; letter-spacing: 0; }
+/* Botones "Ver / Abrir" de las tablas con el estilo de Eventos */
+.pc-panel .pc-tabla .btn-outline-pc.btn-sm { background: #fff; border-color: #ddd9d5; color: var(--pc-texto); }
+.pc-panel .pc-tabla .btn-outline-pc.btn-sm:hover { border-color: var(--pc-guinda); color: var(--pc-guinda); background: #fff; }
+/* Pestañas de estatus (Por atender, Agendados...) */
+.pc-panel .pc-tabs { border-bottom-color: #efebe7; }
+/* Pie de tabla reutilizable */
+.pc-tabla-pie { padding: 12px 0 0; color: #8b8d9a; font-size: .85rem; }
+.pc-vistas { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.pc-vistas .pc-dat-cifra:first-child { border-left-color: var(--pc-guinda); }
+.pc-vistas__espera { border-left-color: #e0a31a !important; } .pc-vistas__agenda, .pc-vistas__curso { border-left-color: #3b7fd9 !important; }
+.pc-vistas__cerrados { border-left-color: #9a9ca6 !important; } .pc-vistas__todos { border-left-color: #3a3b42 !important; }
+@media (max-width: 767px) { .pc-vistas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pc-prox-card .pc-bit-card__tit i { margin-right: 4px; }

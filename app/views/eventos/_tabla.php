@@ -2,8 +2,8 @@
 /** Tabla de eventos. Variables: $lista, $dir (0 = todas: se muestra la dirección), $qdir */
 ?>
 <div class="table-responsive">
-    <table class="table table-hover pc-tabla mb-0">
-        <thead><tr><th>Fecha</th><th>Comunicado</th><th>Colonia / lugar</th><th class="text-center">Personas</th><th class="text-center">Imagen</th><th></th></tr></thead>
+    <table class="table pc-bit-tabla mb-0">
+        <thead><tr><th>Fecha</th><th>Comunicado</th><th>Colonia / lugar</th><th class="text-center">Personas</th><th class="text-center">Imagen</th><th class="text-right">Acciones</th></tr></thead>
         <tbody>
         <?php if (!$lista): ?>
             <tr><td colspan="6" class="text-center text-muted py-5">No hay comunicados con estos filtros.</td></tr>
@@ -19,7 +19,7 @@
                     <?php if ($ev['fotos']): ?><span title="Fotos"><i class="la la-image"></i> <?= (int) $ev['fotos'] ?></span><?php endif; ?>
                     <?php if ($ev['documentos']): ?><span title="PDF" class="ml-2"><i class="la la-file-pdf-o"></i> <?= (int) $ev['documentos'] ?></span><?php endif; ?>
                 </td>
-                <td class="text-right"><a href="<?= url('eventos/ver', ['id' => $ev['id']] + ($qdir)) ?>" class="btn btn-sm btn-outline-pc m-btn m-btn--pill">Abrir</a></td>
+                <td class="text-right"><a href="<?= url('eventos/ver', ['id' => $ev['id']] + ($qdir)) ?>" class="btn btn-sm btn-secondary m-btn m-btn--pill pc-bit-abrir">Abrir <i class="la la-angle-right"></i></a></td>
             </tr>
         <?php endforeach; ?>
         </tbody>

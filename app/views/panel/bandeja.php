@@ -57,73 +57,74 @@ $semaforo = function (int $dias): string {
         </div>
     <?php endif; ?>
 
-    <div class="m-portlet">
-        <div class="m-portlet__head">
-            <div class="m-portlet__head-caption">
-                <div class="m-portlet__head-title">
-                    <h3 class="m-portlet__head-text"><?= e($subtitulo) ?></h3>
-                </div>
-            </div>
+    <!-- Filtros -->
+    <form method="get" class="pc-bit-card pc-bit-filtros">
+        <input type="hidden" name="r" value="<?= e($ruta) ?>">
+        <label class="pc-bit-filtros__q">Buscar
+            <span class="pc-bit-filtros__buscar"><i class="la la-search"></i><input name="q" class="form-control m-input" placeholder="Número de folio, p. ej. 00012 o DIAR-CAR" value="<?= e($texto) ?>"></span></label>
+        <?php if ($ruta === 'panel/todos'): ?>
+            <label>Estatus
+                <select name="estatus" class="form-control m-input">
+                    <option value="">Todos los estatus</option>
+                    <?php foreach (Tramite::ESTATUS_CORTO as $clave => $nombre): ?>
+                        <option value="<?= e($clave) ?>" <?= $filtro === $clave ? 'selected' : '' ?>><?= e($nombre) ?> (<?= (int) $conteo[$clave] ?>)</option>
+                    <?php endforeach; ?>
+                </select></label>
+        <?php endif; ?>
+        <div class="pc-bit-filtros__btns">
+            <a href="<?= url($ruta) ?>" class="btn btn-secondary m-btn m-btn--pill">Limpiar</a>
+            <button class="btn btn-pc m-btn m-btn--pill"><i class="la la-filter"></i> Filtrar</button>
         </div>
-        <div class="m-portlet__body">
-            <form method="get" class="pc-filtros">
-                <input type="hidden" name="r" value="<?= e($ruta) ?>">
-                <input name="q" class="form-control m-input" placeholder="Buscar por número de folio, p. ej. 00012 o DIAR-CAR" value="<?= e($texto) ?>">
-                <?php if ($ruta === 'panel/todos'): ?>
-                    <select name="estatus" class="form-control m-input">
-                        <option value="">Todos los estatus</option>
-                        <?php foreach (Tramite::ESTATUS_CORTO as $clave => $nombre): ?>
-                            <option value="<?= e($clave) ?>" <?= $filtro === $clave ? 'selected' : '' ?>>
-                                <?= e($nombre) ?> (<?= (int) $conteo[$clave] ?>)</option>
-                        <?php endforeach; ?>
-                    </select>
-                <?php endif; ?>
-                <button class="btn btn-pc m-btn m-btn--pill"><i class="la la-search"></i> Buscar</button>
-            </form>
+    </form>
 
-            <div class="table-responsive">
-                <table class="table table-hover pc-tabla">
-                    <thead>
+    <!-- Tabla -->
+    <div class="pc-bit-card pc-bit-card--tabla">
+        <div class="pc-bit-tabla__cab">
+            <h4 class="pc-bit-card__tit m-0"><?= e($ruta === 'panel/todos' ? 'Trámites' : 'Trámites por atender') ?> <span class="pc-bit-total"><?= count($lista) ?> trámite<?= count($lista) === 1 ? '' : 's' ?></span></h4>
+            <small class="text-muted"><?= e($subtitulo) ?></small>
+        </div>
+        <div class="table-responsive">
+            <table class="table pc-bit-tabla mb-0">
+                <thead>
+                    <tr>
+                        <th>Folio</th><th>Trámite</th><th>Solicitante / evento</th>
+                        <th>Estatus</th><th>Revisor</th><th class="text-center">Días</th><th class="text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (!$lista): ?>
+                        <tr><td colspan="7" class="text-center text-muted py-5">No hay trámites que mostrar.</td></tr>
+                    <?php endif; ?>
+                    <?php foreach ($lista as $t): ?>
                         <tr>
-                            <th>Folio</th><th>Trámite</th><th>Solicitante / evento</th>
-                            <th>Estatus</th><th>Revisor</th><th class="text-center">Días</th><th></th>
+                            <td class="pc-bit-tabla__folio text-nowrap"><?= e($t['folio']) ?></td>
+                            <td><strong><?= e($t['tipo_nombre']) ?></strong>
+                                <?php if ((int) $t['requiere_pago'] === 0): ?><small class="d-block text-muted">Sin pago</small><?php endif; ?></td>
+                            <td><?= e($t['sol_nombre']) ?>
+                                <small class="d-block text-muted"><?= e($t['nombre_evento_establecimiento']) ?>
+                                    <?= $t['fecha_evento'] ? ' · ' . date('d/m/Y', strtotime($t['fecha_evento'])) : '' ?></small></td>
+                            <td><span class="m-badge m-badge--<?= e(Tramite::COLORES[$t['estatus']] ?? 'metal') ?> m-badge--wide">
+                                <?= e(Tramite::ESTATUS_CORTO[$t['estatus']] ?? $t['estatus']) ?></span></td>
+                            <td><?= e($t['revisor'] ?? '—') ?></td>
+                            <td class="text-center">
+                                <?php if ($t['dias'] === null): ?>
+                                    <span class="pc-dias-cerrado" title="Trámite cerrado: ya no cuenta días">—</span>
+                                <?php else: ?>
+                                    <span class="m-badge m-badge--<?= $semaforo((int) $t['dias']) ?> pc-dias" title="Días sin movimiento"><?= (int) $t['dias'] ?></span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-right"><a href="<?= url('panel/ver', ['id' => $t['id']]) ?>" class="btn btn-sm btn-secondary m-btn m-btn--pill pc-bit-abrir">Abrir <i class="la la-angle-right"></i></a></td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        <?php if (!$lista): ?>
-                            <tr><td colspan="7" class="text-center text-muted py-5">No hay trámites que mostrar.</td></tr>
-                        <?php endif; ?>
-                        <?php foreach ($lista as $t): ?>
-                            <tr>
-                                <td class="pc-tabla__folio"><?= e($t['folio']) ?></td>
-                                <td><?= e($t['tipo_nombre']) ?>
-                                    <?php if ((int) $t['requiere_pago'] === 0): ?><small class="d-block text-muted">Sin pago</small><?php endif; ?></td>
-                                <td><?= e($t['sol_nombre']) ?>
-                                    <small class="d-block text-muted"><?= e($t['nombre_evento_establecimiento']) ?>
-                                        <?= $t['fecha_evento'] ? ' · ' . date('d/m/Y', strtotime($t['fecha_evento'])) : '' ?></small></td>
-                                <td><span class="m-badge m-badge--<?= e(Tramite::COLORES[$t['estatus']] ?? 'metal') ?> m-badge--wide">
-                                    <?= e(Tramite::ESTATUS_CORTO[$t['estatus']] ?? $t['estatus']) ?></span></td>
-                                <td><?= e($t['revisor'] ?? '—') ?></td>
-                                <td class="text-center">
-                                    <?php if ($t['dias'] === null): ?>
-                                        <span class="pc-dias-cerrado" title="Trámite cerrado: ya no cuenta días">—</span>
-                                    <?php else: ?>
-                                        <span class="m-badge m-badge--<?= $semaforo((int) $t['dias']) ?> pc-dias" title="Días sin movimiento"><?= (int) $t['dias'] ?></span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="text-right"><a href="<?= url('panel/ver', ['id' => $t['id']]) ?>" class="btn btn-sm btn-outline-pc m-btn m-btn--pill">Abrir</a></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-            <p class="text-muted mb-0 pc-leyenda">
-                Días sin movimiento:
-                <span class="m-badge m-badge--success pc-dias">0–3</span>
-                <span class="m-badge m-badge--warning pc-dias">4–7</span>
-                <span class="m-badge m-badge--danger pc-dias">8+</span>
-                <span class="pc-dias-cerrado ml-3">—</span> trámite cerrado
-            </p>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <div class="pc-bit-tabla__pie">
+            Mostrando <?= count($lista) ?> trámite<?= count($lista) === 1 ? '' : 's' ?> · Días sin movimiento:
+            <span class="m-badge m-badge--success pc-dias">0–3</span>
+            <span class="m-badge m-badge--warning pc-dias">4–7</span>
+            <span class="m-badge m-badge--danger pc-dias">8+</span>
+            <span class="pc-dias-cerrado ml-2">—</span> trámite cerrado
         </div>
     </div>
 </div>

@@ -10,6 +10,13 @@ $total = array_sum(array_column($mttos, 'costo'));
 ?>
 <div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
     <a href="<?= url('unidades') ?>" class="pc-volver"><i class="la la-arrow-left"></i> Volver a unidades</a>
+    <!-- Barra de la unidad -->
+    <div class="pc-bit-folio">
+        <span class="pc-bit-folio__num">UNIDAD: <?= e($un['numero_economico']) ?></span>
+        <span><small>Vehículo:</small> <?= e($un['descripcion']) ?><?= (int) $un['es_ambulancia'] ? ' · ambulancia' : '' ?></span>
+        <span><small>Placas:</small> <?= $un['placas'] ? e($un['placas']) : 'Sin placas' ?></span>
+        <span><small>Estado:</small> <?= $un['estado'] ? '<span class="m-badge m-badge--' . Unidad::COLORES[$un['estado']] . ' m-badge--wide">' . Unidad::ESTADOS[$un['estado']] . '</span>' : 'Sin capturar' ?></span>
+    </div>
     <div class="row">
         <div class="col-lg-7">
             <div class="m-portlet" id="fotos"><div class="m-portlet__body pc-portlet-pad">

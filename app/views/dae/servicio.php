@@ -16,6 +16,13 @@ $horaDef = $s['agenda_fecha'] ? substr($s['agenda_fecha'], 11, 5) : ($s['hora_in
 ?>
 <div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
     <a href="<?= url('dae/servicios') ?>" class="pc-volver"><i class="la la-arrow-left"></i> Volver a la bandeja</a>
+    <!-- Barra del folio -->
+    <div class="pc-bit-folio">
+        <span class="pc-bit-folio__num">FOLIO: <?= e($s['folio']) ?></span>
+        <span><small>Servicio:</small> <?= e($s['tipo_nombre']) ?></span>
+        <span><small>Recibido:</small> <?= date('d/m/Y', strtotime($s['creado_en'])) ?></span>
+        <span><small>Estatus:</small> <span class="m-badge m-badge--<?= Servicio::COLORES[$f] ?> m-badge--wide"><?= e(Servicio::CORTO[$f]) ?></span></span>
+    </div>
     <div class="row">
         <div class="col-lg-7">
             <div class="m-portlet"><div class="m-portlet__body pc-portlet-pad">

@@ -9,6 +9,13 @@ $extra = $qdir;
 ?>
 <div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
     <?php require __DIR__ . '/_menu.php'; ?>
+    <!-- Barra del comunicado -->
+    <div class="pc-bit-folio">
+        <span class="pc-bit-folio__num">COMUNICADO: EV-<?= str_pad($ev['id'], 5, '0', STR_PAD_LEFT) ?></span>
+        <span><small>Tipo:</small> <?= e($ev['tipo']) ?></span>
+        <span><small>Fecha:</small> <?= date('d/m/Y', strtotime($ev['fecha'])) ?><?= $ev['hora'] ? ' · ' . substr($ev['hora'], 0, 5) . ' h' : '' ?></span>
+        <span><small>Lugar:</small> <?= e($ev['localidad'] ?? '—') ?></span>
+    </div>
     <div class="row">
         <div class="col-lg-8">
             <div class="m-portlet">

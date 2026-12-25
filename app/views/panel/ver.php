@@ -14,6 +14,15 @@ $colorAccion = ['observar' => 'warning', 'observar_pago' => 'warning', 'observar
 $conVisita = (int) $t['requiere_visita'] === 1;
 ?>
 <div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
+    <a href="<?= url('panel') ?>" class="pc-volver"><i class="la la-arrow-left"></i> Volver a la bandeja</a>
+
+    <!-- Barra del folio -->
+    <div class="pc-bit-folio">
+        <span class="pc-bit-folio__num">FOLIO: <?= e($t['folio']) ?></span>
+        <span><small>Trámite:</small> <?= e($t['tipo_nombre']) ?></span>
+        <span><small>Solicitante:</small> <?= e($t['sol_nombre']) ?></span>
+        <span><small>Estatus:</small> <span class="m-badge m-badge--<?= e(Tramite::COLORES[$t['estatus']] ?? 'metal') ?> m-badge--wide"><?= e(Tramite::ESTATUS_CORTO[$t['estatus']] ?? $t['estatus']) ?></span></span>
+    </div>
 
     <div class="m-portlet">
         <div class="m-portlet__body pc-portlet-pad">
@@ -22,7 +31,6 @@ $conVisita = (int) $t['requiere_visita'] === 1;
                 <span class="m-badge m-badge--<?= e(Tramite::COLORES[$t['estatus']] ?? 'metal') ?> m-badge--wide">
                     <?= e(Tramite::ESTATUS_CORTO[$t['estatus']] ?? $t['estatus']) ?></span>
                 <span class="text-muted"><?= e($t['tipo_nombre']) ?> · <?= $conPago ? 'Requiere pago' : 'Sin pago' ?><?= $conVisita ? ' · Con visita de inspección' : '' ?></span>
-                <a href="<?= url('panel') ?>" class="ml-auto"><i class="la la-arrow-left"></i> Volver a la bandeja</a>
             </div>
         </div>
     </div>

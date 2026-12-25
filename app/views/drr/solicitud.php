@@ -26,6 +26,13 @@ $quitable = fn($a) => in_array($a['tipo'], ['evidencia', 'documento_area'], true
 ?>
 <div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
     <a href="<?= url('drr/solicitudes') ?>" class="pc-volver"><i class="la la-arrow-left"></i> Volver a la bandeja</a>
+    <!-- Barra del folio -->
+    <div class="pc-bit-folio">
+        <span class="pc-bit-folio__num">FOLIO: <?= e($s['folio']) ?></span>
+        <span><small>Solicitud:</small> <?= e(Reduccion::titulo($s)) ?></span>
+        <span><small>Recibida:</small> <?= date('d/m/Y', strtotime($s['creado_en'])) ?></span>
+        <span><small>Estatus:</small> <span class="m-badge m-badge--<?= Reduccion::COLOR[$f] ?? 'metal' ?> m-badge--wide"><?= e(Reduccion::CORTO[$f] ?? $f) ?></span></span>
+    </div>
     <div class="row">
         <div class="col-lg-7">
             <div class="m-portlet"><div class="m-portlet__body pc-portlet-pad">
