@@ -1409,3 +1409,20 @@ details[open] > summary > .pc-arbol__flecha { transform: rotate(90deg); }
 .pc-dat-cerrar:hover { background: var(--pc-guinda) !important; color: #fff !important; }
 .pc-dat-vistas__cuenta { background: rgba(0, 0, 0, .08); border-radius: 10px; font-size: .74rem; padding: 0 8px; font-weight: 600; }
 .pc-dat-vistas a.is-activa .pc-dat-vistas__cuenta { background: rgba(255, 255, 255, .25); }
+/* DAT · mapa de ubicaciones (Eventos) */
+.pc-dat-capas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-right: 8px; }
+.pc-dat-capas__tit { font-size: .82rem; color: #6b6d7a; margin-right: 2px; }
+.pc-dat-capa { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #ddd9d5; border-radius: 20px; padding: 7px 14px; margin: 0; cursor: pointer; }
+.pc-dat-capa input { display: none; }
+.pc-dat-capa b { background: rgba(0, 0, 0, .08); border-radius: 10px; padding: 0 7px; font-size: .74rem; }
+.pc-dat-capa.is-activo { background: var(--pc-guinda); border-color: var(--pc-guinda); color: #fff; }
+.pc-dat-capa.is-activo b { background: rgba(255, 255, 255, .25); }
+.pc-dat-pin-wrap { background: none; border: 0; }
+.pc-dat-pin { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; color: #fff; font-size: 1.15rem; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+.pc-dat-pin--vhf { border-radius: 9px; }
+.pc-dat-pin-ley { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #6b6d7a; color: #fff; margin-right: 6px; font-style: normal; }
+.pc-dat-pin-ley--vhf { border-radius: 6px; }
+.pc-dat-leyenda--2 { padding-top: 0; border-top: 0; }
+.pc-bit-filtros .pc-dat-capas { flex: 0 0 auto; align-self: flex-end; padding-bottom: 2px; }
+.pc-bit-filtros .pc-dat-capa { flex: none; flex-direction: row; width: auto; min-width: 0; white-space: nowrap; font-size: .9rem; color: var(--pc-texto); }
+.pc-bit-filtros .pc-dat-capa.is-activo { color: #fff; }

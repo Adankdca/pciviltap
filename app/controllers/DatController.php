@@ -59,6 +59,12 @@ class DatController extends Controller
             }
         }
         if ($tab === 'pciviltap' && $ver === 'equipos') $datos['proximos'] = $this->dat->proximos('pciviltap');
+        if ($tab === 'eventos') {
+            // Mapa de ubicación de todos los equipos con coordenadas (PCIVILTAP + VHF)
+            $datos['puntos'] = ['pciviltap' => $this->dat->mapa('pciviltap'), 'vhf' => $this->dat->mapa('vhf')];
+            $datos['estilos'] = ['vendors/leaflet/leaflet.css'];
+            $datos['scripts'] = ['vendors/leaflet/leaflet.js', 'js/dat.js'];
+        }
         if ($tab === 'vhf') {
             $datos['dictamenes'] = $this->dat->conteoDictamen('vhf');
             $datos['pendientes'] = $this->dat->pendientes('vhf');

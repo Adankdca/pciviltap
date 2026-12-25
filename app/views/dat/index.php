@@ -13,9 +13,9 @@ $descSeccion = [
     'pciviltap'   => $plural($conteos['pciviltap'], 'estación', 'estaciones'),
     'vhf'         => $plural($conteos['vhf'], 'equipo', 'equipos'),
     'multialerta' => 'Sección reservada',
-    'eventos'     => 'Sección reservada',
+    'eventos'     => 'Mapa de ubicaciones',
 ];
-$subSeccion = ['pciviltap' => 'Estaciones hidrometeorológicas', 'vhf' => 'Radios base, móviles y portátiles', 'multialerta' => 'Equipos de alertamiento', 'eventos' => 'Generar, consultar e imprimir'];
+$subSeccion = ['pciviltap' => 'Estaciones hidrometeorológicas', 'vhf' => 'Radios base, móviles y portátiles', 'multialerta' => 'Equipos de alertamiento', 'eventos' => 'Ubicación de los equipos'];
 $vistas = $tab === 'vhf'
     ? ['equipos' => ['Equipos', 'la-list'], 'mantenimiento' => ['Mantenimiento', 'la-wrench'], 'mapa' => ['Mapa', 'la-map']]
     : ['equipos' => ['Estaciones', 'la-list'], 'mapa' => ['Mapa', 'la-map']];
@@ -26,7 +26,7 @@ $pendientesN = count($pendientes ?? []);
     <!-- Secciones del DAT -->
     <nav class="pc-dat-secciones">
         <?php foreach ($pestanas as $k => [$txt, $ico]): ?>
-            <a href="<?= url('dat', ['tab' => $k]) ?>" class="pc-dat-seccion <?= $tab === $k ? 'is-activa' : '' ?> <?= !in_array($k, ['pciviltap', 'vhf'], true) ? 'is-pendiente' : '' ?>">
+            <a href="<?= url('dat', ['tab' => $k]) ?>" class="pc-dat-seccion <?= $tab === $k ? 'is-activa' : '' ?> <?= $k === 'multialerta' ? 'is-pendiente' : '' ?>">
                 <i class="<?= $ico ?>"></i>
                 <span><b><?= e($txt) ?></b><small><?= e($subSeccion[$k]) ?></small></span>
                 <em><?= e($descSeccion[$k]) ?></em>
@@ -336,6 +336,74 @@ $pendientesN = count($pendientes ?? []);
         <div id="pc-dat-mapa-general" class="pc-dat-mapa-general" data-puntos="<?= e(json_encode($datosMapa, JSON_UNESCAPED_UNICODE)) ?>"></div>
         <div class="pc-dat-leyenda">
             <?php foreach ($leyenda as [$txt, $color]): ?><span><i style="background:<?= $color ?>"></i><?= e($txt) ?></span><?php endforeach; ?>
+            <small class="ml-auto text-muted">Solo aparecen los equipos con sitio y coordenadas en su resguardo vigente.</small>
+        </div>
+    </div>
+
+<?php elseif ($tab === 'eventos'):
+    // Mapa general: estaciones PCIVILTAP y radios VHF con coordenadas, cada tipo con su ícono y color por estatus / dictamen
+    $colores = ['success' => '#2fa877', 'info' => '#3b7fd9', 'danger' => '#d33a3a', 'warning' => '#e0a31a', 'metal' => '#9a9ca6', 'dark' => '#3a3b42'];
+    $iconos = ['estacion' => 'la-cloud', 'radio_base' => 'la-wifi', 'radio_movil' => 'la-car', 'portatil' => 'la-mobile'];
+    $datosMapa = [];
+    foreach ($puntos as $sec => $lista) {
+        foreach ($lista as $p) {
+            $vhfP = $sec === 'vhf';
+            $color = $vhfP ? (Dat::DICTAMENES[$p['dictamen']][1] ?? 'metal') : (Dat::ESTATUS[$p['estatus']][1] ?? 'metal');
+            $datosMapa[] = [
+                'id' => (int) $p['id'], 'lat' => (float) $p['latitud'], 'lng' => (float) $p['longitud'],
+                'sec' => $sec, 'inv' => $p['no_inventario'], 'modelo' => trim(($p['marca'] ?? '') . ' ' . ($p['modelo'] ?? '')),
+                'tipo' => $p['tipo'], 'tipoTxt' => $vhfP ? (Dat::TIPOS_VHF[$p['tipo']] ?? 'Radio') : 'Estación PCIVILTAP',
+                'icono' => $iconos[$p['tipo']] ?? 'la-map-marker',
+                'zona' => $p['tipo_asignacion'] === 'bodega' ? 'bodega' : ($p['zona'] ?: ''),
+                'clase' => '', 'color' => $colores[$color],
+                'estado' => $vhfP ? 'Dictamen: ' . (Dat::DICTAMENES[$p['dictamen']][0] ?? 'sin inspección') : (Dat::ESTATUS[$p['estatus']][0] ?? $p['estatus']),
+                'sitio' => $p['sitio'], 'portador' => (string) $p['resguardante'],
+                'asignacion' => Dat::ASIGNACIONES[$p['tipo_asignacion']] . ($p['numero_economico'] ? ' ' . $p['numero_economico'] : ''),
+                'ultima' => $p['ultima'] ? $fecha($p['ultima']) : 'Sin registro',
+                'url' => url('dat/estacion', ['id' => $p['id']]),
+            ];
+        }
+    }
+    $nPc = count($puntos['pciviltap']); $nVhf = count($puntos['vhf']);
+?>
+    <div class="pc-bit-card pc-bit-filtros pc-dat-mapa-filtros">
+        <div class="pc-dat-capas">
+            <span class="pc-dat-capas__tit">Mostrar</span>
+            <label class="pc-dat-capa"><input type="radio" name="capa" value="" data-filtro-radio="sec" checked> <span>Todos <b><?= $nPc + $nVhf ?></b></span></label>
+            <label class="pc-dat-capa"><input type="radio" name="capa" value="pciviltap" data-filtro-radio="sec"> <span><i class="la la-cloud"></i> PCIVILTAP <b><?= $nPc ?></b></span></label>
+            <label class="pc-dat-capa"><input type="radio" name="capa" value="vhf" data-filtro-radio="sec"> <span><i class="la la-wifi"></i> Infraestructura VHF <b><?= $nVhf ?></b></span></label>
+        </div>
+        <label>Zona
+            <select class="form-control m-input" data-filtro="zona">
+                <option value="">Todas las zonas</option>
+                <?php foreach (Dat::ZONAS as $k => $txt): ?><option value="<?= $k ?>"><?= e($txt) ?></option><?php endforeach; ?>
+                <option value="bodega">Bodega</option>
+            </select></label>
+        <label>Tipo de equipo
+            <select class="form-control m-input" data-filtro="tipo">
+                <option value="">Todos los tipos</option>
+                <option value="estacion">Estación PCIVILTAP</option>
+                <?php foreach (Dat::TIPOS_VHF as $k => $txt): ?><option value="<?= $k ?>"><?= e($txt) ?></option><?php endforeach; ?>
+            </select></label>
+        <div class="pc-dat-mapa-cuenta"><b class="pc-dat-mapa-n"><?= count($datosMapa) ?></b> de <?= count($datosMapa) ?> equipos en el mapa</div>
+    </div>
+
+    <div class="pc-bit-card pc-dat-mapa-card">
+        <div id="pc-dat-mapa-general" class="pc-dat-mapa-general" data-puntos="<?= e(json_encode($datosMapa, JSON_UNESCAPED_UNICODE)) ?>"></div>
+        <div class="pc-dat-leyenda">
+            <b class="mr-1">Equipos:</b>
+            <span><em class="pc-dat-pin-ley"><i class="la la-cloud"></i></em>Estación PCIVILTAP</span>
+            <span><em class="pc-dat-pin-ley pc-dat-pin-ley--vhf"><i class="la la-wifi"></i></em>Radio base</span>
+            <span><em class="pc-dat-pin-ley pc-dat-pin-ley--vhf"><i class="la la-car"></i></em>Radio móvil</span>
+            <span><em class="pc-dat-pin-ley pc-dat-pin-ley--vhf"><i class="la la-mobile"></i></em>Portátil</span>
+        </div>
+        <div class="pc-dat-leyenda pc-dat-leyenda--2">
+            <b class="mr-1">Color:</b>
+            <span><i style="background:#2fa877"></i>Activa en red / dictamen excelente</span>
+            <span><i style="background:#e0a31a"></i>En mantenimiento / dictamen bueno</span>
+            <span><i style="background:#d33a3a"></i>Caída / dictamen malo</span>
+            <span><i style="background:#3b7fd9"></i>Activa sin internet</span>
+            <span><i style="background:#9a9ca6"></i>En stock / sin inspección</span>
             <small class="ml-auto text-muted">Solo aparecen los equipos con sitio y coordenadas en su resguardo vigente.</small>
         </div>
     </div>

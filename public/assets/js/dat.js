@@ -176,12 +176,19 @@
         function pintar(ajustar) {
             var f = {};
             document.querySelectorAll('.pc-dat-mapa-filtros [data-filtro]').forEach(function (s) { f[s.dataset.filtro] = s.value; });
+            document.querySelectorAll('.pc-dat-mapa-filtros [data-filtro-radio]:checked').forEach(function (s) { f[s.dataset.filtroRadio] = s.value; });
+            document.querySelectorAll('.pc-dat-capa').forEach(function (l) { l.classList.toggle('is-activo', l.querySelector('input').checked); });
             capa.clearLayers();
             var n = 0;
             puntos.forEach(function (p) {
-                if ((f.zona && p.zona !== f.zona) || (f.tipo && p.tipo !== f.tipo) || (f.clase && p.clase !== f.clase)) return;
+                if ((f.zona && p.zona !== f.zona) || (f.tipo && p.tipo !== f.tipo) || (f.clase && p.clase !== f.clase) || (f.sec && p.sec !== f.sec)) return;
                 n++;
-                L.circleMarker([p.lat, p.lng], { radius: 9, color: '#fff', weight: 2, fillColor: p.color, fillOpacity: .95 })
+                // Con ícono (mapa de Eventos): pin con el ícono del tipo de equipo; si no, punto de color
+                var marca = p.icono
+                    ? L.marker([p.lat, p.lng], { icon: L.divIcon({ className: 'pc-dat-pin-wrap', iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16],
+                        html: '<span class="pc-dat-pin pc-dat-pin--' + p.sec + '" style="background:' + p.color + '"><i class="la ' + p.icono + '"></i></span>' }) })
+                    : L.circleMarker([p.lat, p.lng], { radius: 9, color: '#fff', weight: 2, fillColor: p.color, fillOpacity: .95 });
+                marca
                     .bindPopup('<div class="pc-dat-pop"><b>' + esc(p.inv) + '</b><span>' + esc(p.tipoTxt) + (p.modelo ? ' · ' + esc(p.modelo) : '') + '</span>'
                         + '<dl><dt>Sitio</dt><dd>' + esc(p.sitio) + '</dd><dt>Asignación</dt><dd>' + esc(p.asignacion) + '</dd>'
                         + '<dt>Portador</dt><dd>' + (esc(p.portador) || '—') + '</dd><dt>Última inspección</dt><dd>' + esc(p.ultima) + '</dd></dl>'
@@ -192,7 +199,7 @@
             document.querySelectorAll('.pc-dat-mapa-n').forEach(function (b) { b.textContent = n; });
             if (ajustar && n) m.fitBounds(capa.getBounds(), { padding: [40, 40], maxZoom: 15 });
         }
-        document.querySelectorAll('.pc-dat-mapa-filtros [data-filtro]').forEach(function (s) { s.addEventListener('change', function () { pintar(true); }); });
+        document.querySelectorAll('.pc-dat-mapa-filtros [data-filtro], .pc-dat-mapa-filtros [data-filtro-radio]').forEach(function (s) { s.addEventListener('change', function () { pintar(true); }); });
         pintar(true);
     }
 
