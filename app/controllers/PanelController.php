@@ -25,43 +25,62 @@ class PanelController extends Controller
         $this->tramites = new Tramite();
     }
 
-    /** Bandeja: trámites que requieren atención del rol */
+    /** Trámites que esperan al solicitante (el siguiente paso es suyo) */
+    private const EN_ESPERA = ['registrado', 'con_observaciones', 'evidencias_pendientes', 'pago_observado'];
+
+    /** Pestañas de la página Trámites: clave => [título, descripción] */
+    public const VISTAS = [
+        'atender' => ['Por atender', 'Seguimientos pendientes del área, del más antiguo al más reciente.'],
+        'espera'  => ['En espera del solicitante', 'El siguiente paso es del solicitante: corregir, subir evidencias o un nuevo comprobante.'],
+        'todos'   => ['Todos los trámites', 'Consulta general de trámites registrados.'],
+    ];
+
+    /**
+     * Página Trámites, con pestañas (?vista=):
+     *   atender = seguimientos pendientes del área (lo que antes era la Bandeja)
+     *   espera  = en espera del solicitante
+     *   todos   = todos, con filtro por estatus
+     */
     public function bandeja(): void
     {
         $u = usuario_actual();
+        $vista = isset(self::VISTAS[$_GET['vista'] ?? '']) ? $_GET['vista'] : 'atender';
         $texto = trim($_GET['q'] ?? '');
-        $estatus = self::POR_ATENDER[$u['rol']] ?? [];
+        $filtro = $vista === 'todos' ? (string) ($_GET['estatus'] ?? '') : '';
+        $deVista = [
+            'atender' => self::POR_ATENDER[$u['rol']] ?? [],
+            'espera'  => self::EN_ESPERA,
+            'todos'   => isset(Tramite::ESTATUS[$filtro]) ? [$filtro] : [],
+        ];
+        $conteo = $this->tramites->conteoPorEstatus();
+        $suma = fn(array $est) => array_sum(array_intersect_key($conteo, array_flip($est)));
+        $this->recordarLista($vista, ['q' => $texto, 'estatus' => $filtro]);
 
         $this->vista('panel/bandeja', [
             'activo'   => 'panel',
-            'titulo'   => 'Bandeja de trámites',
-            'lista'    => $this->tramites->listar($estatus, $texto),
-            'conteo'   => $this->tramites->conteoPorEstatus(),
+            'titulo'   => 'Trámites',
+            'pestana'  => $vista,                // ("vista" choca con el nombre de la plantilla en Controller::vista)
+            'cuentas'  => ['atender' => $suma($deVista['atender']), 'espera' => $suma(self::EN_ESPERA), 'todos' => array_sum($conteo)],
+            'lista'    => $this->tramites->listar($deVista[$vista], $texto, $vista === 'todos' ? 500 : 200),
+            'conteo'   => $conteo,
             'texto'    => $texto,
-            'filtro'   => null,
+            'filtro'   => $filtro,
             'ruta'     => 'panel',
-            'subtitulo'=> 'Trámites que requieren atención, del más antiguo al más reciente.',
-            'agenda'   => $this->tramites->proximasVisitas(),
+            'subtitulo'=> self::VISTAS[$vista][1],
+            'agenda'   => $vista === 'atender' ? $this->tramites->proximasVisitas() : [],
         ], 'panel');
     }
 
-    /** Todos los trámites, con filtro por estatus */
+    /** Ruta anterior "Todos los trámites": ahora es una pestaña de Trámites */
     public function todos(): void
     {
-        $texto = trim($_GET['q'] ?? '');
-        $filtro = $_GET['estatus'] ?? '';
-        $estatus = isset(Tramite::ESTATUS[$filtro]) ? [$filtro] : [];
+        $this->redirigir('panel', array_filter(['vista' => 'todos', 'q' => $_GET['q'] ?? '', 'estatus' => $_GET['estatus'] ?? '']));
+    }
 
-        $this->vista('panel/bandeja', [
-            'activo'   => 'panel/todos',
-            'titulo'   => 'Todos los trámites',
-            'lista'    => $this->tramites->listar($estatus, $texto, 500),
-            'conteo'   => $this->tramites->conteoPorEstatus(),
-            'texto'    => $texto,
-            'filtro'   => $filtro,
-            'ruta'     => 'panel/todos',
-            'subtitulo'=> 'Consulta general de trámites registrados.',
-        ], 'panel');
+    /** Guarda en la sesión la última lista consultada (y sus filtros) para el botón "Volver" del detalle */
+    private function recordarLista(string $vista, array $params): void
+    {
+        $_SESSION['diar_lista'] = ['vista' => $vista, 'params' => array_filter(['vista' => $vista] + $params, fn($v) => $v !== '' && $v !== null)];
     }
 
     /** Detalle del trámite con sus acciones */
@@ -69,9 +88,13 @@ class PanelController extends Controller
     {
         $t = $this->tramiteDelRequest();
         $u = usuario_actual();
+        // "Volver" regresa a la lista desde donde se abrió (Bandeja o Todos los trámites), con sus filtros
+        $lista = $_SESSION['diar_lista'] ?? ['vista' => 'atender', 'params' => []];
+        $vistaTxt = ['atender' => 'Volver a por atender', 'espera' => 'Volver a en espera del solicitante', 'todos' => 'Volver a todos los trámites'];
 
         $this->vista('panel/ver', [
             'activo'     => 'panel',
+            'volver'     => [url('panel', $lista['params']), $vistaTxt[$lista['vista'] ?? 'atender'] ?? 'Volver a trámites'],
             'titulo'     => 'Trámite ' . $t['folio'],
             'tramite'    => $t,
             'pasos'      => Tramite::pasos($t),

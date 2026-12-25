@@ -18,8 +18,7 @@ return [
     'DIAR' => [
         'inicio' => 'panel',
         'menu'   => [
-            'panel'       => ['Bandeja de trámites', 'flaticon-list-3'],
-            'panel/todos' => ['Todos los trámites',  'flaticon-folder-1'],
+            'panel' => ['Trámites', 'flaticon-list-3'],          // pestañas: Por atender · En espera del solicitante · Todos
         ] + $eventos,
         'atencion' => ['panel', 'panel/todos'],
     ],

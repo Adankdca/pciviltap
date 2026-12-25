@@ -1407,3 +1407,5 @@ details[open] > summary > .pc-arbol__flecha { transform: rotate(90deg); }
 .pc-dat-tab:not(.is-ok).is-tab-activa { border: 2px solid #c9b8b8; padding: 15px 17px; }
 .pc-dat-cerrar { background: #fff; font-weight: 500; }
 .pc-dat-cerrar:hover { background: var(--pc-guinda) !important; color: #fff !important; }
+.pc-dat-vistas__cuenta { background: rgba(0, 0, 0, .08); border-radius: 10px; font-size: .74rem; padding: 0 8px; font-weight: 600; }
+.pc-dat-vistas a.is-activa .pc-dat-vistas__cuenta { background: rgba(255, 255, 255, .25); }

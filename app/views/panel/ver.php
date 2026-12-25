@@ -14,7 +14,7 @@ $colorAccion = ['observar' => 'warning', 'observar_pago' => 'warning', 'observar
 $conVisita = (int) $t['requiere_visita'] === 1;
 ?>
 <div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
-    <a href="<?= url('panel') ?>" class="pc-volver"><i class="la la-arrow-left"></i> Volver a la bandeja</a>
+    <a href="<?= e($volver[0] ?? url('panel')) ?>" class="pc-volver"><i class="la la-arrow-left"></i> <?= e($volver[1] ?? 'Volver a la bandeja') ?></a>
 
     <!-- Barra del folio -->
     <div class="pc-bit-folio">

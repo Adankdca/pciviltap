@@ -1,7 +1,7 @@
 <?php
 /**
- * Bandeja / listado de trámites (panel).
- * Variables: $lista, $conteo, $texto, $filtro, $ruta, $subtitulo
+ * Página Trámites (panel DIAR) con pestañas: Por atender · En espera del solicitante · Todos los trámites.
+ * Variables: $pestana, $cuentas, $lista, $conteo, $texto, $filtro, $ruta, $subtitulo, $agenda
  */
 $tarjetas = [
     'enviado'      => ['Expedientes nuevos', 'flaticon-file-2'],
@@ -20,11 +20,20 @@ $semaforo = function (int $dias): string {
     <div class="row">
         <?php foreach ($tarjetas as $est => [$texto_t, $icono]): ?>
             <div class="col-sm-6 col-xl-3 mb-4">
-                <a href="<?= url('panel/todos', ['estatus' => $est]) ?>" class="pc-kpi">
+                <a href="<?= url('panel', ['vista' => 'todos', 'estatus' => $est]) ?>" class="pc-kpi">
                     <span class="pc-kpi__icono"><i class="<?= e($icono) ?>"></i></span>
                     <span><strong><?= (int) $conteo[$est] ?></strong><small><?= e($texto_t) ?></small></span>
                 </a>
             </div>
+        <?php endforeach; ?>
+    </div>
+
+    <!-- Pestañas -->
+    <div class="pc-dat-vistas">
+        <?php foreach (PanelController::VISTAS as $k => [$txtV]): ?>
+            <a href="<?= url('panel', ['vista' => $k]) ?>" class="<?= $pestana === $k ? 'is-activa' : '' ?>">
+                <i class="la <?= ['atender' => 'la-inbox', 'espera' => 'la-hourglass-half', 'todos' => 'la-folder-open'][$k] ?>"></i> <?= e($txtV) ?>
+                <span class="pc-dat-vistas__cuenta"><?= (int) $cuentas[$k] ?></span></a>
         <?php endforeach; ?>
     </div>
 
@@ -59,10 +68,10 @@ $semaforo = function (int $dias): string {
 
     <!-- Filtros -->
     <form method="get" class="pc-bit-card pc-bit-filtros">
-        <input type="hidden" name="r" value="<?= e($ruta) ?>">
+        <input type="hidden" name="r" value="panel"><input type="hidden" name="vista" value="<?= e($pestana) ?>">
         <label class="pc-bit-filtros__q">Buscar
             <span class="pc-bit-filtros__buscar"><i class="la la-search"></i><input name="q" class="form-control m-input" placeholder="Número de folio, p. ej. 00012 o DIAR-CAR" value="<?= e($texto) ?>"></span></label>
-        <?php if ($ruta === 'panel/todos'): ?>
+        <?php if ($pestana === 'todos'): ?>
             <label>Estatus
                 <select name="estatus" class="form-control m-input">
                     <option value="">Todos los estatus</option>
@@ -72,7 +81,7 @@ $semaforo = function (int $dias): string {
                 </select></label>
         <?php endif; ?>
         <div class="pc-bit-filtros__btns">
-            <a href="<?= url($ruta) ?>" class="btn btn-secondary m-btn m-btn--pill">Limpiar</a>
+            <a href="<?= url('panel', ['vista' => $pestana]) ?>" class="btn btn-secondary m-btn m-btn--pill">Limpiar</a>
             <button class="btn btn-pc m-btn m-btn--pill"><i class="la la-filter"></i> Filtrar</button>
         </div>
     </form>
@@ -80,7 +89,7 @@ $semaforo = function (int $dias): string {
     <!-- Tabla -->
     <div class="pc-bit-card pc-bit-card--tabla">
         <div class="pc-bit-tabla__cab">
-            <h4 class="pc-bit-card__tit m-0"><?= e($ruta === 'panel/todos' ? 'Trámites' : 'Trámites por atender') ?> <span class="pc-bit-total"><?= count($lista) ?> trámite<?= count($lista) === 1 ? '' : 's' ?></span></h4>
+            <h4 class="pc-bit-card__tit m-0"><?= e(PanelController::VISTAS[$pestana][0]) ?> <span class="pc-bit-total"><?= count($lista) ?> trámite<?= count($lista) === 1 ? '' : 's' ?></span></h4>
             <small class="text-muted"><?= e($subtitulo) ?></small>
         </div>
         <div class="table-responsive">
