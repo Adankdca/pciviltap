@@ -8,6 +8,8 @@ $activo = $activo ?? '';
 
 // Menú del panel según la dirección del usuario (app/config/modulos.php): ruta => [texto, icono]
 $menuPanel = menu_panel($u);
+// El administrador ve los menús de todas las direcciones: se agrupan por dirección para que quepan en una línea
+$menuGrupos = ($u && $u['rol'] === 'admin') ? menu_admin_grupos() : $menuPanel;
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -73,13 +75,37 @@ $menuPanel = menu_panel($u);
                         <button class="m-aside-header-menu-mobile-close m-aside-header-menu-mobile-close--skin-light" id="m_aside_header_menu_mobile_close_btn"><i class="la la-close"></i></button>
                         <div id="m_header_menu" class="m-header-menu m-aside-header-menu-mobile m-aside-header-menu-mobile--offcanvas m-header-menu--skin-dark m-header-menu--submenu-skin-light m-aside-header-menu-mobile--skin-light m-aside-header-menu-mobile--submenu-skin-light">
                             <ul class="m-menu__nav m-menu__nav--submenu-arrow">
-                                <?php foreach ($menuPanel as $menuRuta => [$menuTexto, $menuIcono]): /* nombres propios: no pisar $ruta/$texto de la vista */ ?>
-                                    <li class="m-menu__item <?= $activo === $menuRuta ? 'm-menu__item--active' : '' ?>" aria-haspopup="true">
-                                        <a href="<?= url($menuRuta) ?>" class="m-menu__link">
-                                            <span class="m-menu__item-here"></span>
-                                            <span class="m-menu__link-text"><?= e($menuTexto) ?></span>
-                                        </a>
-                                    </li>
+                                <?php foreach ($menuGrupos as $menuRuta => $menuOp): /* nombres propios: no pisar $ruta/$texto de la vista */ ?>
+                                    <?php if (isset($menuOp['items'])): $menuActivo = isset($menuOp['items'][$activo]); ?>
+                                        <li class="m-menu__item m-menu__item--submenu m-menu__item--rel <?= $menuActivo ? 'm-menu__item--active' : '' ?>" m-menu-submenu-toggle="click" aria-haspopup="true">
+                                            <a href="javascript:;" class="m-menu__link m-menu__toggle">
+                                                <span class="m-menu__item-here"></span>
+                                                <span class="m-menu__link-text"><?= e($menuOp['texto']) ?></span>
+                                                <i class="m-menu__hor-arrow la la-angle-down"></i>
+                                                <i class="m-menu__ver-arrow la la-angle-right"></i>
+                                            </a>
+                                            <div class="m-menu__submenu m-menu__submenu--classic m-menu__submenu--left">
+                                                <span class="m-menu__arrow m-menu__arrow--adjust"></span>
+                                                <ul class="m-menu__subnav">
+                                                    <?php foreach ($menuOp['items'] as $subRuta => [$subTexto, $subIcono]): ?>
+                                                        <li class="m-menu__item <?= $activo === $subRuta ? 'm-menu__item--active' : '' ?>" aria-haspopup="true">
+                                                            <a href="<?= url($subRuta) ?>" class="m-menu__link">
+                                                                <i class="m-menu__link-icon <?= e($subIcono) ?>"></i>
+                                                                <span class="m-menu__link-text"><?= e($subTexto) ?></span>
+                                                            </a>
+                                                        </li>
+                                                    <?php endforeach; ?>
+                                                </ul>
+                                            </div>
+                                        </li>
+                                    <?php else: [$menuTexto, $menuIcono] = $menuOp; ?>
+                                        <li class="m-menu__item <?= $activo === $menuRuta ? 'm-menu__item--active' : '' ?>" aria-haspopup="true">
+                                            <a href="<?= url($menuRuta) ?>" class="m-menu__link">
+                                                <span class="m-menu__item-here"></span>
+                                                <span class="m-menu__link-text"><?= e($menuTexto) ?></span>
+                                            </a>
+                                        </li>
+                                    <?php endif; ?>
                                 <?php endforeach; ?>
                                 <?php if (in_array(usuario_actual()['rol'], ['director', 'admin'], true)): ?>
                                 <li class="m-menu__item" aria-haspopup="true">

@@ -20,6 +20,24 @@ class Dat
         'baja_definitiva'     => ['Baja definitiva', 'dark'],
     ];
 
+    /** Estatus de los equipos de radio VHF (el dictamen de la última inspección va aparte) */
+    public const ESTATUS_VHF = [
+        'operativo'        => ['Operativo', 'success'],
+        'en_mantenimiento' => ['En mantenimiento', 'warning'],
+        'en_bodega'        => ['En bodega', 'metal'],
+        'baja_definitiva'  => ['Baja definitiva', 'dark'],
+    ];
+    /** Etiquetas de todos los estatus (para historial, pastillas y PDF) */
+    public const ETIQUETAS = self::ESTATUS + self::ESTATUS_VHF;
+
+    public const TIPOS_VHF = ['radio_base' => 'Radio base', 'radio_movil' => 'Radio móvil', 'portatil' => 'Portátil'];
+    /** Dictamen de la última inspección: [etiqueta, color] (verde excelente, amarillo bueno, rojo malo) */
+    public const DICTAMENES = ['excelente' => ['Excelente', 'success'], 'bueno' => ['Bueno', 'warning'], 'malo' => ['Malo', 'danger']];
+    public const COMPONENTES = ['carcasa' => 'Carcasa', 'antena' => 'Antena', 'bateria' => 'Batería'];
+    /** Tipos de servicio: la inspección de rutina solo existe en VHF */
+    public const TIPOS_SERVICIO = ['rutina' => 'Inspección de rutina', 'preventivo' => 'Preventivo', 'correctivo' => 'Correctivo'];
+    public const MODOS_VHF = ['inspeccion' => 'Inspección realizada', 'mantenimiento' => 'Mantenimiento realizado', 'programar' => 'Programar mantenimiento'];
+
     public const MOVIMIENTOS = [
         'alta_inicial'    => 'Alta inicial',
         'cambio_estatus'  => 'Cambio de estatus',
@@ -45,31 +63,69 @@ class Dat
     /** Pastilla de color del estatus (mismo estilo que el nivel de impacto en Eventos) */
     public static function estatus(?string $e): string
     {
-        [$txt, $color] = self::ESTATUS[$e] ?? [$e ?: '—', 'metal'];
+        [$txt, $color] = self::ETIQUETAS[$e] ?? [$e ?: '—', 'metal'];
         return '<span class="pc-dat-est pc-dat-est--' . $color . '">' . e($txt) . '</span>';
+    }
+
+    /** Pastilla del dictamen (sin inspección = gris) */
+    public static function dictamen(?string $d): string
+    {
+        [$txt, $color] = self::DICTAMENES[$d] ?? ['Sin inspección', 'metal'];
+        return '<span class="pc-dat-est pc-dat-est--' . $color . '">' . e($txt) . '</span>';
+    }
+
+    /** Estatus válidos de una sección */
+    public static function estatusDe(string $seccion): array
+    {
+        return $seccion === 'vhf' ? self::ESTATUS_VHF : self::ESTATUS;
+    }
+
+    /** Las 4 fotografías obligatorias de un servicio de radio, según el tipo de equipo */
+    public static function fotosPara(string $tipo): array
+    {
+        return $tipo === 'portatil'
+            ? ['frontal' => 'Frontal', 'lateral' => 'Lateral', 'trasero' => 'Trasero', 'interior' => 'Interior']
+            : ['frontal' => 'Frontal', 'lateral' => 'Lateral', 'trasera' => 'Trasera', 'antena' => 'Antena'];
+    }
+
+    /** Etiqueta del equipo para títulos: "estación" o el tipo de radio */
+    public static function nombreTipo(array $eq): string
+    {
+        return $eq['seccion'] === 'vhf' ? (self::TIPOS_VHF[$eq['tipo']] ?? 'Equipo VHF') : 'Estación';
     }
 
     // ------------------------------------------------------------------ consultas
 
     /** Lista de una sección con su ubicación actual y su último servicio. Filtros: estatus, texto */
-    public function listar(string $seccion, string $estatus = '', string $texto = ''): array
+    public function listar(string $seccion, string $estatus = '', string $texto = '', string $tipo = '', string $dictamen = ''): array
     {
         $where = ['e.seccion = :s'];
         $p = [':s' => $seccion];
-        if (isset(self::ESTATUS[$estatus])) {
+        if (isset(self::TIPOS_VHF[$tipo])) {
+            $where[] = 'e.tipo = :tipo';
+            $p[':tipo'] = $tipo;
+        }
+        if (isset(self::DICTAMENES[$dictamen])) {
+            $where[] = 'e.dictamen = :dic';
+            $p[':dic'] = $dictamen;
+        } elseif ($dictamen === 'sin') {
+            $where[] = 'e.dictamen IS NULL';
+        }
+        if (isset(self::estatusDe($seccion)[$estatus])) {
             $where[] = 'e.estatus = :e';
             $p[':e'] = $estatus;
         }
         if ($texto !== '') {
             $where[] = '(e.no_inventario LIKE :t1 OR e.modelo LIKE :t2 OR e.marca LIKE :t3 OR e.mac_address LIKE :t4
-                         OR e.numero_serie LIKE :t5 OR s.nombre LIKE :t6)';
-            foreach (['t1', 't2', 't3', 't4', 't5', 't6'] as $k) $p[":$k"] = "%$texto%";
+                         OR e.numero_serie LIKE :t5 OR s.nombre LIKE :t6 OR e.frecuencias LIKE :t7 OR r.resguardante LIKE :t8)';
+            foreach (['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8'] as $k) $p[":$k"] = "%$texto%";
         }
         $stmt = $this->db->prepare(
             'SELECT e.*, r.tipo_asignacion, r.resguardante, s.nombre AS sitio, s.zona, u.numero_economico,
                     (SELECT MAX(m.fecha_realizada) FROM dat_mantenimientos m WHERE m.equipo_id = e.id AND m.estado = \'realizado\') AS ultimo_mtto,
                     (SELECT m.proxima_fecha FROM dat_mantenimientos m WHERE m.equipo_id = e.id AND m.estado = \'realizado\'
-                      ORDER BY m.fecha_realizada DESC, m.id DESC LIMIT 1) AS proximo_mtto
+                      ORDER BY m.fecha_realizada DESC, m.id DESC LIMIT 1) AS proximo_mtto,
+                    (SELECT MIN(m.fecha_programada) FROM dat_mantenimientos m WHERE m.equipo_id = e.id AND m.estado = \'programado\') AS programado
              FROM dat_equipos e
              LEFT JOIN dat_resguardos r ON r.equipo_id = e.id AND r.fecha_retiro IS NULL
              LEFT JOIN dat_sitios s ON s.id = r.sitio_id
@@ -87,6 +143,75 @@ class Dat
         $stmt = $this->db->prepare('SELECT estatus, COUNT(*) FROM dat_equipos WHERE seccion = ? GROUP BY estatus');
         $stmt->execute([$seccion]);
         return array_map('intval', $stmt->fetchAll(PDO::FETCH_KEY_PAIR));
+    }
+
+    /** Equipos VHF (sin bajas) por dictamen: ['excelente' => 3, ..., 'sin' => 1] */
+    public function conteoDictamen(string $seccion): array
+    {
+        $stmt = $this->db->prepare("SELECT COALESCE(dictamen, 'sin'), COUNT(*) FROM dat_equipos WHERE seccion = ? AND estatus <> 'baja_definitiva' GROUP BY COALESCE(dictamen, 'sin')");
+        $stmt->execute([$seccion]);
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_KEY_PAIR));
+    }
+
+    /**
+     * Pendientes de mantenimiento (VHF): equipos con dictamen malo y servicios programados,
+     * marcados si ya vencieron o vencen dentro de DIAS_AVISO. Cada renglón trae 'motivo' (malo | programado).
+     */
+    public function pendientes(string $seccion): array
+    {
+        $base = 'SELECT e.id, e.no_inventario, e.tipo, e.marca, e.modelo, e.dictamen, s.nombre AS sitio, r.resguardante
+                 FROM dat_equipos e
+                 LEFT JOIN dat_resguardos r ON r.equipo_id = e.id AND r.fecha_retiro IS NULL
+                 LEFT JOIN dat_sitios s ON s.id = r.sitio_id';
+        $malos = $this->db->prepare($base . " WHERE e.seccion = ? AND e.estatus <> 'baja_definitiva' AND e.dictamen = 'malo' ORDER BY e.no_inventario");
+        $malos->execute([$seccion]);
+        $prog = $this->db->prepare(
+            'SELECT m.id AS mtto_id, m.tipo AS mtto_tipo, m.fecha_programada, m.descripcion, m.tecnico, x.*
+             FROM dat_mantenimientos m
+             JOIN (' . $base . ') x ON x.id = m.equipo_id
+             JOIN dat_equipos e2 ON e2.id = m.equipo_id
+             WHERE e2.seccion = ? AND e2.estatus <> \'baja_definitiva\' AND m.estado = \'programado\'
+             ORDER BY m.fecha_programada, x.no_inventario'
+        );
+        $prog->execute([$seccion]);
+        $limite = date('Y-m-d', strtotime('+' . self::DIAS_AVISO . ' days'));
+        $lista = [];
+        foreach ($malos->fetchAll() as $r) $lista[] = $r + ['motivo' => 'malo'];
+        foreach ($prog->fetchAll() as $r) $lista[] = $r + ['motivo' => 'programado', 'proximo' => $r['fecha_programada'] <= $limite];
+        return $lista;
+    }
+
+    /** Últimos servicios realizados de la sección (cronología) */
+    public function realizados(string $seccion, int $limite = 15): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT m.*, e.no_inventario, e.tipo AS equipo_tipo, e.modelo,
+                    (SELECT COUNT(*) FROM dat_mant_fotos f WHERE f.mantenimiento_id = m.id) AS fotos
+             FROM dat_mantenimientos m JOIN dat_equipos e ON e.id = m.equipo_id
+             WHERE e.seccion = ? AND m.estado = \'realizado\'
+             ORDER BY m.fecha_realizada DESC, m.id DESC LIMIT ' . max(1, $limite)
+        );
+        $stmt->execute([$seccion]);
+        return $stmt->fetchAll();
+    }
+
+    /** Equipos con coordenadas (de su sitio vigente) para el mapa, con lo que muestra la tarjeta emergente */
+    public function mapa(string $seccion): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT e.id, e.no_inventario, e.tipo, e.marca, e.modelo, e.estatus, e.dictamen,
+                    r.tipo_asignacion, r.resguardante, s.nombre AS sitio, s.zona, s.latitud, s.longitud,
+                    u.numero_economico,
+                    (SELECT MAX(m.fecha_realizada) FROM dat_mantenimientos m WHERE m.equipo_id = e.id AND m.estado = 'realizado') AS ultima
+             FROM dat_equipos e
+             JOIN dat_resguardos r ON r.equipo_id = e.id AND r.fecha_retiro IS NULL
+             JOIN dat_sitios s ON s.id = r.sitio_id
+             LEFT JOIN unidades u ON u.id = r.unidad_id
+             WHERE e.seccion = ? AND e.estatus <> 'baja_definitiva' AND s.latitud IS NOT NULL AND s.longitud IS NOT NULL
+             ORDER BY e.no_inventario"
+        );
+        $stmt->execute([$seccion]);
+        return $stmt->fetchAll();
     }
 
     /** Servicios sugeridos vencidos o dentro de DIAS_AVISO (solo el último servicio de cada equipo que no esté de baja) */
@@ -161,7 +286,14 @@ class Dat
         $f->execute($ids);
         $fotos = [];
         foreach ($f->fetchAll() as $foto) $fotos[(int) $foto['mantenimiento_id']][] = $foto;
-        foreach ($lista as &$m) $m['fotos'] = $fotos[(int) $m['id']] ?? [];
+        $c = $this->db->prepare('SELECT * FROM dat_mant_componentes WHERE mantenimiento_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
+        $c->execute($ids);
+        $comp = [];
+        foreach ($c->fetchAll() as $x) $comp[(int) $x['mantenimiento_id']][$x['componente']] = $x['calificacion'];
+        foreach ($lista as &$m) {
+            $m['fotos'] = $fotos[(int) $m['id']] ?? [];
+            $m['componentes'] = $comp[(int) $m['id']] ?? [];
+        }
         return $lista;
     }
 
@@ -208,8 +340,8 @@ class Dat
         foreach ($this->movimientos((int) $eq['id']) as $m) {
             $det = [];
             if ($m['estatus_anterior'] !== $m['estatus_nuevo'] && $m['estatus_nuevo']) {
-                $det[] = ($m['estatus_anterior'] ? (self::ESTATUS[$m['estatus_anterior']][0] ?? $m['estatus_anterior']) . ' → ' : '')
-                       . (self::ESTATUS[$m['estatus_nuevo']][0] ?? $m['estatus_nuevo']);
+                $det[] = ($m['estatus_anterior'] ? (self::ETIQUETAS[$m['estatus_anterior']][0] ?? $m['estatus_anterior']) . ' → ' : '')
+                       . (self::ETIQUETAS[$m['estatus_nuevo']][0] ?? $m['estatus_nuevo']);
             }
             if ($m['motivo']) $det[] = $m['motivo'];
             $items[] = ['fecha' => $m['fecha'], 'orden' => 1, 'tipo' => $m['tipo'], 'titulo' => self::MOVIMIENTOS[$m['tipo']] ?? $m['tipo'],
@@ -218,8 +350,10 @@ class Dat
         foreach ($this->mantenimientos((int) $eq['id']) as $m) {
             if ($m['estado'] !== 'realizado') continue;
             $items[] = ['fecha' => $m['fecha_realizada'], 'orden' => 2, 'tipo' => 'mantenimiento',
-                        'titulo' => 'Servicio ' . mb_strtolower(self::TIPOS_MTTO[$m['tipo']] ?? $m['tipo']),
-                        'detalle' => mb_strimwidth($m['descripcion'], 0, 160, '…'), 'quien' => (string) ($m['tecnico'] ?: $m['usuario'])];
+                        'titulo' => $m['tipo'] === 'rutina' ? 'Inspección de rutina' : 'Servicio ' . mb_strtolower(self::TIPOS_SERVICIO[$m['tipo']] ?? $m['tipo']),
+                        'detalle' => ($m['dictamen'] ? 'Dictamen: ' . self::DICTAMENES[$m['dictamen']][0] . ' · ' : '')
+                                     . mb_strimwidth($m['descripcion'], 0, 160, '…') . ($m['refacciones'] ? ' · Repuestos: ' . $m['refacciones'] : ''),
+                        'quien' => (string) ($m['tecnico'] ?: $m['usuario'])];
         }
         usort($items, fn($a, $b) => [$a['fecha'], $a['orden']] <=> [$b['fecha'], $b['orden']]);
         return $items;
@@ -237,12 +371,15 @@ class Dat
             'modelo'            => $t('modelo', 80) ?: null,
             'numero_serie'      => $t('numero_serie', 80) ?: null,
             'mac_address'       => null,
+            'tipo'              => $seccion === 'vhf' ? (string) ($d['tipo'] ?? '') : 'estacion',
+            'frecuencias'       => $seccion === 'vhf' ? ($t('frecuencias', 250) ?: null) : null,
             'fecha_adquisicion' => $t('fecha_adquisicion', 10) ?: null,
             'observaciones'     => $t('observaciones', 2000) ?: null,
         ];
         $err = [];
         if ($v['no_inventario'] === '') $err[] = 'Captura el número de inventario.';
-        $mac = strtoupper(str_replace(['-', '.', ' '], ':', $t('mac_address', 20)));
+        if ($seccion === 'vhf' && !isset(self::TIPOS_VHF[$v['tipo']])) $err[] = 'Elige el tipo de equipo (radio base, móvil o portátil).';
+        $mac = $seccion === 'vhf' ? '' : strtoupper(str_replace(['-', '.', ' '], ':', $t('mac_address', 20)));
         if ($mac !== '') {
             if (preg_match('/^[0-9A-F]{12}$/', $mac)) $mac = implode(':', str_split($mac, 2));
             if (!preg_match('/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/', $mac)) $err[] = 'La MAC Address debe tener 6 pares hexadecimales, por ejemplo 00:1A:2B:3C:4D:5E.';
@@ -261,7 +398,7 @@ class Dat
         }
         if (!$id) {
             $v['estatus'] = (string) ($d['estatus'] ?? '');
-            if (!isset(self::ESTATUS[$v['estatus']]) || $v['estatus'] === 'baja_definitiva') $err[] = 'Elige el estatus inicial.';
+            if (!isset(self::estatusDe($seccion)[$v['estatus']]) || $v['estatus'] === 'baja_definitiva') $err[] = 'Elige el estatus inicial.';
             $v['fecha_alta'] = $t('fecha_alta', 10) ?: date('Y-m-d');
             $fa = DateTime::createFromFormat('!Y-m-d', $v['fecha_alta']);
             if (!$fa || $fa->format('Y-m-d') !== $v['fecha_alta'] || $v['fecha_alta'] > date('Y-m-d')) $err[] = 'La fecha de alta no es válida.';
@@ -272,9 +409,9 @@ class Dat
     }
 
     /** Alta (con su movimiento "alta inicial") o edición de la ficha. El estatus no se edita aquí. */
-    public function guardarEquipo(array $v, ?int $id, int $usuarioId, string $tipo = 'estacion'): int
+    public function guardarEquipo(array $v, ?int $id, int $usuarioId): int
     {
-        $campos = ['no_inventario', 'marca', 'modelo', 'numero_serie', 'mac_address', 'fecha_adquisicion', 'observaciones'];
+        $campos = ['no_inventario', 'tipo', 'marca', 'modelo', 'numero_serie', 'mac_address', 'frecuencias', 'fecha_adquisicion', 'observaciones'];
         if ($id) {
             $set = implode(', ', array_map(fn($c) => "$c = :$c", $campos));
             $p = [':id' => $id];
@@ -284,11 +421,11 @@ class Dat
         }
         $this->db->beginTransaction();
         try {
-            $p = [':seccion' => $v['seccion'], ':tipo' => $tipo, ':estatus' => $v['estatus'], ':u' => $usuarioId];
+            $p = [':seccion' => $v['seccion'], ':estatus' => $v['estatus'], ':u' => $usuarioId];
             foreach ($campos as $c) $p[":$c"] = $v[$c];
             $this->db->prepare(
-                'INSERT INTO dat_equipos (seccion, tipo, estatus, creado_por, ' . implode(', ', $campos) . ')
-                 VALUES (:seccion, :tipo, :estatus, :u, :' . implode(', :', $campos) . ')'
+                'INSERT INTO dat_equipos (seccion, estatus, creado_por, ' . implode(', ', $campos) . ')
+                 VALUES (:seccion, :estatus, :u, :' . implode(', :', $campos) . ')'
             )->execute($p);
             $nuevo = (int) $this->db->lastInsertId();
             $this->registrarMovimiento($nuevo, 'alta_inicial', $v['fecha_alta'], null, $v['estatus'], 'Registro en el inventario', null, $usuarioId);
@@ -375,14 +512,23 @@ class Dat
             } elseif (!$v['sitio_id'] || !$this->sitioExiste($v['sitio_id'])) {
                 $err[] = 'Elige el sitio o registra uno nuevo.';
             }
-        } elseif ($v['tipo_asignacion'] === 'unidad_movil') {
-            $v['sitio_id'] = null;
-            if (!$v['unidad_id']) $err[] = 'Elige la unidad.';
         } else {
-            $v['sitio_id'] = $v['unidad_id'] = null;
+            // Unidad móvil o portador: el sitio es opcional (base de operación, para ubicarlo en el mapa)
+            if ($v['tipo_asignacion'] === 'unidad_movil') {
+                if (!$v['unidad_id']) $err[] = 'Elige la unidad.';
+            } else {
+                $v['unidad_id'] = null;
+            }
+            if (($d['sitio_id'] ?? '') === 'nuevo') {
+                $s = $this->validarSitio($d);
+                if (is_string($s)) $err[] = $s;
+                else $v['nuevo_sitio'] = $s;
+            } elseif ($v['sitio_id'] && !$this->sitioExiste($v['sitio_id'])) {
+                $v['sitio_id'] = null;
+            }
         }
         if ($v['tipo_asignacion'] !== 'bodega' && !$v['resguardante']) $err[] = 'Captura el nombre del resguardante.';
-        if ($v['estatus'] !== '' && (!isset(self::ESTATUS[$v['estatus']]) || $v['estatus'] === 'baja_definitiva')) $err[] = 'El estatus elegido no es válido.';
+        if ($v['estatus'] !== '' && (!isset(self::estatusDe($eq['seccion'])[$v['estatus']]) || $v['estatus'] === 'baja_definitiva')) $err[] = 'El estatus elegido no es válido.';
         return [$v, array_merge($err, $this->validarFecha($eq, $v['fecha_asignacion'], 'de asignación'))];
     }
 
@@ -515,69 +661,147 @@ class Dat
     private function describirAsignacion(array $v): string
     {
         $txt = self::ASIGNACIONES[$v['tipo_asignacion']];
-        if ($v['sitio_id']) {
-            $s = $this->db->prepare('SELECT nombre FROM dat_sitios WHERE id = ?');
-            $s->execute([$v['sitio_id']]);
-            $txt .= ': ' . $s->fetchColumn();
-        } elseif ($v['unidad_id']) {
+        if ($v['unidad_id']) {
             $s = $this->db->prepare('SELECT numero_economico FROM unidades WHERE id = ?');
             $s->execute([$v['unidad_id']]);
             $txt .= ': unidad ' . $s->fetchColumn();
+        }
+        if ($v['sitio_id']) {
+            $s = $this->db->prepare('SELECT nombre FROM dat_sitios WHERE id = ?');
+            $s->execute([$v['sitio_id']]);
+            $txt .= ($v['unidad_id'] || $v['tipo_asignacion'] === 'portador' ? ' · base ' : ': ') . $s->fetchColumn();
         }
         return $txt . ($v['resguardante'] ? ' · resguarda ' . $v['resguardante'] : '');
     }
 
     // ------------------------------------------------------------------ mantenimiento
 
-    /** Valida el reporte de servicio. Devuelve [datos, errores] */
+    /** Un servicio programado del equipo (para registrarlo como realizado o cancelarlo) */
+    public function programado(int $id, int $equipoId): ?array
+    {
+        $s = $this->db->prepare("SELECT * FROM dat_mantenimientos WHERE id = ? AND equipo_id = ? AND estado = 'programado'");
+        $s->execute([$id, $equipoId]);
+        return $s->fetch() ?: null;
+    }
+
+    /**
+     * Valida el formulario de servicio. Devuelve [datos, errores].
+     * PCIVILTAP: siempre un servicio realizado (preventivo o correctivo).
+     * VHF (formulario dinámico, campo "modo"):
+     *   - inspeccion:    inspección de rutina realizada → componentes, dictamen resultante y 4 fotos
+     *   - mantenimiento: preventivo / correctivo realizado → lo mismo, más la descripción del trabajo
+     *   - programar:     deja un preventivo / correctivo pendiente con su fecha programada
+     * "mtto_id" registra como realizado un servicio que estaba programado.
+     */
     public function validarMantenimiento(array $eq, array $d): array
     {
         $t = fn($k, $max) => mb_substr(trim((string) ($d[$k] ?? '')), 0, $max);
+        $vhf = $eq['seccion'] === 'vhf';
+        $modo = $vhf ? (string) ($d['modo'] ?? '') : 'mantenimiento';
         $v = [
-            'tipo'            => (string) ($d['tipo'] ?? ''),
-            'fecha_realizada' => $t('fecha_realizada', 10),
-            'descripcion'     => $t('descripcion', 3000),
-            'refacciones'     => $t('refacciones', 500) ?: null,
-            'tecnico'         => $t('tecnico', 150) ?: null,
-            'proxima_fecha'   => $t('proxima_fecha', 10) ?: null,
-            'observaciones'   => $t('observaciones', 500) ?: null,
-            'estatus'         => (string) ($d['estatus'] ?? ''),
+            'modo'             => $modo,
+            'mtto_id'          => (int) ($d['mtto_id'] ?? 0) ?: null,
+            'tipo'             => $modo === 'inspeccion' ? 'rutina' : (string) ($d['tipo'] ?? ''),
+            'fecha_realizada'  => $t('fecha_realizada', 10),
+            'fecha_programada' => $t('fecha_programada', 10),
+            'descripcion'      => $t('descripcion', 3000),
+            'refacciones'      => $t('refacciones', 500) ?: null,
+            'tecnico'          => $t('tecnico', 150) ?: null,
+            'proxima_fecha'    => $t('proxima_fecha', 10) ?: null,
+            'observaciones'    => $t('observaciones', 500) ?: null,
+            'estatus'          => (string) ($d['estatus'] ?? ''),
+            'dictamen'         => null,
+            'componentes'      => [],
         ];
         $err = [];
+        $fecha = function (string $f) { $x = DateTime::createFromFormat('!Y-m-d', $f); return $x && $x->format('Y-m-d') === $f; };
         if ($eq['estatus'] === 'baja_definitiva') $err[] = 'El equipo está dado de baja: no se le pueden registrar servicios.';
-        if (!isset(self::TIPOS_MTTO[$v['tipo']])) $err[] = 'Elige el tipo de mantenimiento.';
+        if ($vhf && !isset(self::MODOS_VHF[$modo])) {
+            $err[] = 'Elige qué vas a registrar: inspección, mantenimiento o programar.';
+            return [$v, $err];
+        }
+        if ($v['mtto_id'] && ($modo === 'programar' || !$this->programado($v['mtto_id'], (int) $eq['id']))) {
+            $err[] = 'El servicio programado ya no está pendiente.';
+            $v['mtto_id'] = null;
+        }
+        if ($modo !== 'inspeccion' && !in_array($v['tipo'], ['preventivo', 'correctivo'], true)) $err[] = 'Elige el tipo de mantenimiento.';
+
+        if ($modo === 'programar') {
+            if (!$fecha($v['fecha_programada'])) $err[] = 'Captura la fecha programada.';
+            elseif ($v['fecha_programada'] < date('Y-m-d')) $err[] = 'La fecha programada no puede ser pasada.';
+            if ($v['descripcion'] === '') $err[] = 'Describe el trabajo a realizar.';
+            $v['estatus'] = '';
+            return [$v, $err];
+        }
+
+        if ($modo === 'inspeccion' && $v['descripcion'] === '') $v['descripcion'] = 'Inspección de rutina';
         if ($v['descripcion'] === '') $err[] = 'Describe la falla o el trabajo realizado.';
-        if (!$v['tecnico']) $err[] = 'Captura el técnico responsable.';
-        $f = DateTime::createFromFormat('!Y-m-d', $v['fecha_realizada']);
-        if (!$f || $f->format('Y-m-d') !== $v['fecha_realizada']) $err[] = 'Captura la fecha del servicio.';
+        if (!$v['tecnico']) $err[] = $vhf ? 'Captura el técnico inspector.' : 'Captura el técnico responsable.';
+        if (!$fecha($v['fecha_realizada'])) $err[] = 'Captura la fecha del servicio.';
         elseif ($v['fecha_realizada'] > date('Y-m-d')) $err[] = 'La fecha del servicio no puede ser futura.';
+        if ($vhf) {
+            foreach (self::COMPONENTES as $k => $txt) {
+                $cal = (string) ($d['comp_' . $k] ?? '');
+                if (!isset(self::DICTAMENES[$cal])) $err[] = "Califica el componente: $txt.";
+                else $v['componentes'][$k] = $cal;
+            }
+            $v['dictamen'] = isset(self::DICTAMENES[$d['dictamen'] ?? '']) ? $d['dictamen'] : null;
+            if (!$v['dictamen']) $err[] = 'Elige el dictamen resultante.';
+        }
         if ($v['proxima_fecha'] !== null) {
-            $p = DateTime::createFromFormat('!Y-m-d', $v['proxima_fecha']);
-            if (!$p || $p->format('Y-m-d') !== $v['proxima_fecha']) $err[] = 'La próxima fecha sugerida no es válida.';
-            elseif ($v['proxima_fecha'] <= $v['fecha_realizada']) $err[] = 'La próxima fecha sugerida debe ser posterior al servicio.';
+            if (!$fecha($v['proxima_fecha'])) $err[] = 'La próxima fecha sugerida no es válida.';
+            elseif ($fecha($v['fecha_realizada']) && $v['proxima_fecha'] <= $v['fecha_realizada']) $err[] = 'La próxima fecha sugerida debe ser posterior al servicio.';
         }
         if ($v['estatus'] !== '') {
-            if (!isset(self::ESTATUS[$v['estatus']]) || $v['estatus'] === 'baja_definitiva') $err[] = 'El estatus elegido no es válido.';
+            if (!isset(self::estatusDe($eq['seccion'])[$v['estatus']]) || $v['estatus'] === 'baja_definitiva') $err[] = 'El estatus elegido no es válido.';
             elseif (!$err) $err = array_merge($err, $this->validarFecha($eq, $v['fecha_realizada'], 'del servicio'));
         }
         return [$v, $err];
     }
 
-    /** Guarda el servicio realizado y, si se eligió, el nuevo estatus del equipo (con su movimiento). Devuelve el id */
+    /**
+     * Guarda el servicio: programado, realizado nuevo o realizado de uno programado (mtto_id).
+     * En VHF el dictamen resultante pasa a ser el dictamen actual del equipo. Si se eligió, cambia el estatus.
+     * Devuelve el id del servicio.
+     */
     public function guardarMantenimiento(array $eq, array $v, int $usuarioId): int
     {
         $this->db->beginTransaction();
         try {
-            $this->db->prepare(
-                'INSERT INTO dat_mantenimientos (equipo_id, estado, tipo, fecha_realizada, descripcion, refacciones, tecnico, proxima_fecha, observaciones, usuario_id)
-                 VALUES (?, \'realizado\', ?, ?, ?, ?, ?, ?, ?, ?)'
-            )->execute([(int) $eq['id'], $v['tipo'], $v['fecha_realizada'], $v['descripcion'], $v['refacciones'], $v['tecnico'],
-                        $v['proxima_fecha'], $v['observaciones'], $usuarioId]);
-            $id = (int) $this->db->lastInsertId();
+            if ($v['modo'] === 'programar') {
+                $this->db->prepare(
+                    "INSERT INTO dat_mantenimientos (equipo_id, estado, tipo, fecha_programada, descripcion, tecnico, observaciones, usuario_id)
+                     VALUES (?, 'programado', ?, ?, ?, ?, ?, ?)"
+                )->execute([(int) $eq['id'], $v['tipo'], $v['fecha_programada'], $v['descripcion'], $v['tecnico'], $v['observaciones'], $usuarioId]);
+                $id = (int) $this->db->lastInsertId();
+                $this->db->commit();
+                return $id;
+            }
+            $vals = [$v['tipo'], $v['fecha_realizada'], $v['descripcion'], $v['refacciones'], $v['tecnico'], $v['dictamen'],
+                     $v['proxima_fecha'], $v['observaciones'], $usuarioId];
+            if ($v['mtto_id']) {
+                $this->db->prepare(
+                    "UPDATE dat_mantenimientos SET estado = 'realizado', tipo = ?, fecha_realizada = ?, descripcion = ?, refacciones = ?, tecnico = ?,
+                            dictamen = ?, proxima_fecha = ?, observaciones = ?, usuario_id = ? WHERE id = ?"
+                )->execute(array_merge($vals, [$v['mtto_id']]));
+                $id = $v['mtto_id'];
+            } else {
+                $this->db->prepare(
+                    "INSERT INTO dat_mantenimientos (equipo_id, estado, tipo, fecha_realizada, descripcion, refacciones, tecnico, dictamen, proxima_fecha, observaciones, usuario_id)
+                     VALUES (?, 'realizado', ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                )->execute(array_merge([(int) $eq['id']], $vals));
+                $id = (int) $this->db->lastInsertId();
+            }
+            foreach ($v['componentes'] as $k => $cal) {
+                $this->db->prepare('INSERT INTO dat_mant_componentes (mantenimiento_id, componente, calificacion) VALUES (?, ?, ?)')->execute([$id, $k, $cal]);
+            }
+            if ($v['dictamen']) {
+                $this->db->prepare('UPDATE dat_equipos SET dictamen = ? WHERE id = ?')->execute([$v['dictamen'], (int) $eq['id']]);
+            }
             if ($v['estatus'] !== '' && $v['estatus'] !== $eq['estatus']) {
                 $this->db->prepare('UPDATE dat_equipos SET estatus = ? WHERE id = ?')->execute([$v['estatus'], (int) $eq['id']]);
                 $this->registrarMovimiento((int) $eq['id'], 'cambio_estatus', $v['fecha_realizada'], $eq['estatus'], $v['estatus'],
-                                           'Después del servicio ' . mb_strtolower(self::TIPOS_MTTO[$v['tipo']]), null, $usuarioId);
+                                           'Después de: ' . mb_strtolower(self::TIPOS_SERVICIO[$v['tipo']]), null, $usuarioId);
             }
             $this->db->commit();
             return $id;
@@ -587,9 +811,17 @@ class Dat
         }
     }
 
-    public function agregarFoto(int $mttoId, array $archivo): void
+    /** Cancela (borra) un servicio programado que aún no se realiza */
+    public function cancelarProgramado(int $id, int $equipoId): bool
     {
-        $this->db->prepare('INSERT INTO dat_mant_fotos (mantenimiento_id, archivo, mime, nombre) VALUES (?, ?, ?, ?)')
-                 ->execute([$mttoId, $archivo[0], $archivo[2], $archivo[1]]);
+        $s = $this->db->prepare("DELETE FROM dat_mantenimientos WHERE id = ? AND equipo_id = ? AND estado = 'programado'");
+        $s->execute([$id, $equipoId]);
+        return $s->rowCount() > 0;
+    }
+
+    public function agregarFoto(int $mttoId, array $archivo, ?string $posicion = null): void
+    {
+        $this->db->prepare('INSERT INTO dat_mant_fotos (mantenimiento_id, posicion, archivo, mime, nombre) VALUES (?, ?, ?, ?, ?)')
+                 ->execute([$mttoId, $posicion, $archivo[0], $archivo[2], $archivo[1]]);
     }
 }

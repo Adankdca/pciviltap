@@ -134,6 +134,24 @@ function menu_panel(?array $u = null): array
 }
 
 /**
+ * Menú del administrador agrupado por dirección, para que quepa en una sola línea:
+ * cada dirección con opciones propias es un submenú (DIAR, DAE, DRR, DDSR, DAT) y después
+ * Comunicado, Cursos y Usuarios. Devuelve [clave => ['texto', 'items' => [ruta => [texto, icono]]]]
+ * o [ruta => [texto, icono]] para las opciones sueltas.
+ */
+function menu_admin_grupos(): array
+{
+    $grupos = [];
+    $sueltas = [];
+    foreach (modulos() as $sig => $mod) {
+        $propias = array_diff_key($mod['menu'] ?? [], ['eventos' => 1]);
+        if ($propias) $grupos[$sig] = ['texto' => $sig, 'items' => $propias];
+        $sueltas += array_intersect_key($mod['menu'] ?? [], ['eventos' => 1]);
+    }
+    return $grupos + $sueltas + ['capacitacion' => ['Cursos', 'flaticon-presentation'], 'usuarios' => ['Usuarios', 'flaticon-users']];
+}
+
+/**
  * Limpia el HTML del editor de texto enriquecido (Quill): deja solo etiquetas de formato
  * y quita todo lo demás (scripts, estilos, eventos onclick...). Protección contra XSS.
  * Equivale a pasar el HTML por un "sanitizer" con lista blanca.

@@ -1,7 +1,9 @@
 <?php
 /**
  * PANEL DAT · Inventario tecnológico en 4 pestañas: PCIVILTAP, Infraestructura VHF, Multi-alerta y Eventos.
- * Primera entrega: PCIVILTAP (estaciones hidrometeorológicas)
+ * PCIVILTAP (estaciones hidrometeorológicas) e Infraestructura VHF (radios base, móviles y portátiles) comparten
+ * expediente, resguardos e historial; VHF agrega dictamen por inspección, servicios programados y pendientes.
+ * Ambas tienen mapa interactivo (Leaflet) con filtros por zona y tipo.
  *   - Altas y bajas: lista con filtro por estatus, registrar estación, dar de baja, reactivar, ver historial.
  *   - Expediente por estación: Resguardo actual (editar datos, cambiar / reubicar), resguardantes anteriores
  *     y bitácora de mantenimiento (nuevo reporte de servicio, lista cronológica, ficha técnica en PDF).
@@ -29,24 +31,47 @@ class DatController extends Controller
         $this->dat = new Dat();
     }
 
-    /** Página con las 4 pestañas: ?tab=pciviltap|vhf|multialerta|eventos; en PCIVILTAP, &estatus= y &q= */
+    /**
+     * Página con las 4 pestañas: ?tab=pciviltap|vhf|multialerta|eventos
+     * y, dentro de PCIVILTAP y VHF, la vista &ver=equipos|mantenimiento|mapa (mantenimiento solo en VHF).
+     * Filtros: &estatus= &q= &tipo= &dictamen=
+     */
     public function index(): void
     {
         $tab = isset(self::PESTANAS[$_GET['tab'] ?? '']) ? $_GET['tab'] : 'pciviltap';
-        $f = ['estatus' => isset(Dat::ESTATUS[$_GET['estatus'] ?? '']) ? $_GET['estatus'] : '',
-              'q' => mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 60)];
-        $datos = ['activo' => 'dat', 'titulo' => 'Tecnologías', 'tab' => $tab, 'pestanas' => self::PESTANAS, 'f' => $f,
-                  'scripts' => ['js/dat.js']];
-        if ($tab === 'pciviltap') {
-            $datos += ['lista' => $this->dat->listar('pciviltap', $f['estatus'], $f['q']), 'conteo' => $this->dat->conteo('pciviltap'),
-                       'proximos' => $this->dat->proximos('pciviltap')];
+        $vistas = $tab === 'vhf' ? ['equipos', 'mantenimiento', 'mapa'] : ['equipos', 'mapa'];
+        $ver = in_array($_GET['ver'] ?? '', $vistas, true) ? $_GET['ver'] : 'equipos';
+        $f = ['estatus'  => isset(Dat::estatusDe($tab)[$_GET['estatus'] ?? '']) ? $_GET['estatus'] : '',
+              'q'        => mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 60),
+              'tipo'     => isset(Dat::TIPOS_VHF[$_GET['tipo'] ?? '']) ? $_GET['tipo'] : '',
+              'dictamen' => (isset(Dat::DICTAMENES[$_GET['dictamen'] ?? '']) || ($_GET['dictamen'] ?? '') === 'sin') ? $_GET['dictamen'] : ''];
+        $datos = ['activo' => 'dat', 'titulo' => 'Tecnologías', 'tab' => $tab, 'ver' => $ver, 'pestanas' => self::PESTANAS, 'f' => $f,
+                  'scripts' => ['js/dat.js'], 'conteos' => ['pciviltap' => array_sum($this->dat->conteo('pciviltap')), 'vhf' => array_sum($this->dat->conteo('vhf'))]];
+        if ($tab === 'pciviltap' || $tab === 'vhf') {
+            $datos['conteo'] = $this->dat->conteo($tab);
+            if ($ver === 'equipos') {
+                $datos['lista'] = $this->dat->listar($tab, $f['estatus'], $f['q'], $f['tipo'], $f['dictamen']);
+            }
+            if ($ver === 'mapa') {
+                $datos['puntos'] = $this->dat->mapa($tab);
+                $datos['estilos'] = ['vendors/leaflet/leaflet.css'];
+                $datos['scripts'] = ['vendors/leaflet/leaflet.js', 'js/dat.js'];
+            }
+        }
+        if ($tab === 'pciviltap' && $ver === 'equipos') $datos['proximos'] = $this->dat->proximos('pciviltap');
+        if ($tab === 'vhf') {
+            $datos['dictamenes'] = $this->dat->conteoDictamen('vhf');
+            $datos['pendientes'] = $this->dat->pendientes('vhf');
+            if ($ver === 'mantenimiento') $datos['realizados'] = $this->dat->realizados('vhf');
         }
         $this->vista('dat/index', $datos, 'panel');
     }
 
+    /** ?seccion=pciviltap|vhf */
     public function nuevo(): void
     {
-        $this->formulario(null, ['estatus' => 'en_stock', 'fecha_alta' => date('Y-m-d')], []);
+        $sec = ($_GET['seccion'] ?? '') === 'vhf' ? 'vhf' : 'pciviltap';
+        $this->formulario(null, ['seccion' => $sec, 'estatus' => $sec === 'vhf' ? 'en_bodega' : 'en_stock', 'fecha_alta' => date('Y-m-d')], []);
     }
 
     public function editar(): void
@@ -62,14 +87,15 @@ class DatController extends Controller
         verificar_csrf();
         $id = (int) ($_POST['id'] ?? 0);
         $eq = $id ? $this->equipoDelRequest() : null;
-        [$v, $errores] = $this->dat->validarEquipo($_POST, 'pciviltap', $id ?: null);
+        $sec = $eq ? $eq['seccion'] : (($_POST['seccion'] ?? '') === 'vhf' ? 'vhf' : 'pciviltap');
+        [$v, $errores] = $this->dat->validarEquipo($_POST, $sec, $id ?: null);
         if ($errores) {
-            $this->formulario($eq, $_POST, $errores);
+            $this->formulario($eq, ['seccion' => $sec] + $_POST, $errores);
             return;
         }
         $nuevo = $this->dat->guardarEquipo($v, $id ?: null, (int) $this->u['id']);
         Bitacora::registrar((int) $this->u['id'], $id ? 'DAT: editó equipo' : 'DAT: alta de equipo', $v['no_inventario']);
-        flash('success', $id ? 'Ficha actualizada.' : 'Estación registrada. Asígnale su resguardo y ubicación.');
+        flash('success', $id ? 'Ficha actualizada.' : ($sec === 'vhf' ? 'Equipo registrado.' : 'Estación registrada.') . ' Asígnale su resguardo y ubicación.');
         $this->redirigir('dat/estacion', ['id' => $nuevo]);
     }
 
@@ -86,12 +112,12 @@ class DatController extends Controller
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') $this->redirigir('dat');
         verificar_csrf();
         $eq = $this->equipoDelRequest();
-        $volver = ($_POST['volver'] ?? '') === 'estacion' ? ['dat/estacion', ['id' => $eq['id']]] : ['dat', ['tab' => 'pciviltap']];
+        $volver = ($_POST['volver'] ?? '') === 'estacion' ? ['dat/estacion', ['id' => $eq['id']]] : ['dat', ['tab' => $eq['seccion']]];
         $nuevo = (string) ($_POST['estatus'] ?? '');
         $fecha = trim((string) ($_POST['fecha'] ?? ''));
         $motivo = mb_substr(trim((string) ($_POST['motivo'] ?? '')), 0, 500);
         $errores = [];
-        if (!isset(Dat::ESTATUS[$nuevo])) $errores[] = 'Elige el nuevo estatus.';
+        if (!isset(Dat::estatusDe($eq['seccion'])[$nuevo])) $errores[] = 'Elige el nuevo estatus.';
         elseif ($nuevo === $eq['estatus']) $errores[] = 'La estación ya tiene ese estatus.';
         if ($motivo === '') $errores[] = 'Captura el motivo.';
         $errores = array_merge($errores, $this->dat->validarFecha($eq, $fecha));
@@ -107,8 +133,9 @@ class DatController extends Controller
         }
         $this->dat->cambiarEstatus($eq, $nuevo, $fecha, $motivo, $doc, (int) $this->u['id']);
         Bitacora::registrar((int) $this->u['id'], 'DAT: cambio de estatus', $eq['no_inventario'] . ': ' . $eq['estatus'] . ' → ' . $nuevo);
-        flash('success', $eq['no_inventario'] . ': ' . ($nuevo === 'baja_definitiva' ? 'dada de baja.'
-            : ($eq['estatus'] === 'baja_definitiva' ? 'reactivada.' : 'estatus actualizado a ' . Dat::ESTATUS[$nuevo][0] . '.')));
+        $a = $eq['seccion'] === 'vhf' ? 'o' : 'a';          // "el equipo" / "la estación"
+        flash('success', $eq['no_inventario'] . ': ' . ($nuevo === 'baja_definitiva' ? "dad$a de baja."
+            : ($eq['estatus'] === 'baja_definitiva' ? "reactivad$a." : 'estatus actualizado a ' . Dat::ETIQUETAS[$nuevo][0] . '.')));
         $this->redirigir(...$volver);
     }
 
@@ -188,33 +215,65 @@ class DatController extends Controller
         $this->redirigir('dat/estacion', ['id' => $eq['id'], '#' => 'sec-resguardo']);
     }
 
-    /** POST: nuevo reporte de servicio, con fotos de evidencia */
+    /**
+     * POST: servicio del equipo.
+     * PCIVILTAP: reporte de servicio con fotos de evidencia (fotos[]).
+     * VHF: inspección o mantenimiento realizado con las 4 fotos obligatorias (foto_<posición>), o programar un servicio (sin fotos).
+     */
     public function mantenimiento(): void
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') $this->redirigir('dat');
         verificar_csrf();
         $eq = $this->equipoDelRequest();
         [$v, $errores] = $this->dat->validarMantenimiento($eq, $_POST);
-        $fotos = array_slice(archivos_multiples($_FILES['fotos'] ?? null), 0, Dat::MAX_FOTOS);
-        if (!$errores && !$fotos) $errores[] = 'Agrega al menos una foto de evidencia.';
+        $porSubir = [];                          // [archivo de $_FILES, posición]
+        if ($eq['seccion'] === 'vhf') {
+            if ($v['modo'] !== 'programar') {
+                foreach (Dat::fotosPara($eq['tipo']) as $pos => $txt) {
+                    $f = $_FILES['foto_' . $pos] ?? null;
+                    if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) $errores[] = "Falta la foto $txt.";
+                    else $porSubir[] = [$f, $pos];
+                }
+            }
+        } else {
+            foreach (array_slice(archivos_multiples($_FILES['fotos'] ?? null), 0, Dat::MAX_FOTOS) as $f) $porSubir[] = [$f, null];
+            if (!$porSubir) $errores[] = 'Agrega al menos una foto de evidencia.';
+        }
         $subidas = [];
         if (!$errores) {
-            foreach ($fotos as $f) {
+            foreach ($porSubir as [$f, $pos]) {
                 $r = subir_archivo($f, 'dat/' . $eq['id'], ServicioPublicoController::IMAGENES, 'servicio_');
                 if (is_string($r)) { $errores[] = $f['name'] . ': ' . $r; continue; }
                 reducir_imagen(STORAGE_PATH . '/' . $r[0], $r[2], 1920);
-                $subidas[] = $r;
+                $subidas[] = [$r, $pos];
             }
         }
         if ($errores) {
-            foreach ($subidas as $a) @unlink(STORAGE_PATH . '/' . $a[0]);
+            foreach ($subidas as [$a]) @unlink(STORAGE_PATH . '/' . $a[0]);
             $this->expediente($eq, 'mantenimiento', $errores, $_POST, 'mantenimiento');
             return;
         }
         $id = $this->dat->guardarMantenimiento($eq, $v, (int) $this->u['id']);
-        foreach ($subidas as $a) $this->dat->agregarFoto($id, $a);
-        Bitacora::registrar((int) $this->u['id'], 'DAT: reporte de servicio', $eq['no_inventario'] . ' · ' . $v['tipo']);
-        flash('success', 'Reporte de servicio guardado.');
+        foreach ($subidas as [$a, $pos]) $this->dat->agregarFoto($id, $a, $pos);
+        Bitacora::registrar((int) $this->u['id'], 'DAT: ' . ($v['modo'] === 'programar' ? 'programó servicio' : 'registró servicio'),
+                            $eq['no_inventario'] . ' · ' . $v['tipo']);
+        flash('success', $v['modo'] === 'programar' ? 'Servicio programado para el ' . date('d/m/Y', strtotime($v['fecha_programada'])) . '.'
+                         : ($v['tipo'] === 'rutina' ? 'Inspección registrada.' : 'Reporte de servicio guardado.'));
+        $this->redirigir('dat/estacion', ['id' => $eq['id'], '#' => 'sec-mantenimiento']);
+    }
+
+    /** POST: cancela un servicio programado que aún no se realiza */
+    public function cancelarProgramado(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') $this->redirigir('dat');
+        verificar_csrf();
+        $eq = $this->equipoDelRequest();
+        if ($this->dat->cancelarProgramado((int) ($_POST['mtto_id'] ?? 0), (int) $eq['id'])) {
+            Bitacora::registrar((int) $this->u['id'], 'DAT: canceló servicio programado', $eq['no_inventario']);
+            flash('success', 'Servicio programado cancelado.');
+        } else {
+            flash('warning', 'El servicio ya no estaba pendiente.');
+        }
         $this->redirigir('dat/estacion', ['id' => $eq['id'], '#' => 'sec-mantenimiento']);
     }
 
@@ -256,7 +315,9 @@ class DatController extends Controller
     private function formulario(?array $eq, array $d, array $errores): void
     {
         $this->vista('dat/form', [
-            'activo' => 'dat', 'titulo' => $eq ? 'Editar estación ' . $eq['no_inventario'] : 'Registrar nueva estación',
+            'activo' => 'dat',
+            'titulo' => $eq ? 'Editar ' . mb_strtolower(Dat::nombreTipo($eq)) . ' ' . $eq['no_inventario']
+                            : (($d['seccion'] ?? '') === 'vhf' ? 'Registrar equipo VHF' : 'Registrar nueva estación'),
             'eq' => $eq, 'd' => $d, 'errores' => $errores,
         ], 'panel');
     }
@@ -266,7 +327,7 @@ class DatController extends Controller
     {
         $resguardos = $this->dat->resguardos((int) $eq['id']);
         $this->vista('dat/estacion', [
-            'activo' => 'dat', 'titulo' => 'Estación ' . $eq['no_inventario'], 'eq' => $eq, 'pest' => $pest,
+            'activo' => 'dat', 'titulo' => Dat::nombreTipo($eq) . ' ' . $eq['no_inventario'], 'eq' => $eq, 'pest' => $pest,
             'vigente' => ($resguardos && $resguardos[0]['fecha_retiro'] === null) ? $resguardos[0] : null,
             'anteriores' => array_values(array_filter($resguardos, fn($r) => $r['fecha_retiro'] !== null)),
             'mttos' => $this->dat->mantenimientos((int) $eq['id']),
@@ -282,8 +343,8 @@ class DatController extends Controller
     private function equipoDelRequest(): array
     {
         $eq = $this->dat->porId((int) ($_GET['id'] ?? ($_POST['id'] ?? 0)));
-        if (!$eq || $eq['seccion'] !== 'pciviltap') {
-            flash('warning', 'No se encontró la estación.');
+        if (!$eq || !in_array($eq['seccion'], ['pciviltap', 'vhf'], true)) {
+            flash('warning', 'No se encontró el equipo.');
             $this->redirigir('dat');
         }
         return $eq;

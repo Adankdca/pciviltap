@@ -1,6 +1,6 @@
 <?php
 /**
- * Ficha técnica de una estación PCIVILTAP en PDF (carta vertical): datos del equipo,
+ * Ficha técnica de un equipo (estación PCIVILTAP o radio VHF) en PDF (carta vertical): datos del equipo,
  * resguardo y ubicación vigentes, resguardos anteriores y bitácora de mantenimiento.
  * Fuente: Arimo (app/lib/tfpdf/font/unifont).
  */
@@ -35,7 +35,7 @@ class DatFichaPdf
         $this->pdf->SetAutoPageBreak(false);
         $this->pdf->SetMargins(self::X0, self::X0, self::X0);
         $this->pdf->SetCreator('PCIVILTAP');
-        $this->pdf->SetTitle('Ficha técnica de estación', true);
+        $this->pdf->SetTitle('Ficha técnica de equipo', true);
         $this->pdf->AddFont('Arimo', '', 'Arimo-Regular.ttf', true);
         $this->pdf->AddFont('Arimo', 'B', 'Arimo-Bold.ttf', true);
         $this->pdf->SetLineWidth(0.5);
@@ -202,18 +202,23 @@ class DatFichaPdf
         $this->encabezado();
         $this->fuente(15, true);
         $p->SetX(self::X0);
-        $p->Cell(self::UTIL, 20, 'Ficha técnica de estación PCIVILTAP', 0, 1, 'L');
+        $vhf = $eq['seccion'] === 'vhf';
+        $p->Cell(self::UTIL, 20, $vhf ? 'Ficha técnica de equipo VHF · ' . Dat::nombreTipo($eq) : 'Ficha técnica de estación PCIVILTAP', 0, 1, 'L');
         $this->fuente(11);
         $p->SetX(self::X0);
-        $p->Cell(self::UTIL, 16, $eq['no_inventario'] . ' · ' . (Dat::ESTATUS[$eq['estatus']][0] ?? $eq['estatus']), 0, 1, 'L');
+        $p->Cell(self::UTIL, 16, $eq['no_inventario'] . ' · ' . (Dat::ETIQUETAS[$eq['estatus']][0] ?? $eq['estatus']) . ($vhf ? ' · Dictamen: ' . (Dat::DICTAMENES[$eq['dictamen']][0] ?? 'sin inspección') : ''), 0, 1, 'L');
 
         $this->titulo('Datos del equipo');
-        $this->datos([
-            'No. de inventario' => $eq['no_inventario'], 'Estatus' => Dat::ESTATUS[$eq['estatus']][0] ?? $eq['estatus'],
+        $datos = [
+            'No. de inventario' => $eq['no_inventario'], 'Estatus' => Dat::ETIQUETAS[$eq['estatus']][0] ?? $eq['estatus'],
             'Marca' => $eq['marca'] ?: '—', 'Modelo' => $eq['modelo'] ?: '—',
-            'Número de serie' => $eq['numero_serie'] ?: '—', 'MAC Address' => $eq['mac_address'] ?: '—',
-            'Adquisición' => self::f($eq['fecha_adquisicion']), 'Registro' => self::f(substr($eq['creado_en'], 0, 10)),
-        ]);
+            'Número de serie' => $eq['numero_serie'] ?: '—',
+        ];
+        $datos += $vhf ? ['Tipo de equipo' => Dat::nombreTipo($eq), 'Dictamen actual' => Dat::DICTAMENES[$eq['dictamen']][0] ?? 'Sin inspección',
+                          'Frecuencias' => $eq['frecuencias'] ?: '—']
+                       : ['MAC Address' => $eq['mac_address'] ?: '—'];
+        $datos += ['Adquisición' => self::f($eq['fecha_adquisicion']), 'Registro' => self::f(substr($eq['creado_en'], 0, 10))];
+        $this->datos($datos);
         if ($eq['observaciones']) $this->datos(['Observaciones' => $eq['observaciones']]);
 
         $vig = ($resguardos && $resguardos[0]['fecha_retiro'] === null) ? $resguardos[0] : null;
@@ -247,11 +252,35 @@ class DatFichaPdf
                                  $r['resguardante'] ?: '—', $r['cargo'] ?: '—'], $ant),
             'Sin resguardos anteriores.');
 
-        $this->titulo('Bitácora de mantenimiento');
-        $this->tabla([['Fecha', 58], ['Tipo', 62], ['Falla o trabajo / refacciones', 236], ['Técnico', 106], ['Próximo', 70]],
-            array_map(fn($m) => [self::f($m['fecha_realizada']), Dat::TIPOS_MTTO[$m['tipo']] ?? $m['tipo'],
-                                 $m['descripcion'] . ($m['refacciones'] ? "\nRefacciones: " . $m['refacciones'] : ''),
-                                 $m['tecnico'] ?: '—', self::f($m['proxima_fecha'])], $mttos),
-            'Sin servicios registrados.');
+        $hechos = array_values(array_filter($mttos, fn($m) => $m['estado'] === 'realizado'));
+        $programados = array_values(array_filter($mttos, fn($m) => $m['estado'] === 'programado'));
+        if ($programados) {
+            $this->titulo('Servicios programados');
+            $this->tabla([['Fecha', 70], ['Tipo', 90], ['Trabajo a realizar', 252], ['Técnico', 120]],
+                array_map(fn($m) => [self::f($m['fecha_programada']), Dat::TIPOS_SERVICIO[$m['tipo']] ?? $m['tipo'], $m['descripcion'], $m['tecnico'] ?: '—'],
+                          array_reverse($programados)), '');
+        }
+        $this->titulo($vhf ? 'Historial de inspecciones y mantenimiento' : 'Bitácora de mantenimiento');
+        $detalle = function ($m) use ($vhf) {
+            $txt = $m['descripcion'];
+            if ($m['componentes']) {
+                $c = [];
+                foreach (Dat::COMPONENTES as $k => $n) if (isset($m['componentes'][$k])) $c[] = $n . ': ' . Dat::DICTAMENES[$m['componentes'][$k]][0];
+                $txt .= "\n" . implode(' · ', $c);
+            }
+            if ($m['refacciones']) $txt .= "\n" . ($vhf ? 'Repuestos: ' : 'Refacciones: ') . $m['refacciones'];
+            return $txt;
+        };
+        if ($vhf) {
+            $this->tabla([['Fecha', 58], ['Servicio', 72], ['Trabajo / componentes / repuestos', 222], ['Dictamen', 62], ['Técnico', 118]],
+                array_map(fn($m) => [self::f($m['fecha_realizada']), Dat::TIPOS_SERVICIO[$m['tipo']] ?? $m['tipo'], $detalle($m),
+                                     Dat::DICTAMENES[$m['dictamen']][0] ?? '—', $m['tecnico'] ?: '—'], $hechos),
+                'Sin inspecciones ni mantenimientos registrados.');
+        } else {
+            $this->tabla([['Fecha', 58], ['Tipo', 62], ['Falla o trabajo / refacciones', 236], ['Técnico', 106], ['Próximo', 70]],
+                array_map(fn($m) => [self::f($m['fecha_realizada']), Dat::TIPOS_SERVICIO[$m['tipo']] ?? $m['tipo'], $detalle($m),
+                                     $m['tecnico'] ?: '—', self::f($m['proxima_fecha'])], $hechos),
+                'Sin servicios registrados.');
+        }
     }
 }

@@ -1352,3 +1352,56 @@ details[open] > summary > .pc-arbol__flecha { transform: rotate(90deg); }
 .pc-vistas__cerrados { border-left-color: #9a9ca6 !important; } .pc-vistas__todos { border-left-color: #3a3b42 !important; }
 @media (max-width: 767px) { .pc-vistas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .pc-prox-card .pc-bit-card__tit i { margin-right: 4px; }
+/* Menú del panel en una sola línea: textos sin partirse y separación más compacta */
+.pc-panel .m-header-menu .m-menu__nav > .m-menu__item > .m-menu__link { padding-left: 14px; padding-right: 14px; }
+.pc-panel .m-header-menu .m-menu__nav > .m-menu__item > .m-menu__link .m-menu__link-text { white-space: nowrap; }
+.pc-panel .m-header-menu .m-menu__nav > .m-menu__item > .m-menu__link .m-menu__hor-arrow { margin-left: 6px; color: rgba(255, 255, 255, .7); }
+.pc-panel .m-header-menu .m-menu__submenu .m-menu__item > .m-menu__link { white-space: nowrap; }
+.pc-panel .m-header-menu .m-menu__submenu .m-menu__item > .m-menu__link .m-menu__link-icon { color: var(--pc-guinda) !important; }
+.pc-panel .m-header-menu .m-menu__submenu .m-menu__item.m-menu__item--active > .m-menu__link { background: #fdf3f3; }
+.pc-panel .m-header-menu .m-menu__submenu .m-menu__item.m-menu__item--active > .m-menu__link .m-menu__link-text,
+.pc-panel .m-header-menu .m-menu__submenu .m-menu__item:hover > .m-menu__link .m-menu__link-text { color: var(--pc-guinda); }
+/* DAT · VHF y mapas */
+.pc-dat-vistas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: #fff; border: 1px solid #e9e6e2; border-radius: 12px; padding: 6px; margin-bottom: 20px; }
+.pc-dat-vistas a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 9px; color: #6b6d7a; font-weight: 500; }
+.pc-dat-vistas a:hover { text-decoration: none; color: var(--pc-guinda); background: #fcfaf8; }
+.pc-dat-vistas a.is-activa { background: var(--pc-guinda); color: #fff; }
+.pc-dat-vistas__num { background: #e0a31a; color: #fff; border-radius: 10px; font-size: .72rem; padding: 0 7px; font-weight: 700; }
+.pc-dat-vistas a.pc-dat-vistas__nuevo { color: var(--pc-guinda); border: 1px solid var(--pc-guinda); padding: 6px 14px; border-radius: 20px; }
+.pc-dat-resumen--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.pc-dat-aviso--enlace { color: var(--pc-texto); }
+.pc-dat-aviso--enlace:hover { text-decoration: none; color: var(--pc-texto); border-color: #e0a31a; }
+.pc-dat-vencido td { background: #fff6f6; }
+.pc-dat-modos { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.pc-dat-modo { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #ddd9d5; border-radius: 20px; padding: 6px 14px; margin: 0; cursor: pointer; }
+.pc-dat-modo input { accent-color: var(--pc-guinda); }
+.pc-dat-modo.is-activo { border-color: var(--pc-guinda); background: #fdf3f3; color: var(--pc-guinda); font-weight: 500; }
+.pc-dat-comps { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.pc-dat-comp--excelente { color: #1b7a4c; } .pc-dat-comp--bueno { color: #8a6200; } .pc-dat-comp--malo { color: #a3242c; }
+.pc-dat-foto-pos { position: relative; display: inline-block; }
+.pc-dat-foto-pos em { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, .55); color: #fff; font-style: normal; font-size: .66rem; text-align: center; border-radius: 0 0 4px 4px; }
+.pc-dat-mapa-filtros { align-items: flex-end; }
+.pc-dat-mapa-cuenta { margin-left: auto; color: #6b6d7a; padding-bottom: 10px; }
+.pc-dat-mapa-card { padding: 0; overflow: hidden; }
+.pc-dat-mapa-general { height: 560px; z-index: 0; background: #eef0f4; }
+.pc-dat-leyenda { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 12px 18px; border-top: 1px solid #efebe7; font-size: .86rem; }
+.pc-dat-leyenda i, .pc-dat-pop i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.pc-dat-pop { min-width: 200px; font-size: .86rem; }
+.pc-dat-pop > b { display: block; font-size: 1rem; color: var(--pc-guinda); }
+.pc-dat-pop > span { color: #6b6d7a; }
+.pc-dat-pop dl { margin: 8px 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; }
+.pc-dat-pop dt { color: #8b8d9a; font-weight: 500; } .pc-dat-pop dd { margin: 0; }
+.pc-dat-pop a { display: block; margin-top: 8px; color: var(--pc-guinda); font-weight: 600; }
+@media (max-width: 991px) { .pc-dat-resumen--5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pc-dat-mapa-general { height: 420px; } }
+/* Expediente DAT: tarjetas como pestañas */
+.pc-dat-tabs-on .pc-dat-tabsec:not(.is-visible) { display: none; }
+.pc-dat-tab { position: relative; cursor: pointer; }
+.pc-dat-tab:not(.is-tab-activa) { opacity: .82; }
+.pc-dat-tab:not(.is-tab-activa):hover { opacity: 1; }
+.pc-dat-tab.is-tab-activa { opacity: 1; box-shadow: 0 6px 16px rgba(140, 29, 36, .14); }
+.pc-dat-tab.is-tab-activa::after { content: ''; position: absolute; left: 50%; bottom: -11px; margin-left: -10px; border: 10px solid transparent; border-bottom: 0; border-top-color: var(--pc-guinda); }
+.pc-dat-tab.is-tab-activa .pc-dat-tab__ver { font-weight: 600; }
+.pc-dat-tab .pc-dat-tab__txt-abierto, .pc-dat-tab.is-tab-activa .pc-dat-tab__txt-ver { display: none; }
+.pc-dat-tab.is-tab-activa .pc-dat-tab__txt-abierto { display: inline; }
+.pc-dat-tab.is-tab-activa .la-angle-down { transform: rotate(180deg); }
+.pc-dat-tab:not(.is-ok).is-tab-activa { border: 2px solid #c9b8b8; padding: 15px 17px; }

@@ -31,7 +31,7 @@
         } else if (accion === 'reactivar') {
             $m.find('.pc-dat-estatus-accion').text('Reactivar');
             $sel.find('option[value=baja_definitiva]').prop('disabled', true).hide();
-            $sel.val('en_stock');
+            $sel.val($sel.data('reactivar') || 'en_stock');
         } else {
             $m.find('.pc-dat-estatus-accion').text('Cambiar estatus');
             $sel.find('option[value="' + actual + '"]').prop('disabled', true).hide();
@@ -50,9 +50,10 @@
         if (!$f.length) return;
         var tipo = $f.find('select[name=tipo_asignacion]').val(), sitio = $f.find('select[name=sitio_id]').val();
         var conSitio = tipo === 'sitio_fijo' || tipo === 'bodega';
-        $f.find('.pc-dat-si-sitio').toggle(conSitio);
+        // Unidad móvil y portador: el sitio es opcional (base de operación, para ubicarlo en el mapa)
+        $f.find('.pc-dat-lbl-sitio').text(conSitio ? 'Sitio *' : 'Base de operación (opcional)');
         $f.find('.pc-dat-si-unidad').toggle(tipo === 'unidad_movil');
-        $f.find('.pc-dat-sitio-nuevo').toggle(conSitio && sitio === 'nuevo');
+        $f.find('.pc-dat-sitio-nuevo').toggle(sitio === 'nuevo');
         $f.find('.pc-dat-req').toggle(tipo !== 'bodega');
     }
     $(document).on('change', '.pc-dat-resguardo select', function () { resguardo(); refrescarMapas(); });
@@ -120,9 +121,107 @@
         });
     }
 
+
+    // ---------------- Servicio VHF: formulario dinámico ----------------
+    // modo = inspeccion | mantenimiento | programar → muestra solo los campos de ese modo
+    function modoServicio() {
+        var $f = $('.pc-dat-mtto-vhf');
+        if (!$f.length) return;
+        var modo = $f.find('input[name=modo]:checked').val() || 'inspeccion';
+        $f.find('.pc-dat-m').each(function () { $(this).toggle(this.classList.contains('pc-dat-m--' + modo)); });
+        $f.find('.pc-dat-modo').each(function () { $(this).toggleClass('is-activo', $(this).find('input').is(':checked')); });
+        $f.find('.pc-dat-lbl-desc').text(modo === 'programar' ? 'Trabajo a realizar *' : (modo === 'inspeccion' ? 'Hallazgos de la inspección' : 'Descripción de la falla o trabajo realizado *'));
+        $f.find('.pc-dat-req-tec').toggle(modo !== 'programar');
+        $f.find('.pc-dat-btn-guardar').text(modo === 'programar' ? 'Programar servicio' : (modo === 'inspeccion' ? 'Guardar inspección' : 'Guardar mantenimiento'));
+        // "programar" no aplica para registrar un servicio que ya estaba programado
+        var realizando = !!$f.find('input[name=mtto_id]').val();
+        $f.find('input[name=modo][value=programar]').closest('.pc-dat-modo').toggle(!realizando);
+    }
+    $(document).on('change', '.pc-dat-mtto-vhf input[name=modo]', modoServicio);
+
+    // "Nueva inspección o mantenimiento": formulario limpio (no ligado a un programado)
+    $(document).on('click', '.pc-dat-nuevo-mtto', function () {
+        var $f = $('.pc-dat-mtto-vhf');
+        if (!$f.length) return;
+        $f.find('input[name=mtto_id]').val('');
+        $f.find('.pc-dat-realiza-aviso').prop('hidden', true);
+        modoServicio();
+    });
+
+    // "Registrar realizado" de un servicio programado: abre el formulario ligado a ese servicio
+    $(document).on('click', '.pc-dat-realizar', function () {
+        var $f = $('.pc-dat-mtto-vhf'), b = $(this).data();
+        $f.find('input[name=mtto_id]').val(b.id);
+        $f.find('input[name=modo][value=mantenimiento]').prop('checked', true);
+        $f.find('select[name=tipo]').val(b.tipo);
+        if (b.tecnico) $f.find('input[name=tecnico]').val(b.tecnico);
+        $f.find('textarea[name=descripcion]').val(b.desc);
+        $f.find('.pc-dat-realiza-aviso').prop('hidden', false);
+        modoServicio();
+        var d = document.getElementById('form-mantenimiento');
+        document.querySelectorAll('details.pc-dat-form[open]').forEach(function (o) { if (o !== d) o.open = false; });
+        d.open = true;
+        d.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+
+    // ---------------- Mapa general (PCIVILTAP / VHF) ----------------
+    // Pines de color (dictamen o estatus), filtros rápidos por zona, tipo y dictamen/estatus, tarjeta emergente al dar clic.
+    function mapaGeneral(el) {
+        var puntos = JSON.parse(el.dataset.puntos || '[]');
+        var m = L.map(el).setView(CENTRO, 12);
+        tiles(m);
+        mapas.push(m);
+        var capa = L.featureGroup().addTo(m);
+        var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+        function pintar(ajustar) {
+            var f = {};
+            document.querySelectorAll('.pc-dat-mapa-filtros [data-filtro]').forEach(function (s) { f[s.dataset.filtro] = s.value; });
+            capa.clearLayers();
+            var n = 0;
+            puntos.forEach(function (p) {
+                if ((f.zona && p.zona !== f.zona) || (f.tipo && p.tipo !== f.tipo) || (f.clase && p.clase !== f.clase)) return;
+                n++;
+                L.circleMarker([p.lat, p.lng], { radius: 9, color: '#fff', weight: 2, fillColor: p.color, fillOpacity: .95 })
+                    .bindPopup('<div class="pc-dat-pop"><b>' + esc(p.inv) + '</b><span>' + esc(p.tipoTxt) + (p.modelo ? ' · ' + esc(p.modelo) : '') + '</span>'
+                        + '<dl><dt>Sitio</dt><dd>' + esc(p.sitio) + '</dd><dt>Asignación</dt><dd>' + esc(p.asignacion) + '</dd>'
+                        + '<dt>Portador</dt><dd>' + (esc(p.portador) || '—') + '</dd><dt>Última inspección</dt><dd>' + esc(p.ultima) + '</dd></dl>'
+                        + '<i style="background:' + p.color + '"></i> ' + esc(p.estado)
+                        + '<a href="' + esc(p.url) + '">Abrir expediente</a></div>')
+                    .addTo(capa);
+            });
+            document.querySelectorAll('.pc-dat-mapa-n').forEach(function (b) { b.textContent = n; });
+            if (ajustar && n) m.fitBounds(capa.getBounds(), { padding: [40, 40], maxZoom: 15 });
+        }
+        document.querySelectorAll('.pc-dat-mapa-filtros [data-filtro]').forEach(function (s) { s.addEventListener('change', function () { pintar(true); }); });
+        pintar(true);
+    }
+
+
+    // ---------------- Expediente: secciones como pestañas ----------------
+    // Las tarjetas (Resguardo actual, Resguardantes anteriores, Mantenimiento) muestran solo su sección.
+    function mostrarTab(id, desplazar) {
+        var sec = document.getElementById(id);
+        if (!sec || !sec.classList.contains('pc-dat-tabsec')) return;
+        document.querySelectorAll('.pc-dat-tabsec').forEach(function (s) { s.classList.toggle('is-visible', s === sec); });
+        document.querySelectorAll('.pc-dat-tab').forEach(function (a) { a.classList.toggle('is-tab-activa', a.dataset.tab === id); });
+        if (history.replaceState) history.replaceState(null, '', '#' + id);
+        refrescarMapas();
+        if (desplazar) sec.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+    window.addEventListener('hashchange', function () {
+        var h = location.hash.replace('#', '');
+        if (/^sec-(resguardo|anteriores|mantenimiento)$/.test(h)) mostrarTab(h, true);
+    });
+    $(document).on('click', '.pc-dat-tab', function (e) {
+        e.preventDefault();
+        mostrarTab(this.dataset.tab, true);
+    });
+
     // "Editar datos" abre / "Cancelar" cierra el formulario de corrección
     $(document).on('click', '.pc-dat-abrir', function () {
         var d = document.querySelector($(this).data('abrir'));
+        var sec = d.closest('.pc-dat-tabsec');
+        if (sec && !sec.classList.contains('is-visible')) mostrarTab(sec.id, false);
         document.querySelectorAll('details.pc-dat-form[open]').forEach(function (o) { if (o !== d) o.open = false; });
         d.open = true;
         d.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -133,10 +232,23 @@
     $(document).on('shown.bs.tab', refrescarMapas);
 
     $(function () {
+        // Pestañas del expediente: la sección del formulario con errores, o la del #ancla, o Resguardo actual
+        var partes = document.querySelector('.pc-dat-partes');
+        if (partes) {
+            document.documentElement.classList.add('pc-dat-tabs-on');
+            var h = location.hash.replace('#', ''), ini = partes.dataset.tabInicial;
+            if (!partes.dataset.forzar && /^sec-(resguardo|anteriores|mantenimiento)$/.test(h)) ini = h;
+            if (!partes.dataset.forzar && h === 'form-mantenimiento') ini = 'sec-mantenimiento';
+            if (!partes.dataset.forzar && (h === 'form-resguardo' || h === 'form-corregir')) ini = 'sec-resguardo';
+            mostrarTab(ini, false);
+        }
         if (window.L) {
             document.querySelectorAll('.pc-dat-mapa--ver').forEach(mapaVer);
             document.querySelectorAll('.pc-dat-picker').forEach(selector);
+            var mg = document.getElementById('pc-dat-mapa-general');
+            if (mg) mapaGeneral(mg);
         }
+        modoServicio();
         resguardo();
         if (window.GLightbox) GLightbox({ selector: '.glightbox' });
         // Al volver con errores, desplaza al formulario abierto
