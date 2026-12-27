@@ -1426,3 +1426,17 @@ details[open] > summary > .pc-arbol__flecha { transform: rotate(90deg); }
 .pc-bit-filtros .pc-dat-capas { flex: 0 0 auto; align-self: flex-end; padding-bottom: 2px; }
 .pc-bit-filtros .pc-dat-capa { flex: none; flex-direction: row; width: auto; min-width: 0; white-space: nowrap; font-size: .9rem; color: var(--pc-texto); }
 .pc-bit-filtros .pc-dat-capa.is-activo { color: #fff; }
+
+/* Pestañas con fondo de color y botones visibles (DIAR Trámites y Tecnologías) */
+.pc-dat-vistas--botones { background: #f3ece6; border-color: #e6d9cf; padding: 8px; gap: 8px; }
+.pc-dat-vistas--botones a { flex: 1 1 200px; justify-content: center; background: #fff; border: 1px solid #e2d5cb; color: #4a4b55; padding: 10px 16px; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+.pc-dat-vistas--botones a i { font-size: 1.15rem; color: var(--pc-guinda); }
+.pc-dat-vistas--botones a:hover { background: #fff; border-color: var(--pc-guinda); color: var(--pc-guinda); }
+.pc-dat-vistas--botones a.is-activa { background: var(--pc-guinda); border-color: var(--pc-guinda); color: #fff; box-shadow: 0 3px 8px rgba(130, 30, 40, .25); }
+.pc-dat-vistas--botones a.is-activa i { color: #fff; }
+/* Tecnologías: pestañas de ancho fijo y el botón "Registrar" a la derecha */
+.pc-dat-vistas--compacto a { flex: 0 0 auto; min-width: 170px; }
+.pc-dat-vistas--botones a.pc-dat-vistas__nuevo { min-width: 0; background: #fff; border: 1px solid var(--pc-guinda); color: var(--pc-guinda); border-radius: 20px; font-weight: 600; }
+.pc-dat-vistas--botones a.pc-dat-vistas__nuevo:hover { background: var(--pc-guinda); color: #fff; }
+.pc-dat-vistas--botones a.pc-dat-vistas__nuevo:hover i { color: #fff; }
+@media (max-width: 767px) { .pc-dat-vistas--compacto a { flex: 1 1 100%; } }

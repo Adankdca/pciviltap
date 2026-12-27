@@ -29,7 +29,7 @@ $semaforo = function (int $dias): string {
     </div>
 
     <!-- Pestañas -->
-    <div class="pc-dat-vistas">
+    <div class="pc-dat-vistas pc-dat-vistas--botones">
         <?php foreach (PanelController::VISTAS as $k => [$txtV]): ?>
             <a href="<?= url('panel', ['vista' => $k]) ?>" class="<?= $pestana === $k ? 'is-activa' : '' ?>">
                 <i class="la <?= ['atender' => 'la-inbox', 'espera' => 'la-hourglass-half', 'todos' => 'la-folder-open'][$k] ?>"></i> <?= e($txtV) ?>

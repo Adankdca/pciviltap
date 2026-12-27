@@ -36,7 +36,7 @@ $pendientesN = count($pendientes ?? []);
 
 <?php if ($tab === 'pciviltap' || $tab === 'vhf'): ?>
     <!-- Vistas de la sección -->
-    <div class="pc-dat-vistas">
+    <div class="pc-dat-vistas pc-dat-vistas--botones pc-dat-vistas--compacto">
         <?php foreach ($vistas as $k => [$txt, $ico]): ?>
             <a href="<?= url('dat', ['tab' => $tab, 'ver' => $k]) ?>" class="<?= $ver === $k ? 'is-activa' : '' ?>"><i class="la <?= $ico ?>"></i> <?= $txt ?>
                 <?php if ($k === 'mantenimiento' && $pendientesN): ?><span class="pc-dat-vistas__num"><?= $pendientesN ?></span><?php endif; ?></a>
