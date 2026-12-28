@@ -1455,3 +1455,15 @@ details[open] > summary > .pc-arbol__flecha { transform: rotate(90deg); }
 .pc-dat-pulso--vhf::before, .pc-dat-pulso--vhf::after { border-radius: 10px; }
 @keyframes pc-dat-onda { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(2.6); opacity: 0; } }
 .pc-dat-punto { display: block; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+/* Tecnologías · corregir un servicio realizado y su registro de cambios */
+.pc-dat-mtto-item { border-radius: 10px; transition: background-color .6s; }
+.pc-dat-mtto-item.is-resaltado { background: #fdf6ee; }
+.pc-dat-mtto-acc { flex: 0 0 auto; margin-left: auto; padding-left: 12px; }
+.pc-dat-corr { background: #fcf8f4; border: 1px solid #e6d9cf; border-radius: 10px; padding: 16px; margin: 4px 0 12px; }
+.pc-dat-cambios { margin-top: 6px; font-size: .85rem; }
+.pc-dat-cambios summary { cursor: pointer; color: var(--pc-guinda); font-weight: 500; list-style: none; display: inline-flex; align-items: center; gap: 4px; }
+.pc-dat-cambios summary::-webkit-details-marker { display: none; }
+.pc-dat-cambios ul { list-style: none; margin: 6px 0 0; padding: 8px 12px; background: #faf7f4; border-left: 3px solid #e2d5cb; border-radius: 6px; }
+.pc-dat-cambios li { padding: 3px 0; color: #4a4b55; }
+.pc-dat-cambios li span { display: block; font-size: .78rem; color: #8a8c99; }
+@media (max-width: 767px) { .pc-dat-mtto-acc { margin-left: 0; padding-left: 0; width: 100%; margin-top: 8px; } }

@@ -290,9 +290,15 @@ class Dat
         $c->execute($ids);
         $comp = [];
         foreach ($c->fetchAll() as $x) $comp[(int) $x['mantenimiento_id']][$x['componente']] = $x['calificacion'];
+        $h = $this->db->prepare('SELECT c.*, u.nombre AS usuario FROM dat_mant_cambios c LEFT JOIN usuarios u ON u.id = c.usuario_id
+                                 WHERE c.mantenimiento_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY c.creado_en, c.id');
+        $h->execute($ids);
+        $cambios = [];
+        foreach ($h->fetchAll() as $x) $cambios[(int) $x['mantenimiento_id']][] = $x;
         foreach ($lista as &$m) {
             $m['fotos'] = $fotos[(int) $m['id']] ?? [];
             $m['componentes'] = $comp[(int) $m['id']] ?? [];
+            $m['cambios'] = $cambios[(int) $m['id']] ?? [];
         }
         return $lista;
     }
@@ -817,6 +823,82 @@ class Dat
         $s = $this->db->prepare("DELETE FROM dat_mantenimientos WHERE id = ? AND equipo_id = ? AND estado = 'programado'");
         $s->execute([$id, $equipoId]);
         return $s->rowCount() > 0;
+    }
+
+    /** Campos de un servicio realizado que se pueden corregir (los demás quedan fijos) */
+    public const CAMPOS_CORREGIBLES = [
+        'tecnico'       => 'Técnico',
+        'descripcion'   => 'Descripción',
+        'refacciones'   => 'Refacciones',
+        'proxima_fecha' => 'Próxima fecha sugerida',
+        'observaciones' => 'Observaciones',
+        'fotos'         => 'Fotos',
+    ];
+
+    /** Servicio realizado de un equipo, con sus fotos (null si no existe, es de otro equipo o sigue programado) */
+    public function mantenimientoRealizado(int $id, int $equipoId): ?array
+    {
+        $st = $this->db->prepare("SELECT * FROM dat_mantenimientos WHERE id = ? AND equipo_id = ? AND estado = 'realizado'");
+        $st->execute([$id, $equipoId]);
+        $m = $st->fetch();
+        if (!$m) return null;
+        $f = $this->db->prepare('SELECT COUNT(*) FROM dat_mant_fotos WHERE mantenimiento_id = ?');
+        $f->execute([$id]);
+        $m['num_fotos'] = (int) $f->fetchColumn();
+        return $m;
+    }
+
+    /**
+     * Valida la corrección de un servicio realizado. Solo los campos no sensibles al control;
+     * fecha, tipo, dictamen y componentes no se tocan.
+     */
+    public function validarCorreccionMtto(array $eq, array $m, array $d): array
+    {
+        $t = fn($k, $max) => mb_substr(trim((string) ($d[$k] ?? '')), 0, $max);
+        $v = [
+            'tecnico'       => $t('tecnico', 150) ?: null,
+            'descripcion'   => $t('descripcion', 3000),
+            'refacciones'   => $t('refacciones', 500) ?: null,
+            'proxima_fecha' => $t('proxima_fecha', 10) ?: null,
+            'observaciones' => $t('observaciones', 500) ?: null,
+        ];
+        $err = [];
+        if ($v['descripcion'] === '') $err[] = 'La descripción no puede quedar vacía.';
+        if (!$v['tecnico']) $err[] = $eq['seccion'] === 'vhf' ? 'Captura el técnico inspector.' : 'Captura el técnico responsable.';
+        if ($v['proxima_fecha'] !== null) {
+            $x = DateTime::createFromFormat('!Y-m-d', $v['proxima_fecha']);
+            if (!$x || $x->format('Y-m-d') !== $v['proxima_fecha']) $err[] = 'La próxima fecha sugerida no es válida.';
+            elseif ($v['proxima_fecha'] <= $m['fecha_realizada']) $err[] = 'La próxima fecha sugerida debe ser posterior al servicio (' . date('d/m/Y', strtotime($m['fecha_realizada'])) . ').';
+        }
+        return [$v, $err];
+    }
+
+    /**
+     * Aplica la corrección y deja en dat_mant_cambios cada campo que cambió (valor anterior y nuevo).
+     * $fotosNuevas = cuántas fotos se agregaron. Devuelve cuántos cambios se registraron.
+     */
+    public function corregirMantenimiento(array $m, array $v, int $usuarioId, int $fotosNuevas): int
+    {
+        $cambios = [];
+        foreach ($v as $campo => $nuevo) {
+            $antes = $m[$campo] === null ? null : (string) $m[$campo];
+            if ($antes !== $nuevo) $cambios[] = [$campo, $antes, $nuevo];
+        }
+        if ($fotosNuevas > 0) $cambios[] = ['fotos', null, $fotosNuevas === 1 ? 'Se agregó 1 foto' : "Se agregaron $fotosNuevas fotos"];
+        if (!$cambios) return 0;
+
+        $this->db->beginTransaction();
+        try {
+            $this->db->prepare('UPDATE dat_mantenimientos SET tecnico = ?, descripcion = ?, refacciones = ?, proxima_fecha = ?, observaciones = ? WHERE id = ?')
+                     ->execute([$v['tecnico'], $v['descripcion'], $v['refacciones'], $v['proxima_fecha'], $v['observaciones'], (int) $m['id']]);
+            $ins = $this->db->prepare('INSERT INTO dat_mant_cambios (mantenimiento_id, usuario_id, campo, antes, despues) VALUES (?, ?, ?, ?, ?)');
+            foreach ($cambios as [$campo, $antes, $nuevo]) $ins->execute([(int) $m['id'], $usuarioId, $campo, $antes, $nuevo]);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+        return count($cambios);
     }
 
     public function agregarFoto(int $mttoId, array $archivo, ?string $posicion = null): void

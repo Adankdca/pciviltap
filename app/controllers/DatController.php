@@ -268,6 +268,61 @@ class DatController extends Controller
         $this->redirigir('dat/estacion', ['id' => $eq['id'], '#' => 'sec-mantenimiento']);
     }
 
+    /**
+     * POST: corrige un servicio ya realizado (solo director de la DAT o administrador).
+     * Solo técnico, descripción, refacciones, próxima fecha y observaciones; se pueden agregar fotos,
+     * nunca borrar las originales. Cada cambio queda en el registro de cambios del servicio.
+     */
+    public function corregirMantenimiento(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') $this->redirigir('dat');
+        verificar_csrf();
+        $eq = $this->equipoDelRequest();
+        if (!$this->puedeCorregirMtto()) {
+            http_response_code(403);
+            exit('Solo el director de la DAT o el administrador pueden corregir servicios.');
+        }
+        $m = $this->dat->mantenimientoRealizado((int) ($_POST['mtto_id'] ?? 0), (int) $eq['id']);
+        if (!$m) {
+            flash('warning', 'No se encontró el servicio.');
+            $this->redirigir('dat/estacion', ['id' => $eq['id'], '#' => 'sec-mantenimiento']);
+        }
+        [$v, $errores] = $this->dat->validarCorreccionMtto($eq, $m, $_POST);
+
+        $nuevas = archivos_multiples($_FILES['fotos'] ?? null);
+        $libres = max(0, Dat::MAX_FOTOS + 4 - $m['num_fotos']);
+        if (count($nuevas) > $libres) $errores[] = $libres ? "Puedes agregar hasta $libres foto(s) más a este servicio." : 'Este servicio ya tiene el máximo de fotos.';
+        $subidas = [];
+        if (!$errores) {
+            foreach ($nuevas as $f) {
+                $r = subir_archivo($f, 'dat/' . $eq['id'], ServicioPublicoController::IMAGENES, 'servicio_');
+                if (is_string($r)) { $errores[] = $f['name'] . ': ' . $r; continue; }
+                reducir_imagen(STORAGE_PATH . '/' . $r[0], $r[2], 1920);
+                $subidas[] = $r;
+            }
+        }
+        if ($errores) {
+            foreach ($subidas as $a) @unlink(STORAGE_PATH . '/' . $a[0]);
+            $this->expediente($eq, 'mantenimiento', $errores, $_POST, 'corregir_mtto');
+            return;
+        }
+        $n = $this->dat->corregirMantenimiento($m, $v, (int) $this->u['id'], count($subidas));
+        foreach ($subidas as $a) $this->dat->agregarFoto((int) $m['id'], $a, 'agregada');
+        if ($n) {
+            Bitacora::registrar((int) $this->u['id'], 'DAT: corrigió servicio', $eq['no_inventario'] . ' · servicio del ' . date('d/m/Y', strtotime($m['fecha_realizada'])));
+            flash('success', 'Servicio corregido. El cambio quedó registrado.');
+        } else {
+            flash('info', 'No hubo cambios que guardar.');
+        }
+        $this->redirigir('dat/estacion', ['id' => $eq['id'], '#' => 'mtto-' . $m['id']]);
+    }
+
+    /** Corregir servicios realizados: director (de la DAT, único que entra aquí) o administrador */
+    private function puedeCorregirMtto(): bool
+    {
+        return in_array($this->u['rol'], ['director', 'admin'], true);
+    }
+
     /** POST: cancela un servicio programado que aún no se realiza */
     public function cancelarProgramado(): void
     {
@@ -338,7 +393,7 @@ class DatController extends Controller
             'anteriores' => array_values(array_filter($resguardos, fn($r) => $r['fecha_retiro'] !== null)),
             'mttos' => $this->dat->mantenimientos((int) $eq['id']),
             'sitios' => $this->dat->sitios(), 'unidades' => $this->dat->unidades(),
-            'errores' => $errores, 'c' => $capturado, 'form' => $form,
+            'errores' => $errores, 'c' => $capturado, 'form' => $form, 'puedeCorregirMtto' => $this->puedeCorregirMtto(),
             'otros_en_sitio' => ($resguardos && $resguardos[0]['fecha_retiro'] === null && $resguardos[0]['sitio_id'])
                 ? $this->dat->otrosEnSitio((int) $resguardos[0]['sitio_id'], (int) $eq['id']) : 0,
             'estilos' => ['vendors/glightbox/glightbox.min.css', 'vendors/leaflet/leaflet.css'],

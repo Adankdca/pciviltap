@@ -250,7 +250,10 @@
             if (!partes.dataset.forzar && /^sec-(resguardo|anteriores|mantenimiento)$/.test(h)) ini = h;
             if (!partes.dataset.forzar && h === 'form-mantenimiento') ini = 'sec-mantenimiento';
             if (!partes.dataset.forzar && (h === 'form-resguardo' || h === 'form-corregir')) ini = 'sec-resguardo';
+            if (!partes.dataset.forzar && /^mtto-\d+$/.test(h)) ini = 'sec-mantenimiento';      // servicio recién corregido
             mostrarTab(ini, false);
+            var servicio = /^mtto-\d+$/.test(h) && document.getElementById(h);
+            if (servicio) { servicio.classList.add('is-resaltado'); setTimeout(function () { servicio.scrollIntoView({ block: 'center' }); }, 50); }
         }
         if (window.L) {
             document.querySelectorAll('.pc-dat-mapa--ver').forEach(mapaVer);
@@ -262,7 +265,7 @@
         resguardo();
         if (window.GLightbox) GLightbox({ selector: '.glightbox' });
         // Al volver con errores, desplaza al formulario abierto
-        var abierto = document.querySelector('details.pc-mtto-nuevo[open]');
+        var abierto = document.querySelector('details.pc-mtto-nuevo[open], details.pc-dat-corr[open]');
         if (abierto) abierto.scrollIntoView({ block: 'start' });
     });
 })(jQuery);

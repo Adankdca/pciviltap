@@ -2,7 +2,8 @@
 /**
  * Expediente de un equipo (estación PCIVILTAP o radio VHF), con el mismo orden que la ficha de Eventos:
  * barra del código, datos del equipo + control, tarjetas de las secciones y cada sección con su encabezado.
- * Variables: $eq, $vigente, $anteriores, $mttos, $sitios, $unidades, $otros_en_sitio, $errores, $c (lo capturado), $form
+ * Variables: $eq, $vigente, $anteriores, $mttos, $sitios, $unidades, $otros_en_sitio, $errores, $c (lo capturado), $form,
+ *            $puedeCorregirMtto (director de la DAT o administrador: corrige servicios realizados)
  */
 $baja = $eq['estatus'] === 'baja_definitiva';
 // $cc: valores del formulario "Editar datos" (lo capturado si volvió con errores; si no, el resguardo vigente y su sitio)
@@ -14,6 +15,10 @@ $cc = $form === 'corregir' ? $c : ($vigente ? [
     'altitud' => $vigente['altitud'] !== null ? (float) $vigente['altitud'] : '',
 ] : []);
 if ($form === 'corregir') $c = [];
+// Corrección de un servicio realizado que volvió con errores: lo capturado va a ese formulario, no al de servicio nuevo
+$cm = $form === 'corregir_mtto' ? $c : [];
+if ($form === 'corregir_mtto') $c = [];
+$puedeCorregirMtto = $puedeCorregirMtto ?? false;
 $ccv = fn($k) => e((string) ($cc[$k] ?? ''));
 $cv = fn($k, $def = '') => e((string) ($c[$k] ?? $def));
 $sel = fn($k, $val) => (string) ($c[$k] ?? '') === (string) $val ? 'selected' : '';
@@ -101,7 +106,7 @@ $secciones = [
 
     <!-- Tarjetas de las secciones -->
     <!-- Tarjetas de las secciones: funcionan como pestañas (al dar clic se muestra solo esa sección) -->
-    <?php $tabInicial = $form === 'mantenimiento' ? 'sec-mantenimiento' : 'sec-resguardo'; ?>
+    <?php $tabInicial = in_array($form, ['mantenimiento', 'corregir_mtto'], true) ? 'sec-mantenimiento' : 'sec-resguardo'; ?>
     <div class="pc-bit-partes pc-dat-partes" data-tab-inicial="<?= $tabInicial ?>" data-forzar="<?= $form ? '1' : '' ?>">
         <?php foreach ($secciones as $k => [$txt, $ico, $para, $n, $estado]): ?>
             <a href="#<?= $k ?>" class="pc-bit-pcard pc-dat-tab <?= $n ? 'is-ok' : '' ?> <?= $k === $tabInicial ? 'is-tab-activa' : '' ?>" data-tab="<?= $k ?>">
@@ -413,7 +418,12 @@ $secciones = [
 
             <?php if ($vhf && $realizados): ?><p class="pc-dat-sub mt-2">Historial realizado</p><?php endif; ?>
             <?php if (!$realizados): ?><p class="text-muted mt-3 mb-0"><?= $vhf ? 'Sin inspecciones ni mantenimientos realizados.' : 'Sin servicios registrados.' ?></p><?php endif; ?>
-            <?php foreach ($realizados as $m): ?>
+            <?php foreach ($realizados as $m):
+                $mid = (int) $m['id'];
+                $enError = $form === 'corregir_mtto' && (int) ($cm['mtto_id'] ?? 0) === $mid;
+                $mv = $enError ? $cm : $m;                     // valores del formulario de corrección
+                $mval = fn($k) => e((string) ($mv[$k] ?? '')); ?>
+              <div class="pc-dat-mtto-item" id="mtto-<?= $mid ?>">
                 <div class="pc-mtto">
                     <span class="pc-mtto__fecha"><b><?= $fecha($m['fecha_realizada']) ?></b>
                         <span class="pc-dat-est pc-dat-est--<?= $m['tipo'] === 'correctivo' ? 'warning' : ($m['tipo'] === 'rutina' ? 'metal' : 'info') ?>"><?= e($m['tipo'] === 'rutina' ? 'Inspección' : (Dat::TIPOS_SERVICIO[$m['tipo']] ?? ucfirst($m['tipo']))) ?></span>
@@ -430,8 +440,51 @@ $secciones = [
                             <?php foreach ($m['fotos'] as $f): $src = url('dat/archivo', ['tipo' => 'foto', 'id' => $f['id']]);
                                 $posTxt = $f['posicion'] ? ucfirst($f['posicion']) : ''; ?>
                                 <a href="<?= $src ?>" class="glightbox pc-dat-foto-pos" data-gallery="mtto<?= (int) $m['id'] ?>" data-type="image" data-title="<?= e($posTxt) ?>"><img src="<?= $src ?>" alt="<?= e($posTxt) ?>" loading="lazy"><?= $posTxt ? '<em>' . e($posTxt) . '</em>' : '' ?></a>
-                            <?php endforeach; ?></span><?php endif; ?></span>
+                            <?php endforeach; ?></span><?php endif; ?>
+                        <?php if ($m['cambios']): $nc = count(array_unique(array_column($m['cambios'], 'creado_en'))); ?>
+                            <details class="pc-dat-cambios"><summary><i class="la la-history"></i> Modificado <?= $nc ?> <?= $nc === 1 ? 'vez' : 'veces' ?> · ver cambios</summary>
+                                <ul>
+                                    <?php foreach ($m['cambios'] as $cb):
+                                        $campo = $cb['campo'] === 'tecnico' && $vhf ? 'Técnico inspector' : ($cb['campo'] === 'refacciones' && $vhf ? 'Repuestos' : (Dat::CAMPOS_CORREGIBLES[$cb['campo']] ?? $cb['campo']));
+                                        $fmt = function ($x) use ($cb) {
+                                            if ($x === null || $x === '') return '<em>(vacío)</em>';
+                                            if ($cb['campo'] === 'proxima_fecha') return e(date('d/m/Y', strtotime($x)));
+                                            return '“' . e($x) . '”';
+                                        }; ?>
+                                        <li><span><?= date('d/m/Y H:i', strtotime($cb['creado_en'])) ?> · <?= e($cb['usuario'] ?? '—') ?></span>
+                                            <?php if ($cb['campo'] === 'fotos'): ?><b><?= e($cb['despues']) ?></b>
+                                            <?php else: ?><b><?= e($campo) ?>:</b> <?= $fmt($cb['antes']) ?> → <?= $fmt($cb['despues']) ?><?php endif; ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            </details>
+                        <?php endif; ?></span>
+                    <?php if ($puedeCorregirMtto && !$baja): ?>
+                        <span class="pc-dat-mtto-acc"><button type="button" class="btn btn-sm btn-outline-pc m-btn m-btn--pill pc-dat-abrir" data-abrir="#corr-<?= $mid ?>"><i class="la la-pencil"></i> Editar</button></span>
+                    <?php endif; ?>
                 </div>
+                <?php if ($puedeCorregirMtto && !$baja): ?>
+                    <details class="pc-dat-form pc-dat-corr" id="corr-<?= $mid ?>" <?= $enError ? 'open' : '' ?>>
+                        <summary class="d-none">Editar servicio</summary>
+                        <div class="d-flex align-items-center mb-2"><p class="pc-dat-sub m-0"><i class="la la-pencil"></i> Corregir servicio del <?= $fecha($m['fecha_realizada']) ?></p>
+                            <button type="button" class="btn btn-sm btn-outline-pc m-btn m-btn--pill ml-auto pc-dat-cerrar"><i class="la la-close"></i> Cancelar</button></div>
+                        <p class="small text-muted"><i class="la la-lock"></i> La fecha, el tipo<?= $vhf ? ', el dictamen y los componentes' : '' ?> no se pueden cambiar. Las fotos originales se conservan; solo se pueden agregar nuevas. Cada cambio queda registrado con tu nombre.</p>
+                        <?php if ($enError && $errores): ?><div class="alert alert-danger"><?php foreach ($errores as $er): ?><div><?= e($er) ?></div><?php endforeach; ?></div><?php endif; ?>
+                        <form method="post" action="<?= url('dat/mantenimiento-corregir') ?>" enctype="multipart/form-data" novalidate>
+                            <?= csrf_campo() ?><input type="hidden" name="id" value="<?= (int) $eq['id'] ?>"><input type="hidden" name="mtto_id" value="<?= $mid ?>">
+                            <div class="row">
+                                <div class="col-md-6 form-group"><label><?= $vhf ? 'Técnico inspector' : 'Técnico responsable' ?> *</label><input name="tecnico" value="<?= $mval('tecnico') ?>" maxlength="150" class="form-control m-input"></div>
+                                <div class="col-md-6 form-group"><label>Próxima fecha sugerida</label><input type="date" name="proxima_fecha" value="<?= $mval('proxima_fecha') ?>" min="<?= e(date('Y-m-d', strtotime($m['fecha_realizada'] . ' +1 day'))) ?>" class="form-control m-input"></div>
+                                <div class="col-12 form-group"><label>Descripción de la falla o trabajo *</label><textarea name="descripcion" rows="3" maxlength="3000" class="form-control m-input"><?= $mval('descripcion') ?></textarea></div>
+                                <div class="col-md-6 form-group"><label><?= $vhf ? 'Repuestos utilizados' : 'Refacciones utilizadas' ?></label><input name="refacciones" value="<?= $mval('refacciones') ?>" maxlength="500" class="form-control m-input"></div>
+                                <div class="col-md-6 form-group"><label>Observaciones</label><input name="observaciones" value="<?= $mval('observaciones') ?>" maxlength="500" class="form-control m-input"></div>
+                                <div class="col-12 form-group"><label>Agregar fotos de evidencia <small class="text-muted">(opcional)</small></label>
+                                    <input type="file" name="fotos[]" multiple accept="image/jpeg,image/png" class="form-control m-input"></div>
+                            </div>
+                            <button class="btn btn-pc m-btn m-btn--pill"><i class="la la-check"></i> Guardar cambios</button>
+                        </form>
+                    </details>
+                <?php endif; ?>
+              </div>
             <?php endforeach; ?>
         </div>
     </section>

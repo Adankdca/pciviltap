@@ -215,6 +215,7 @@ $rutas = [
     'dat/corregir'           => ['DatController', 'corregir'],
     'dat/mantenimiento'      => ['DatController', 'mantenimiento'],
     'dat/programado-quitar'  => ['DatController', 'cancelarProgramado'],
+    'dat/mantenimiento-corregir' => ['DatController', 'corregirMantenimiento'],
     'dat/archivo'            => ['DatController', 'archivo'],
     'dat/ficha'              => ['DatController', 'ficha'],
 ];
