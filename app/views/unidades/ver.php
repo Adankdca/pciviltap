@@ -2,10 +2,31 @@
 /**
  * Ficha de una unidad: galería, documentos y mantenimientos.
  * Variables: $un, $fotos, $mttos, $puedeBorrar, $errores (del formulario de mantenimiento), $mf (lo capturado),
- *            $cargas (últimas cargas de combustible)
+ *            $editarId (mantenimiento que se está corrigiendo, 0 = ninguno), $cargas (últimas cargas de combustible)
  */
 require __DIR__ . '/_vigencia.php';
-$mv = fn($k, $def = '') => e((string) ($mf[$k] ?? $def));
+$editarId = (int) ($editarId ?? 0);
+$mfNuevo = $editarId ? [] : $mf;                 // lo capturado con error va al formulario que lo envió
+
+/** Campos del formulario de mantenimiento ($v = valores a mostrar) */
+$camposMtto = function (array $v) {
+    $val = fn($k, $def = '') => e((string) ($v[$k] ?? $def)); ?>
+    <div class="row">
+        <div class="col-md-4 form-group"><label>Fecha *</label><input type="date" name="fecha" value="<?= $val('fecha', date('Y-m-d')) ?>" max="<?= date('Y-m-d') ?>" class="form-control m-input" required></div>
+        <div class="col-md-4 form-group"><label>Tipo *</label>
+            <select name="tipo" class="form-control m-input"><option value="preventivo">Preventivo</option>
+                <option value="correctivo" <?= ($v['tipo'] ?? '') === 'correctivo' ? 'selected' : '' ?>>Correctivo</option></select></div>
+        <div class="col-md-4 form-group"><label>Costo *</label><input name="costo" value="<?= $val('costo') ?>" class="form-control m-input" inputmode="decimal" placeholder="0.00" required></div>
+        <div class="col-12 form-group"><label>¿Qué se le hizo? *</label>
+            <textarea name="descripcion" rows="2" maxlength="500" class="form-control m-input" required placeholder="Cambio de aceite y filtros, revisión de frenos..."><?= $val('descripcion') ?></textarea></div>
+        <div class="col-md-5 form-group"><label>Taller / proveedor</label><input name="taller" value="<?= $val('taller') ?>" maxlength="150" class="form-control m-input"></div>
+        <div class="col-md-3 form-group"><label>Kilometraje</label><input name="kilometraje" value="<?= $val('kilometraje') ?>" inputmode="numeric" class="form-control m-input"></div>
+        <div class="col-md-4 form-group"><label><?= !empty($v['factura']) ? 'Reemplazar factura' : 'Factura' ?></label><input type="file" name="factura" accept=".pdf,.xml,.jpg,.jpeg,.png" class="form-control m-input">
+            <?php if (!empty($v['factura'])): ?>
+                <label class="m-checkbox m-checkbox--danger mt-2 mb-0 small"><input type="checkbox" name="quitar_factura" value="1" <?= !empty($v['quitar_factura']) ? 'checked' : '' ?>> Quitar la factura actual<span></span></label>
+            <?php endif; ?></div>
+    </div>
+<?php };
 $total = array_sum(array_column($mttos, 'costo'));
 ?>
 <div class="m-container m-container--responsive m-container--xxl m-page__container pc-contenido">
@@ -54,28 +75,34 @@ $total = array_sum(array_column($mttos, 'costo'));
                     <h4 class="pc-subtitulo m-0">Mantenimientos</h4>
                     <span class="ml-auto text-muted small"><?= count($mttos) ?> registro(s) · total <strong>$<?= number_format($total, 2) ?></strong></span>
                 </div>
-                <?php if ($errores): ?><div class="alert alert-danger"><?php foreach ($errores as $er): ?><div><?= e($er) ?></div><?php endforeach; ?></div><?php endif; ?>
-                <details class="pc-mtto-nuevo" <?= $errores ? 'open' : '' ?>>
+                <?php if ($errores && !$editarId): ?><div class="alert alert-danger"><?php foreach ($errores as $er): ?><div><?= e($er) ?></div><?php endforeach; ?></div><?php endif; ?>
+                <details class="pc-mtto-nuevo" <?= $errores && !$editarId ? 'open' : '' ?>>
                     <summary class="btn btn-pc m-btn m-btn--pill"><i class="la la-plus"></i> Registrar mantenimiento</summary>
                     <form method="post" action="<?= url('unidades/mantenimiento') ?>#mantenimientos" enctype="multipart/form-data" class="mt-3">
                         <?= csrf_campo() ?><input type="hidden" name="id" value="<?= (int) $un['id'] ?>">
-                        <div class="row">
-                            <div class="col-md-4 form-group"><label>Fecha *</label><input type="date" name="fecha" value="<?= $mv('fecha', date('Y-m-d')) ?>" max="<?= date('Y-m-d') ?>" class="form-control m-input" required></div>
-                            <div class="col-md-4 form-group"><label>Tipo *</label>
-                                <select name="tipo" class="form-control m-input"><option value="preventivo">Preventivo</option>
-                                    <option value="correctivo" <?= ($mf['tipo'] ?? '') === 'correctivo' ? 'selected' : '' ?>>Correctivo</option></select></div>
-                            <div class="col-md-4 form-group"><label>Costo *</label><input name="costo" value="<?= $mv('costo') ?>" class="form-control m-input" inputmode="decimal" placeholder="0.00" required></div>
-                            <div class="col-12 form-group"><label>¿Qué se le hizo? *</label>
-                                <textarea name="descripcion" rows="2" maxlength="500" class="form-control m-input" required placeholder="Cambio de aceite y filtros, revisión de frenos..."><?= $mv('descripcion') ?></textarea></div>
-                            <div class="col-md-5 form-group"><label>Taller / proveedor</label><input name="taller" value="<?= $mv('taller') ?>" maxlength="150" class="form-control m-input"></div>
-                            <div class="col-md-3 form-group"><label>Kilometraje</label><input name="kilometraje" value="<?= $mv('kilometraje') ?>" inputmode="numeric" class="form-control m-input"></div>
-                            <div class="col-md-4 form-group"><label>Factura</label><input type="file" name="factura" accept=".pdf,.xml,.jpg,.jpeg,.png" class="form-control m-input"></div>
-                        </div>
+                        <?php $camposMtto($mfNuevo); ?>
                         <button class="btn btn-pc m-btn m-btn--pill"><i class="la la-check"></i> Guardar mantenimiento</button>
                     </form>
                 </details>
                 <?php if (!$mttos): ?><p class="text-muted mt-3 mb-0">Sin mantenimientos registrados.</p><?php endif; ?>
                 <?php foreach ($mttos as $m): ?>
+                    <?php if ($puedeBorrar && $editarId === (int) $m['id']): ?>
+                        <!-- Corrección de un mantenimiento ya capturado -->
+                        <div class="pc-mtto pc-mtto--editar" id="mtto-<?= (int) $m['id'] ?>">
+                            <form method="post" action="<?= url('unidades/mantenimiento') ?>#mantenimientos" enctype="multipart/form-data" class="w-100">
+                                <?= csrf_campo() ?><input type="hidden" name="id" value="<?= (int) $un['id'] ?>"><input type="hidden" name="mtto_id" value="<?= (int) $m['id'] ?>">
+                                <h5 class="pc-mtto__titulo"><i class="la la-pencil"></i> Corregir mantenimiento del <?= date('d/m/Y', strtotime($m['fecha'])) ?></h5>
+                                <?php if ($errores): ?><div class="alert alert-danger"><?php foreach ($errores as $er): ?><div><?= e($er) ?></div><?php endforeach; ?></div><?php endif; ?>
+                                <?php $camposMtto($errores ? $mf + ['factura' => $m['factura']] : $m); ?>
+                                <?php if ($m['factura']): ?><p class="small text-muted mb-3">Factura actual: <a href="<?= url('unidades/factura', ['id' => $m['id'], 'ver' => 1]) ?>" target="_blank" rel="noopener" class="pc-color"><?= e($m['factura_nombre'] ?: 'ver archivo') ?></a>. Si no subes otra, se conserva.</p><?php endif; ?>
+                                <div class="d-flex flex-wrap" style="gap:8px">
+                                    <button class="btn btn-pc m-btn m-btn--pill"><i class="la la-check"></i> Guardar cambios</button>
+                                    <a href="<?= url('unidades/ver', ['id' => $un['id'], '#' => 'mantenimientos']) ?>" class="btn btn-secondary m-btn m-btn--pill"><i class="la la-close"></i> Cancelar</a>
+                                </div>
+                            </form>
+                        </div>
+                        <?php continue; ?>
+                    <?php endif; ?>
                     <div class="pc-mtto">
                         <span class="pc-mtto__fecha"><b><?= date('d/m/Y', strtotime($m['fecha'])) ?></b><span class="m-badge m-badge--<?= $m['tipo'] === 'preventivo' ? 'info' : 'warning' ?>"><?= ucfirst($m['tipo']) ?></span></span>
                         <span class="pc-mtto__txt"><?= e($m['descripcion']) ?>
@@ -83,6 +110,7 @@ $total = array_sum(array_column($mttos, 'costo'));
                         <span class="pc-mtto__costo">$<?= number_format((float) $m['costo'], 2) ?>
                             <?php if ($m['factura']): ?><a href="<?= url('unidades/factura', ['id' => $m['id'], 'ver' => 1]) ?>" target="_blank" rel="noopener" class="d-block small pc-color"><i class="la la-file-text"></i> Factura</a><?php endif; ?>
                             <?php if ($puedeBorrar): ?>
+                                <a href="<?= url('unidades/ver', ['id' => $un['id'], 'editar_mtto' => $m['id'], '#' => 'mtto-' . $m['id']]) ?>" class="d-block small pc-color pc-mtto__editar"><i class="la la-pencil"></i> Editar</a>
                                 <form method="post" action="<?= url('unidades/mantenimiento-quitar') ?>" class="pc-quitar">
                                     <?= csrf_campo() ?><input type="hidden" name="mtto_id" value="<?= (int) $m['id'] ?>">
                                     <button type="button" class="btn btn-sm btn-link text-danger p-0 pc-quitar__pedir">Borrar</button>

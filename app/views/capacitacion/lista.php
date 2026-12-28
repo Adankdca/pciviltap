@@ -15,7 +15,8 @@
                     <?php if (!$lista): ?><tr><td colspan="8" class="text-center text-muted py-5">Aún no hay cursos. Crea el primero con "Nuevo curso".</td></tr><?php endif; ?>
                     <?php foreach ($lista as $c): ?>
                         <tr>
-                            <td><strong><?= e($c['nombre']) ?></strong><small class="d-block text-muted">Mínimo para aprobar: <?= (int) $c['calificacion_minima'] ?> · creó <?= e($c['creo']) ?></small></td>
+                            <td><strong><?= e($c['nombre']) ?></strong><small class="d-block text-muted">Mínimo para aprobar: <?= (int) $c['calificacion_minima'] ?></small>
+                                <small class="d-block pc-curso-creo" title="<?= e($c['creo_correo']) ?>"><i class="la la-user"></i> Dio de alta: <strong><?= e($c['creo']) ?></strong><?= $c['creo_dir'] ? ' · ' . e($c['creo_dir']) : '' ?> · <?= date('d/m/Y', strtotime($c['creado_en'])) ?></small></td>
                             <td class="text-center"><?= (int) $c['modulos'] ?> / <?= Curso::MAX_MODULOS ?></td>
                             <td class="text-center"><?= (int) $c['preguntas'] ?></td>
                             <td class="text-center"><?= (int) $c['inscritos'] ?></td>

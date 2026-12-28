@@ -183,11 +183,14 @@
             puntos.forEach(function (p) {
                 if ((f.zona && p.zona !== f.zona) || (f.tipo && p.tipo !== f.tipo) || (f.clase && p.clase !== f.clase) || (f.sec && p.sec !== f.sec)) return;
                 n++;
-                // Con ícono (mapa de Eventos): pin con el ícono del tipo de equipo; si no, punto de color
+                // Con ícono (mapa de Eventos): pin con el ícono del tipo de equipo; si no, punto de color.
+                // Ambos llevan una onda que parpadea alrededor (desfasada para que no pulsen todos a la vez).
+                var onda = 'style="--c:' + p.color + ';--d:' + (Math.random() * 2).toFixed(2) + 's"';
                 var marca = p.icono
                     ? L.marker([p.lat, p.lng], { icon: L.divIcon({ className: 'pc-dat-pin-wrap', iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16],
-                        html: '<span class="pc-dat-pin pc-dat-pin--' + p.sec + '" style="background:' + p.color + '"><i class="la ' + p.icono + '"></i></span>' }) })
-                    : L.circleMarker([p.lat, p.lng], { radius: 9, color: '#fff', weight: 2, fillColor: p.color, fillOpacity: .95 });
+                        html: '<span class="pc-dat-pulso pc-dat-pulso--' + p.sec + '" ' + onda + '><span class="pc-dat-pin pc-dat-pin--' + p.sec + '" style="background:' + p.color + '"><i class="la ' + p.icono + '"></i></span></span>' }) })
+                    : L.marker([p.lat, p.lng], { icon: L.divIcon({ className: 'pc-dat-pin-wrap', iconSize: [20, 20], iconAnchor: [10, 10], popupAnchor: [0, -10],
+                        html: '<span class="pc-dat-pulso" ' + onda + '><span class="pc-dat-punto" style="background:' + p.color + '"></span></span>' }) });
                 marca
                     .bindPopup('<div class="pc-dat-pop"><b>' + esc(p.inv) + '</b><span>' + esc(p.tipoTxt) + (p.modelo ? ' · ' + esc(p.modelo) : '') + '</span>'
                         + '<dl><dt>Sitio</dt><dd>' + esc(p.sitio) + '</dd><dt>Asignación</dt><dd>' + esc(p.asignacion) + '</dd>'

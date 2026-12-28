@@ -27,13 +27,13 @@ class Curso
     public function listar(): array
     {
         return $this->db->query(
-            "SELECT c.*, u.nombre AS creo,
+            "SELECT c.*, u.nombre AS creo, u.correo AS creo_correo, d.siglas AS creo_dir,
                     (SELECT COUNT(*) FROM curso_modulos m WHERE m.curso_id = c.id) AS modulos,
                     (SELECT COUNT(*) FROM curso_preguntas p JOIN curso_modulos m ON m.id = p.modulo_id WHERE m.curso_id = c.id AND p.activo = 1) AS preguntas,
                     (SELECT COUNT(*) FROM curso_inscripciones i WHERE i.curso_id = c.id) AS inscritos,
                     (SELECT COUNT(*) FROM curso_inscripciones i WHERE i.curso_id = c.id AND i.estatus = 'concluido') AS concluidos,
                     (SELECT COUNT(*) FROM curso_inscripciones i WHERE i.curso_id = c.id AND i.aprobado = 1) AS aprobados
-             FROM cursos c JOIN usuarios u ON u.id = c.creado_por
+             FROM cursos c JOIN usuarios u ON u.id = c.creado_por LEFT JOIN direcciones d ON d.id = u.direccion_id
              ORDER BY c.activo DESC, c.creado_en DESC"
         )->fetchAll();
     }

@@ -249,6 +249,22 @@ class Unidad
                     ':fm' => $factura[2] ?? null, ':r' => $uid]);
     }
 
+    /** Corrige un mantenimiento. Factura: si llega una nueva reemplaza a la anterior; $quitarFactura la elimina */
+    public function actualizarMantenimiento(array $actual, array $m, ?array $factura, bool $quitarFactura): void
+    {
+        $fa = [$actual['factura'], $actual['factura_nombre'], $actual['factura_mime']];
+        if ($factura || $quitarFactura) {
+            if ($actual['factura']) @unlink(STORAGE_PATH . '/' . $actual['factura']);
+            $fa = $factura ? [$factura[0], $factura[1], $factura[2]] : [null, null, null];
+        }
+        $this->db->prepare(
+            'UPDATE unidad_mantenimientos SET fecha = :f, tipo = :t, descripcion = :d, taller = :ta, kilometraje = :km,
+                    costo = :c, factura = :fa, factura_nombre = :fn, factura_mime = :fm WHERE id = :id'
+        )->execute([':f' => $m['fecha'], ':t' => $m['tipo'], ':d' => $m['descripcion'], ':ta' => $m['taller'],
+                    ':km' => $m['kilometraje'], ':c' => $m['costo'], ':fa' => $fa[0], ':fn' => $fa[1], ':fm' => $fa[2],
+                    ':id' => $actual['id']]);
+    }
+
     public function quitarMantenimiento(array $m): void
     {
         $this->db->prepare('DELETE FROM unidad_mantenimientos WHERE id = :id')->execute([':id' => $m['id']]);

@@ -2,7 +2,7 @@
 /**
  * PANEL DAE · Registro de unidades (parque vehicular): lista con galería de fotos al dar clic,
  * alta y edición, fotos, tarjeta de circulación, póliza e historial de mantenimientos con factura.
- * Lo usan el revisor y el director de la DAE, y el administrador. Borrar un mantenimiento: director o administrador.
+ * Lo usan el revisor y el director de la DAE, y el administrador. Corregir o borrar un mantenimiento: director de la DAE o administrador.
  */
 class UnidadController extends Controller
 {
@@ -68,14 +68,21 @@ class UnidadController extends Controller
         $this->redirigir('unidades/ver', ['id' => $nuevoId]);
     }
 
-    /** Ficha de la unidad: galería, documentos y mantenimientos */
+    /** Ficha de la unidad: galería, documentos y mantenimientos (?editar_mtto=id abre ese mantenimiento para corregirlo) */
     public function ver(): void
     {
         $un = $this->unidadDelRequest();
+        $editar = $this->esDirectorDae() ? (int) ($_GET['editar_mtto'] ?? 0) : 0;
+        $this->ficha($un, [], [], $editar);
+    }
+
+    /** Pinta la ficha. $errores/$mf = formulario de mantenimiento con errores; $editarId = mantenimiento en edición */
+    private function ficha(array $un, array $errores, array $mf, int $editarId): void
+    {
         $this->vista('unidades/ver', [
             'activo' => 'unidades', 'titulo' => 'Unidad ' . $un['numero_economico'], 'un' => $un,
             'fotos' => $this->unidades->fotos((int) $un['id']), 'mttos' => $this->unidades->mantenimientos((int) $un['id']),
-            'puedeBorrar' => $this->esDirectorDae(), 'errores' => [], 'mf' => [],
+            'puedeBorrar' => $this->esDirectorDae(), 'errores' => $errores, 'mf' => $mf, 'editarId' => $editarId,
             'cargas' => (new Combustible())->cargasDeUnidad((int) $un['id'], 15),
             'estilos' => ['vendors/glightbox/glightbox.min.css'],
             'scripts' => ['vendors/glightbox/glightbox.min.js', 'js/dae.js'],
@@ -122,12 +129,23 @@ class UnidadController extends Controller
         $this->redirigir('unidades/ver', ['id' => $f['unidad_id']]);
     }
 
-    /** POST: registra un mantenimiento (con factura opcional) */
+    /** POST: registra un mantenimiento, o corrige uno ya capturado si llega mtto_id (director de la DAE o administrador) */
     public function mantenimiento(): void
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') $this->redirigir('unidades');
         verificar_csrf();
         $un = $this->unidadDelRequest();
+
+        $editar = null;
+        if (!empty($_POST['mtto_id'])) {
+            $editar = $this->unidades->mantenimiento((int) $_POST['mtto_id']);
+            if (!$editar || (int) $editar['unidad_id'] !== (int) $un['id']) $this->redirigir('unidades/ver', ['id' => $un['id']]);
+            if (!$this->esDirectorDae()) {
+                http_response_code(403);
+                exit('Solo el director puede corregir mantenimientos.');
+            }
+        }
+
         [$m, $errores] = Unidad::validarMantenimiento($_POST);
         $factura = null;
         if (!$errores && !empty($_FILES['factura']['name'])) {
@@ -136,18 +154,18 @@ class UnidadController extends Controller
             else $factura = $r;
         }
         if ($errores) {
-            $this->vista('unidades/ver', [
-                'activo' => 'unidades', 'titulo' => 'Unidad ' . $un['numero_economico'], 'un' => $un,
-                'fotos' => $this->unidades->fotos((int) $un['id']), 'mttos' => $this->unidades->mantenimientos((int) $un['id']),
-                'puedeBorrar' => $this->esDirectorDae(), 'errores' => $errores, 'mf' => $_POST,
-                'estilos' => ['vendors/glightbox/glightbox.min.css'],
-                'scripts' => ['vendors/glightbox/glightbox.min.js', 'js/dae.js'],
-            ], 'panel');
+            $this->ficha($un, $errores, $_POST, $editar ? (int) $editar['id'] : 0);
             return;
         }
-        $this->unidades->agregarMantenimiento((int) $un['id'], $m, $factura, (int) $this->u['id']);
-        flash('success', 'Mantenimiento registrado.');
-        $this->redirigir('unidades/ver', ['id' => $un['id']]);
+
+        if ($editar) {
+            $this->unidades->actualizarMantenimiento($editar, $m, $factura, !empty($_POST['quitar_factura']));
+            flash('success', 'Mantenimiento corregido.');
+        } else {
+            $this->unidades->agregarMantenimiento((int) $un['id'], $m, $factura, (int) $this->u['id']);
+            flash('success', 'Mantenimiento registrado.');
+        }
+        $this->redirigir('unidades/ver', ['id' => $un['id'], '#' => 'mantenimientos']);
     }
 
     /** POST: borra un mantenimiento capturado por error (director o administrador) */
