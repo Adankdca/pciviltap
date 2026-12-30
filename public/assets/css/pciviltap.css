@@ -1467,3 +1467,8 @@ details[open] > summary > .pc-arbol__flecha { transform: rotate(90deg); }
 .pc-dat-cambios li { padding: 3px 0; color: #4a4b55; }
 .pc-dat-cambios li span { display: block; font-size: .78rem; color: #8a8c99; }
 @media (max-width: 767px) { .pc-dat-mtto-acc { margin-left: 0; padding-left: 0; width: 100%; margin-top: 8px; } }
+/* DIAR · archivos del trámite: quién lo subió y el documento final resaltado */
+.pc-doc__origen { color: #8a8c99; font-size: .78rem; }
+.pc-doc--final { border-color: #9fd8b8; background: #f3fbf6; }
+.pc-doc--final .pc-doc__icono { color: #1f8a4c; }
+.pc-doc__final { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; background: #1f8a4c; color: #fff; font-size: .7rem; font-weight: 600; vertical-align: middle; }

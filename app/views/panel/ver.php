@@ -6,8 +6,13 @@
 $t = $tramite;
 $tiposArchivo = [
     'expediente' => 'Expediente', 'comprobante_pago' => 'Comprobante de pago',
-    'evidencia' => 'Evidencia', 'orden_pago' => 'Orden de pago', 'documento_emitido' => 'Documento emitido',
+    'evidencia' => 'Evidencia', 'orden_pago' => 'Orden de pago',
+    // El documento final se nombra según el trámite: Dictamen, Opinión técnica o Autorización
+    'documento_emitido' => mb_strtoupper(mb_substr(Tramite::nombreDocumento($t), 0, 1)) . mb_substr(Tramite::nombreDocumento($t), 1),
 ];
+// Quién subió cada tipo de archivo
+$origenArchivo = ['expediente' => 'Lo subió el solicitante', 'comprobante_pago' => 'Lo subió el solicitante', 'evidencia' => 'Lo subió el solicitante',
+                  'orden_pago' => 'Lo generó la DIAR', 'documento_emitido' => 'Lo emitió la DIAR'];
 $conPago = (int) $t['requiere_pago'] === 1;
 $colorAccion = ['observar' => 'warning', 'observar_pago' => 'warning', 'observar_evidencias' => 'warning',
                 'reprogramar_visita' => 'secondary', 'rechazar' => 'danger', 'nota' => 'secondary'];
@@ -53,11 +58,14 @@ $conVisita = (int) $t['requiere_visita'] === 1;
                     <?php endif; ?>
                     <div class="pc-docs">
                         <?php foreach ($archivos as $a): ?>
-                            <div class="pc-doc <?= (int) $a['vigente'] === 1 ? '' : 'pc-doc--anterior' ?>">
-                                <span class="pc-doc__icono"><i class="la la-file-archive-o"></i></span>
+                            <?php $final = $a['tipo'] === 'documento_emitido' && (int) $a['vigente'] === 1; ?>
+                            <div class="pc-doc <?= (int) $a['vigente'] === 1 ? '' : 'pc-doc--anterior' ?> <?= $final ? 'pc-doc--final' : '' ?>">
+                                <span class="pc-doc__icono"><i class="la <?= $a['tipo'] === 'documento_emitido' ? 'la-certificate' : 'la-file-archive-o' ?>"></i></span>
                                 <span class="pc-doc__titulo">
                                     <?= e($tiposArchivo[$a['tipo']] ?? $a['tipo']) ?> · v<?= (int) $a['version'] ?>
+                                    <?= $final ? '<span class="pc-doc__final">Documento final</span>' : '' ?>
                                     <?= (int) $a['vigente'] === 1 ? '' : '<span class="m-badge m-badge--metal ml-1">anterior</span>' ?>
+                                    <small class="d-block pc-doc__origen"><?= e($origenArchivo[$a['tipo']] ?? '') ?><?= in_array($a['tipo'], ['orden_pago', 'documento_emitido'], true) && $a['subido_por_nombre'] ? ' · ' . e($a['subido_por_nombre']) : '' ?></small>
                                     <small class="d-block text-muted"><?= e($a['nombre_original']) ?> ·
                                         <?= number_format($a['tamano'] / 1048576, 2) ?> MB · <?= date('d/m/Y H:i', strtotime($a['subido_en'])) ?></small>
                                 </span>

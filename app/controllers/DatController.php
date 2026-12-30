@@ -317,10 +317,10 @@ class DatController extends Controller
         $this->redirigir('dat/estacion', ['id' => $eq['id'], '#' => 'mtto-' . $m['id']]);
     }
 
-    /** Corregir servicios realizados: director (de la DAT, único que entra aquí) o administrador */
+    /** Corregir servicios realizados: director de la DAT o administrador (no quien solo tiene acceso extra a la DAT) */
     private function puedeCorregirMtto(): bool
     {
-        return in_array($this->u['rol'], ['director', 'admin'], true);
+        return $this->u['rol'] === 'admin' || ($this->u['rol'] === 'director' && $this->u['direccion'] === 'DAT');
     }
 
     /** POST: cancela un servicio programado que aún no se realiza */
